@@ -687,7 +687,7 @@ window.createPocketGameMenu=function(host,api){
   const direction = {up:12,down:13,left:14,right:15};
   const arrow = {up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
   const standard = {a:0,b:1,x:2,y:3,l:4,r:5,select:8,start:9,...direction};
-  const aliases = {'gs-fighter-iii':'gs-fighter-3',flight:'flight-control-deck','get-down':'groove-squad-get-down'};
+  const aliases = {'747GP':'747gp','gs-fighter-iii':'gs-fighter-3',flight:'flight-control-deck','get-down':'groove-squad-get-down'};
   const profile = (mode, labels, hint, buttons={}) => ({mode,labels:{...blank,...labels},hint,buttons:{...standard,...buttons}});
   const fight = profile('pad',{a:'Jump',b:'Kick',x:'Punch',y:'V-wave',l:'Guard',r:'High',select:'Music'},
     'D-pad moves and ducks. Hold R for high strikes. Custom game bindings still apply.');
@@ -732,6 +732,10 @@ window.createPocketGameMenu=function(host,api){
       'D-pad or stick runs. A jumps, B dashes, X cuts, Y swings heavy. L sets the pace, R climbs.'),
     'nova-swarm':profile('pad',{a:'Fire',b:'Boost / Back',x:'Reactor',y:'Lasers',l:'Camera',r:'Fire'},
       'Steer with the D-pad or stick. A fires or confirms, B boosts or goes back, and L changes camera. X and Y route ore.',{r:7}),
+    'destination-chess':profile('pad',{a:'Pick / place',b:'Cancel',y:'Center view',l:'Previous scene',r:'Next scene',select:'Look around',start:'Levels'},
+      'Move with the D-pad or stick. A picks up or places a piece. L and R change the scene, Select looks around, and Start opens level select.'),
+    '747gp':profile('pad',{a:'Gas / OK',b:'Brake / back',l:'Shift down',r:'Shift up',select:'Camera'},
+      'Steer with the D-pad or stick. Hold A to accelerate and B to brake. In manual mode, L and R shift gears.'),
     'controller-check':profile('focus',{a:'Use',b:'Back'},'The checker reads the connected physical controller. D-pad and A navigate test options.'),
   };
   const defaultProfile = focusProfile;
@@ -948,7 +952,7 @@ window.createPocketGameMenu=function(host,api){
   };
   // Games that open in the Pocket until the player picks the full view for them.
   const pocketFirst = new Set(['returnity']);
-  const aliases = {'gs-fighter-iii':'gs-fighter-3','get-down':'groove-squad-get-down','flight':'flight-control-deck'};
+  const aliases = {'747GP':'747gp','gs-fighter-iii':'gs-fighter-3','get-down':'groove-squad-get-down','flight':'flight-control-deck'};
   const storageKey = id => 'jerm747.pocket.view.v1.' + (aliases[id] || id);
   const defaultViewKey = 'jerm747.pocket.view.v1.default';
   // Hide duplicate touch decks only when the game has a mapped replacement.
