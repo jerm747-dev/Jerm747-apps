@@ -1,0 +1,7 @@
+/* jerm747.games hotfix 2026-11-28: the game detail window (title, status chips, version, description)
+   keeps a real minimum height on laptop screens. When the screen is short, the shelf scrolls instead
+   of squashing the detail window. Same rule now lives in src/arcade-music.css for the next build. */
+@media (min-width:761px){
+  .cabinet .sb:has(.sb-slider){--detail-min:clamp(220px,36vh,340px);grid-template-rows:auto auto minmax(calc(var(--detail-min) + 270px),1fr) auto}
+  .cabinet .sb-main:has(.sb-slider){grid-template-rows:minmax(var(--detail-min),1fr) auto}
+}

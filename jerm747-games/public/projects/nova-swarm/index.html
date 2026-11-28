@@ -2261,6 +2261,11 @@ resize();hud();setSky(0);requestAnimationFrame(frame);resetMenu();
   });
   if(parent!==window){try{parent.postMessage({type:'pocket747-ready',game:'nova-swarm',title:'Nova Swarm A.R.C.',buttons:LABELS},location.protocol==='file:'?'*':location.origin)}catch(_){}}
 }
+
+// 2026-11-28: title screen stays clean. Touch controls and the Score / High / Wave / Ore stats show once a run starts.
+(function titleClean(){const g=$('game');if(!g)return;const st=document.createElement('style');
+  st.textContent='#game.on-title .pad,#game.on-title .hint,#game.on-title .hud .stats{visibility:hidden!important;pointer-events:none!important}';document.head.append(st);
+  let was=null;(function tick(){const on=S.state==='title';if(on!==was){g.classList.toggle('on-title',on);was=on;}requestAnimationFrame(tick);})();})();
 }
 </script>
 </body></html>

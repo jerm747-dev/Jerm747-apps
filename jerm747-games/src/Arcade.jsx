@@ -8,7 +8,7 @@ import './arcade-list.css';
 import './view-switch.css';
 import './cabinet.css';
 
-const NEW_TITLES = new Set(['747GP', 'sound-test', 'wave-run-747', 'pulse-runner', 'big-bowl-smash', 'tic-tac-steel', 'sumi-sudoku']);
+const NEW_TITLES = new Set(['redleaf', 'nova-swarm', 'sound-test', 'wave-run-747', 'pulse-runner', 'big-bowl-smash', 'tic-tac-steel', 'sumi-sudoku']);
 function NewBadge({slug}) { return NEW_TITLES.has(slug) ? <span className="game-new">NEW</span> : null; }
 
 const KIND_LABEL = { game: 'Games', app: 'Apps', site: 'Sites', tool: 'Tools', music: 'Music', experiment: 'Experiments' };
@@ -185,7 +185,10 @@ export default function Arcade() {
   }, [projects]);
 
   const exitGame = useCallback(() => {
-    if (playFullscreen.current && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    // Phones and tablets stay full screen between games: every new full-screen request brings back
+    // Chrome's "To exit full screen" notice, which covers the bottom controls for several seconds.
+    const touch = window.matchMedia?.('(pointer:coarse)').matches;
+    if (playFullscreen.current && document.fullscreenElement && !touch) document.exitFullscreen().catch(() => {});
     playFullscreen.current = false;
     setPlaying(null);
     if (slugFromHash()) {
@@ -258,7 +261,9 @@ export default function Arcade() {
   const launch = useCallback((p) => {
     if (!p) return;
     if (p.slug === 'sound-test') { music.current?.open(); return; }
-    if (!document.fullscreenElement && navigator.userActivation?.isActive && document.documentElement.requestFullscreen) {
+    // Opened from the home screen (installed app) it is already full screen, with no notice: don't ask again.
+    const installed = window.matchMedia?.('(display-mode: fullscreen), (display-mode: standalone)').matches;
+    if (!installed && !document.fullscreenElement && navigator.userActivation?.isActive && document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().then(() => { playFullscreen.current = true; }).catch(() => {});
     }
     track('launch', p.slug);

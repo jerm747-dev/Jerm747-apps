@@ -8,6 +8,7 @@
   let scene = 'studio';
   let readyToStart = false;
   let titleVisit = 0;
+  let setupAt = 0;   // START on mode select waits a beat, so one press never skips the whole screen
 
   // Fetch the next screens while the player reads this one.
   function warmShowroom() {
@@ -28,7 +29,19 @@
   function choose(group, v) {
     for (const b of choices(group)) b.setAttribute('aria-checked', String(b.dataset.value === v));
     if (group === 'transmission') shiftHint();
+    picks();
   }
+  // "Your picks" line above Enter showroom, so a tap or button press visibly lands
+  function picks() {
+    const label = g => (choices(g).find(b => b.getAttribute('aria-checked') === 'true')?.querySelector('.gp-caption')?.firstChild?.textContent || '').trim();
+    const t = byId('picks-text'); if (t) t.textContent = [label('mode'), label('transmission')].filter(Boolean).join(' · ');
+  }
+  // button hints only while a controller (or the Pocket Player) is connected
+  function padHint() {
+    let on = false; try { on = Array.from(navigator.getGamepads?.() || []).some(p => p?.connected); } catch {}
+    const h = byId('pad-hint'); if (h && h.hidden === on) h.hidden = !on;
+  }
+  setInterval(padHint, 700); addEventListener('gamepadconnected', padHint);
   function shiftHint() {
     byId('shift-hint').textContent = value('transmission') === 'manual'
       ? 'Shift with Q / E, LB / RB, or the on-screen – / + paddles.'
@@ -83,6 +96,7 @@
       warmShowroom();
     }
     if (next === 'setup') {
+      setupAt = performance.now();
       warmShowroom();
       const sel = choices('mode').find(b => b.getAttribute('aria-checked') === 'true');
       nav.focus(order().indexOf(sel));
@@ -107,8 +121,11 @@
     if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); openSetup(); }
   });
   watchMenuPad(a => {
-    if (scene === 'title') { if (a === 'confirm') openSetup(); return; }
-    if (scene === 'setup') nav.act(a);
+    if (scene === 'studio') { if (a === 'confirm' || a === 'start') skipStudio(); return true; }
+    if (scene === 'title') { if (a === 'confirm' || a === 'start') openSetup(); return true; }
+    // START on mode select = keep the current picks and go straight to the showroom
+    if (scene === 'setup') { if (a === 'start') { if (!advancing && performance.now() - setupAt > 600) { advancing = true; byId('continue').click(); } return true; } nav.act(a); }
+    return true;
   });
   // tap / click / any key skips the studio card
   const skipStudio = () => { if (scene === 'studio') { readyToStart = true; show('title'); } };

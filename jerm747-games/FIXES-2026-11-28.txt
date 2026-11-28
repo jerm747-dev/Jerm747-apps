@@ -1,0 +1,51 @@
+jerm747.games fix build · 2026-11-28 · round 2 (includes the hotfix and round 1)
+
+HOW TO APPLY
+1. Extract this zip into your repo root (the folder that holds jerm747-games/). Let it overwrite.
+2. In jerm747-games run: npm run build
+3. Upload dist/ to the jerm747.games server as usual, then commit the repo.
+   (The source index.html is fixed now, so a build no longer rolls back the pop-up or the arcade.)
+
+WHAT'S IN IT
+Site / Pocket Player
+- START goes into the game in 747 GP and GS Fighter III (menus advance, races/fights pause with the game's own pause screen).
+  A visible PRESS START button still gets the click.
+- 747 GP buttons in the Pocket: menus A Select · B Back · L/R Prev/Next; race A or R Gas · B or L Brake · Y View
+  (manual: X shift down, Y shift up, Select = View).
+- GS Fighter III: no touch-pad flash at fight start in the Pocket view.
+- "Couldn't load this game" screen (Try again / Back to shelf) instead of a raw 500/404 page in the Pocket.
+- Nova Swarm opens in the Pocket Player by default.
+- Installable app: manifest.webmanifest (display: fullscreen) + icons. Opened from the home screen, no full-screen notice.
+- Phones stay full screen between games (fewer "To exit full screen" notices). Installed app never re-asks.
+- Detail window keeps its height on laptops; side-menu Pocket button in the Nova A.R.C. finish; NEW badges on Nova Swarm and Redleaf.
+747 GP
+- Mode select: clear "✓ PICKED" look (different from the yellow focus plate), "Your picks" line, button hint bar when a controller is on.
+- START keeps going on every screen: title → mode select → showroom → controls → race setup → race.
+- Short pause on each new screen so one press can't skip it.
+- Controls screen works with the controller/Pocket; no calibration pop-up inside the Pocket.
+- Racing line off by default (still in the pause menu).
+GS Fighter III
+- START in menus picks the highlighted item / fighter, then starts the fight; in a fight it opens the Player Menu, START again resumes.
+- Down + mid punch = low punch, Down + mid kick = low kick.
+- L + R (Guard + V-wave) starts aura mode when it's ready (Mid + High punch still works too).
+- GS Points: running score under P1's bar (950, 5.9K, 1.2M), best and total saved on the device.
+Nova Swarm
+- Title screen clean: touch pad and Score / High / Wave / Ore show once a run starts.
+Groove Squad Get Down
+- All 40 fighters open on jerm747.games (no subscriber text).
+- In the arcade: Arcade mode / Haptics / Fullscreen / Close, the second logo, the tagline and Refresh fighters are hidden.
+- New select screen: one VS panel and one row of fighters (scrolls sideways). Difficulty, Endless, scores and round
+  length live in an Options panel (Options button, or SELECT on the Pocket).
+- Pocket buttons on the select screen: D-pad moves · A picks · B back · X look (Auto / Classic / Sensei) · Y random ·
+  SELECT options · START plays. In the Pocket the P1/P2 slot bars hide (the VS panel names both fighters).
+747 GP (round 2)
+- B.R.B. 4x4 and the other trucks/bikes: tires use a softer material (no glassy clear coat, lighter tread detail that
+  fades as the wheel spins faster), so they stop shimmering in motion.
+GS Fighter II
+- START on the fighter select starts the match with the current picks (then START again on "Match ready").
+  During the opening logo it no longer opens the Pocket pause panel.
+- In the Pocket view the select screen hides MUSIC, CONTROLLER, the player slots, round length and cinematic reset.
+
+NOT IN THIS BUILD (still on the fix list)
+- Get Down loading bar / smaller first download.
+- Destination Chess 500 (server side: check the folder's .htaccess and permissions).

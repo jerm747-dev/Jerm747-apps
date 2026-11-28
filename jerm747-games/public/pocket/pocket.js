@@ -132,9 +132,11 @@ window.createPocketGameMenu=function(host,api){
     const nav=w?.navigator;if(!nav || typeof nav.getGamepads!=='function'||nav.getGamepads.pocketMask)return;
     const read=nav.getGamepads.bind(nav);
     function filtered(){
+      const pass=(w.__pocketStartUntil||0)>w.performance.now();
       return Array.from(read()||[],pad=>{
-        if(!pad||(!pad.buttons[8]?.pressed && !pad.buttons[9]?.pressed))return pad;
-        const buttons=Array.from(pad.buttons,(v,i)=>i===8||i===9?{pressed:false,touched:false,value:0}:v);
+        if(!pad||(!pass && !pad.buttons[8]?.pressed && !pad.buttons[9]?.pressed))return pad;
+        // Start handed to the game (menus advance on Start) shows as one short button-9 press.
+        const buttons=Array.from(pad.buttons,(v,i)=>i===9&&pass?{pressed:true,touched:true,value:1}:i===8||i===9?{pressed:false,touched:false,value:0}:v);
         return {id:pad.id,index:pad.index,connected:pad.connected,mapping:pad.mapping,timestamp:pad.timestamp,axes:pad.axes,buttons,vibrationActuator:pad.vibrationActuator,hapticActuators:pad.hapticActuators};
       });
     }
@@ -152,6 +154,14 @@ window.createPocketGameMenu=function(host,api){
     if(!frame)return;
     if(!state){api.release();window.ArcadeSessions?.hold(frame);ownedClock=true}
     state=which;panel.hidden=false;panel.replaceChildren();layout();
+    if(which==='error'){
+      title('Couldn’t load this game');
+      const note=document.createElement('p');note.className='j747-game-menu-note';
+      note.style.cssText='grid-column:1/-1;margin:0 0 6px;font-size:13px;line-height:1.4';note.textContent='The server didn’t send the game this time. Try again in a moment, or go back to the shelf.';panel.append(note);
+      button('Try again',()=>{close();try{frame.contentWindow.location.reload()}catch{frame.src=frame.src}});
+      button('Back to shelf',()=>{close();api.eject?.()});
+      rows()[0].focus();return;
+    }
     title(which==='paused'?'Paused':which==='lab'?'Haptic Workshop':'Game options');
     button(which==='paused'?'Resume':'Back to game',close);
     if(which==='paused'){rows()[0].focus();return}
@@ -181,16 +191,22 @@ window.createPocketGameMenu=function(host,api){
   }
   // A game can claim Select during play (Wave Run switches its camera); otherwise Select opens options.
   function gameSelect(){const d=doc();try{return !!d?.defaultView?.PocketSelect?.()}catch{return false}}
+  // Games whose own Start logic already does the right thing in every screen:
+  // menus advance, play pauses with the game's pause screen. The Pocket hands Start to them.
+  const startToGame=new Set(['747GP','747gp','gs-fighter-3']);
+  function tapStart(w){try{w.__pocketStartUntil=w.performance.now()+140}catch{}}
   function start(){
     if(state){close();return}
     const d=doc();if(!d)return;
     if(d.defaultView.PocketTitleStart?.())return;
+    if(startToGame.has(game)){const press=controlStart();if(press)press.click();else tapStart(d.defaultView);return}   /* a visible PRESS START button still gets the click */
     const e=controlStart();if(e){e.click();return}
     display('paused');
   }
   function navigate(action,down=true){
     if(!state)return false;
     if(!down)return true;
+    if(state==='error'&&(action==='b'||action==='select')){close();api.eject?.();return true}
     if(action==='select'||action==='b'){if(state==='lab')display('options');else close();return true}
     if(state==='lab')return true;
     const list=rows(),i=list.indexOf(document.activeElement);
@@ -218,7 +234,7 @@ window.createPocketGameMenu=function(host,api){
     if(e.data?.type==='pocket-workshop-applied')window.Jerm747Pocket.refreshControls();}
   window.addEventListener('message',message);panel.addEventListener('keydown',key);window.addEventListener('resize',layout);ticker=requestAnimationFrame(poll);
   const obs=new ResizeObserver(layout);obs.observe(host);
-  return {get open(){return !!state},layout,close,start,navigate,options:()=>state?close():(gameSelect()||display('options')),
+  return {get open(){return !!state},failed:()=>display('error'),layout,close,start,navigate,options:()=>state?close():(gameSelect()||display('options')),
     axes(x,y){if(!state)return false;const mag=Math.max(Math.abs(x),Math.abs(y));if(mag<.3)axesHeld=false;else if(mag>.55&&!axesHeld){axesHeld=true;navigate(Math.abs(x)>Math.abs(y)?x<0?'left':'right':y<0?'up':'down')}return true},
     sync(f,id,on){if(f!==frame||id!==game||wasPocket!==on)close();if(!on&&f)try{maskSystem(f.contentWindow)}catch{}frame=f;game=id;isPocket=wasPocket=on;if(state)layout()},
     destroy(){close();cancelAnimationFrame(ticker);obs.disconnect();window.removeEventListener('resize',layout);window.removeEventListener('message',message);panel.remove()}
@@ -734,8 +750,9 @@ window.createPocketGameMenu=function(host,api){
       'Steer with the D-pad or stick. A fires or confirms, B boosts or goes back, and L changes camera. X and Y route ore.',{r:7}),
     'destination-chess':profile('pad',{a:'Pick / place',b:'Cancel',y:'Center view',l:'Previous scene',r:'Next scene',select:'Look around',start:'Levels'},
       'Move with the D-pad or stick. A picks up or places a piece. L and R change the scene, Select looks around, and Start opens level select.'),
-    '747gp':profile('pad',{a:'Gas / OK',b:'Brake / back',l:'Shift down',r:'Shift up',select:'Camera'},
-      'Steer with the D-pad or stick. Hold A to accelerate and B to brake. In manual mode, L and R shift gears.'),
+    // 747 GP menus (title, mode select, showroom, controls, race setup). START continues with the current picks.
+    '747gp':profile('pad',{a:'Select',b:'Back',l:'Prev',r:'Next'},
+      'D-pad or stick moves. A selects, B goes back, START keeps going with your picks. L and R change rides in the showroom.'),
     'controller-check':profile('focus',{a:'Use',b:'Back'},'The checker reads the connected physical controller. D-pad and A navigate test options.'),
   };
   const defaultProfile = focusProfile;
@@ -745,8 +762,17 @@ window.createPocketGameMenu=function(host,api){
     // START is the Pocket's own button; a registered game receives it as controller button 9.
     profiles[id] = profile(spec.mode === 'focus' ? 'focus' : 'pad', {start:'Start', ...(spec.labels || {})}, String(spec.hint || ''), spec.buttons || {});
   }
+  // 747 GP race: A or R = gas, B or L = brake, Y = change view. Manual adds X / Y shifting and moves View to Select.
+  const gpRaceAuto = profile('pad',{a:'Gas',b:'Brake',y:'View',l:'Brake',r:'Gas',select:'View'},
+    'D-pad or stick steers. Hold A or R for gas, B or L to brake. Y or Select changes the view. START pauses.',{y:8,l:6,r:7});
+  const gpRaceManual = profile('pad',{a:'Gas',b:'Brake',x:'Shift −',y:'Shift +',l:'Brake',r:'Gas',select:'View'},
+    'D-pad or stick steers. Hold A or R for gas, B or L to brake. X shifts down, Y shifts up, Select changes the view. START pauses.',{x:4,y:5,l:6,r:7});
   function gameProfile(id, doc) {
     if (id === 'catalog-clash' && doc?.location.pathname.endsWith('catalog-clash-level10.html')) return storyFight;
+    if ((aliases[id] || id) === '747gp' && /\/race\.html$/.test(doc?.location.pathname || '')) {
+      let manual = false;try {manual = doc.defaultView.GP747Pocket?.gearbox === 'manual';} catch {}
+      return manual ? gpRaceManual : gpRaceAuto;
+    }
     return profiles[aliases[id] || id] || defaultProfile;
   }
   const controlsSelector = 'button:not([disabled]),summary,select:not([disabled]),input:not([disabled]):not([type="hidden"]),a[href]';
@@ -864,6 +890,8 @@ window.createPocketGameMenu=function(host,api){
         const real=pads[slot];
         // The cabinet consumes Start and Select once, including physical pads.
         const pressedSlots=new Set(Array.from(held.values(), binding=>binding.index));
+        // START handed to the game by the Pocket menu (see startToGame).
+        if((w.__pocketStartUntil||0)>w.performance.now())pressedSlots.add(9);
         const buttons=Array.from({length:Math.max(17,real?.buttons?.length || 0)},(_,i)=>{
           const pressed=pressedSlots.has(i);
           if(i===8||i===9){return {pressed,touched:pressed,value:pressed?1:0}}
@@ -878,7 +906,8 @@ window.createPocketGameMenu=function(host,api){
         }
         if (held.has('left')||held.has('right')) axes[0]=Number(held.has('right'))-Number(held.has('left'));
         if (held.has('up')||held.has('down')) axes[1]=Number(held.has('down'))-Number(held.has('up'));
-        pads[slot]={id:real?.id || '747 Pocket',index:real?.index ?? slot,connected:true,mapping:real?.mapping || 'standard',
+        // pocket:true lets a game tell the Pocket's own buttons apart from a plain controller
+        pads[slot]={pocket:true,id:real?.id || '747 Pocket',index:real?.index ?? slot,connected:true,mapping:real?.mapping || 'standard',
           timestamp:w.performance.now(),buttons,axes,vibrationActuator:real?.vibrationActuator,hapticActuators:real?.hapticActuators || []};
         return pads;
       }
@@ -951,7 +980,8 @@ window.createPocketGameMenu=function(host,api){
     'beat-room': [4/3, 760], 'controller-check': [4/3, 660], 'returnity': [4/3, 880]
   };
   // Games that open in the Pocket until the player picks the full view for them.
-  const pocketFirst = new Set(['returnity']);
+  // These open in the Pocket Player by default (the standard controls); the player can still switch views.
+  const pocketFirst = new Set(['returnity', 'nova-swarm']);
   const aliases = {'747GP':'747gp','gs-fighter-iii':'gs-fighter-3','get-down':'groove-squad-get-down','flight':'flight-control-deck'};
   const storageKey = id => 'jerm747.pocket.view.v1.' + (aliases[id] || id);
   const defaultViewKey = 'jerm747.pocket.view.v1.default';
@@ -959,6 +989,8 @@ window.createPocketGameMenu=function(host,api){
   // Menus, board cells, camera regions, and additional on-screen actions stay interactive.
   const guestStyles = {
     'nova-swarm':'.pad,.hint{display:none!important}',
+    // The Pocket is the controller: never flash GS Fighter III's touch pad at the start of a fight.
+    'gs-fighter-3':'html body.game #touch-controller,html body.game.is-touch.fight-on #touch-controller{display:none!important}html body.game.is-touch.is-portrait.fight-on main{height:100%!important}',
 'sumi-sudoku':`
   html,body{overflow:hidden!important}
   .app{box-sizing:border-box!important;width:100vw!important;height:100dvh!important;max-width:none!important;padding:3px!important;margin:0!important;display:grid!important;grid-template:1fr / minmax(0,1fr) minmax(90px,24%)!important;gap:5px!important}
@@ -1057,7 +1089,7 @@ window.createPocketGameMenu=function(host,api){
     menu=window.createPocketGameMenu(host,{
       release:()=>input.releaseAll(),blocked:()=>held||guideOpen,
       hud:()=>options.onMenu(),direction:()=>shell.currentMode()==='stick'?'Joystick':'D-pad',switchDirection:()=>shell.cycleMode(),
-      legacy:()=>input.getProfile()?.labels?.select,
+      legacy:()=>input.getProfile()?.labels?.select,eject:()=>options.onEject(),
       oldSelect:()=>{input.input('select',true);setTimeout(()=>input.input('select',false),90)}
     });
     function sizeFrame() {
@@ -1085,10 +1117,17 @@ window.createPocketGameMenu=function(host,api){
       frame.classList.remove('j747-pocket-viewport');
       for (const prop of ['left','top','width','height','scale']) frame.style.removeProperty('--pocket-'+prop);
     }
+    // A server error page (500, 404...) in place of the game gets a friendly screen instead of raw error text.
+    function serverError(doc) {
+      if (!doc?.body || doc.querySelector('canvas,script[src]')) return false;
+      const text = (doc.title || '') + ' ' + (doc.body.innerText || '').slice(0, 240);
+      return /internal server error|\b50[0-4]\b[^\n]{0,40}(error|unavailable|gateway)|\b404\b[^\n]{0,20}not found|\b403\b[^\n]{0,20}forbidden/i.test(text);
+    }
     function sync() {
       if (!active || !frame) return;
       let doc;
       try { doc = frame.contentDocument; } catch { /* The shell also supports touch-only embeds. */ }
+      if (serverError(doc) && !menu.open) setTimeout(() => { if (active && !menu.open && serverError(frame?.contentDocument)) menu.failed(); }, 60);
       if (guest && guest.ownerDocument !== doc) restoreGuest();
       const rules = 'kbd,.key-hints,.keyboard-hints,.keyboard-hint,.key-guide,.control-hint-key,[data-keyboard-hint]{display:none!important}'+(guestStyles[gameId]||'');
       if (rules && doc?.head && !guest) {

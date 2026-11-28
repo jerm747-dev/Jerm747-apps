@@ -88,6 +88,8 @@ window.GPUI = (() => {
     function cur() { const L = list(); const k = L.indexOf(document.activeElement); if (k >= 0) i = k; return L[i]; }
     function act(a) {
       if (!active) return;
+      // START = keep going: the screen's own shortcut if it has one, otherwise the same as A
+      if (a === 'start') { if (o.onStart) { sfx('click.select'); o.onStart(); return true; } return; }
       const L = list(); if (!L.length) return;
       const e = cur();
       if (a === 'up') { mark(i - 1); sfx('click.up'); }

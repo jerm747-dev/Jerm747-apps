@@ -155,7 +155,7 @@ window.createFighterSelect=function({roster,onOpen,onClose,onTitle}){
   const live=new Set();available.forEach((p,index)=>{live.add(p.index);if(!pads.has(p.index)){pads.set(p.index,new FighterMenuPad(p));return;}
    pads.get(p.index).poll(p,now,(event,side,delta)=>{if(!isOpen)return;
     if(state.assignment){if(event==='back')cancelChoice();else if(event==='move'){chooseSide(delta<0?0:1,true);circles[state.assignment.side].focus({preventScroll:true});}else if(event==='confirm')assign(side);else if(event==='advance')assign(side??state.assignment.side);return;}
-    clearHold();el.focus({preventScroll:true});if(event==='move')move(side,delta);else if(event==='confirm')confirm(side);else if(event==='advance')advance(side);else if(event==='back')back();else if(event==='start'&&state.ready)commit();
+    clearHold();el.focus({preventScroll:true});if(event==='move')move(side,delta);else if(event==='confirm')confirm(side);else if(event==='advance')advance(side);else if(event==='back')back();else if(event==='start'){if(state.ready)commit();else confirm(side);}   // START keeps going: picks the highlighted fighter, then starts the fight
    },index>0,state.side);
   });for(const k of pads.keys())if(!live.has(k))pads.delete(k);
  }

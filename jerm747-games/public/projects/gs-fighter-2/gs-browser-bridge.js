@@ -162,3 +162,34 @@
   new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; retitle(); }); } })
     .observe(document.documentElement, { childList: true, subtree: true });
 })();
+
+/* 2026-11-28 · Pocket Player on jerm747.games
+   - START keeps going: on the fighter select it starts the match with the current picks (the gold START button);
+     during the opening logo it waits for the select screen instead of opening the Pocket pause panel.
+   - In the Pocket view the select screen drops what the Pocket and the HUD already cover
+     (MUSIC, CONTROLLER, the controller/player slots, cinematic reset), leaving more room for the fighters. */
+(() => {
+  'use strict';
+  const html = document.documentElement;
+  const shown = el => !!el && !el.hidden && el.offsetParent !== null;
+  const style = document.createElement('style');
+  style.textContent = 'html.gs-pocket-pad .gs-open-music,html.gs-pocket-pad .gs-web-controller,html.gs-pocket-pad #player-slots-panel,'
+    + 'html.gs-pocket-pad #lobby .length-pick,html.gs-pocket-pad #lobby .gs-cinema-settings{display:none!important}';
+  document.head.append(style);
+  window.PocketTitleStart = () => {
+    const boot = document.getElementById('gs-boot');
+    if (shown(boot)) return true;                       // opening logo: let it finish, no pause panel
+    const lobby = document.getElementById('lobby');
+    if (shown(lobby) && !lobby.classList.contains('hidden')) {
+      const go = document.querySelector('.gs-persistent-start');
+      if (shown(go) && !go.disabled) { go.click(); return true; }
+    }
+    return false;                                       // in a fight: the Pocket's pause panel
+  };
+  (function watch() {
+    let pocket = false;
+    try { pocket = [...(navigator.getGamepads?.() || [])].some(p => p && p.connected && p.pocket); } catch (_) {}
+    if (html.classList.contains('gs-pocket-pad') !== pocket) html.classList.toggle('gs-pocket-pad', pocket);
+    setTimeout(watch, 500);
+  })();
+})();

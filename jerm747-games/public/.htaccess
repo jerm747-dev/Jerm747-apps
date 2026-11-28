@@ -19,5 +19,6 @@ Options -Indexes
 <IfModule mod_mime.c>
   AddType model/gltf-binary .glb
   AddType image/webp .webp
+  AddType application/manifest+json .webmanifest
 </IfModule>
 # Cache rules for the Pocket/HUD scripts and split-out game art live in .htaccess files in those folders.

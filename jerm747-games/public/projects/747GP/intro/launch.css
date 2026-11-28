@@ -76,3 +76,21 @@ label input,.sr{position:absolute;overflow:hidden;width:1px;height:1px;clip-path
  #shift-hint{margin-top:4px}.continue{min-height:40px;padding:6px 14px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 2026-11-28 · controller / Pocket Player flow: a clear "picked" look that is different from the yellow focus plate,
+   a picks summary above Enter showroom, and a button hint bar while a controller is connected. */
+#setup [role=radio][aria-checked=true]{outline:2px solid #ffb43a;outline-offset:2px}
+#setup [role=radio][aria-checked=true]::after{content:'✓ PICKED';position:absolute;top:-9px;right:10px;padding:2px 7px 1px;font:700 10px/1.3 Arial,sans-serif;
+  letter-spacing:.12em;color:#1a1408;background:#ffb43a;border-radius:2px;box-shadow:0 2px 5px #0008;pointer-events:none}
+#setup .gp-button.is-focused,#setup .gp-button:focus-visible{transform:scale(1.025);outline:3px solid #fff;outline-offset:2px}
+#setup [role=radio][aria-checked=true].is-focused,#setup [role=radio][aria-checked=true]:focus-visible{outline-color:#fff}
+.picks{margin:6px 0 10px;font-size:13px;color:#c9c9c0;letter-spacing:.04em}
+.picks span{text-transform:uppercase;font-size:11px;letter-spacing:.18em;color:#9d9a8f}
+.picks b{color:#ffc25d;font-size:15px;letter-spacing:.06em}
+.pad-hint{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0;font-size:12px;color:#d9d3c4}
+.pad-hint b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#f2efe6;color:#141414;font:700 11px/1 Arial,sans-serif}
+.pad-hint b.wide{border-radius:4px;letter-spacing:.08em}
+.pad-hint i{width:10px}
+@media (orientation:landscape) and (max-height:520px){.picks{margin:2px 0 5px}.pad-hint{margin-top:5px}}
+/* very short screens (the Pocket Player's landscape screen): the Pocket already labels its buttons */
+@media (max-height:320px){.pad-hint{display:none!important}.picks{margin:1px 0 3px;font-size:11px}.picks b{font-size:12px}}

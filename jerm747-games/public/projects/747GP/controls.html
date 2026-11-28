@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080a09">
 <title>747 GP · Controls</title>
-<link rel="stylesheet" href="ui/gp-ui.css">
-<script src="intro/session.js"></script>
-<script src="ui/gp-ui.js"></script>
+<link rel="stylesheet" href="ui/gp-ui.css?v=1128">
+<script src="intro/session.js?v=1128"></script>
+<script src="ui/gp-ui.js?v=1128"></script>
 <style>
 @font-face{font-family:Barlow;src:url(intro/Barlow-SemiBold.woff) format('woff');font-weight:600;font-display:swap}
 @font-face{font-family:BarlowCondensed;src:url(intro/BarlowCondensed-Bold.woff) format('woff');font-weight:700;font-display:swap}
@@ -739,11 +739,14 @@ $('#calCancel').addEventListener('click',()=>{calClose();save();});
 addEventListener('keydown',e=>{if(CALS&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();calClose();}},true);
 // first time Controller is picked with a pad connected and no calibration: offer it straight away
 let calOffered=false;
-function calAuto(){if(calOffered||S.scheme!=='controller'||S.pad.cal||padIndex==null||CALS)return;calOffered=true;setTimeout(()=>{if(S.scheme==='controller'&&!S.pad.cal&&!CALS)calOpen();},450);}
+function calAuto(){if(calOffered||S.scheme!=='controller'||S.pad.cal||padIndex==null||CALS||inPocket())return;/* the Pocket Player's buttons need no calibration */calOffered=true;setTimeout(()=>{if(S.scheme==='controller'&&!S.pad.cal&&!CALS)calOpen();},450);}
 
 /* ---------- menu nav (arrows / Enter / Esc) via the shared kit ---------- */
 let menu=null;
-if(UI&&UI.menu)menu=UI.menu(()=>$$('#ctl .gp-button,#ctl .gp-chip:not(.fixed),.foot .gp-button').filter(e=>!e.closest('.drawer')||e.closest('.drawer.open')),{pad:false,onBack:()=>$('#back').click()});
+if(UI&&UI.menu)menu=UI.menu(()=>$$('#ctl .gp-button,#ctl .gp-chip:not(.fixed),.foot .gp-button').filter(e=>!e.closest('.drawer')||e.closest('.drawer.open')),{pad:false,onBack:()=>$('#back').click(),onStart:()=>$('#go').click()});
+// Controller / Pocket Player can drive this screen too (D-pad moves, A picks, B back, START continues),
+// except while a button is being remapped or the calibration is running.
+if(menu&&window.watchMenuPad)watchMenuPad(a=>{if(CALS||padListen)return true;return menu.act(a);});
 
 /* ---------- Pocket Player ---------- */
 // Inside the jerm747.games cabinet the Pocket is already driving; on the site it opens the game in the cabinet.

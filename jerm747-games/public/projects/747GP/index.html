@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#080a09">
 <title>747 GP · Jerm747 Games</title>
 <link rel="icon" href="intro/gsx-core.png">
-<link rel="stylesheet" href="intro/launch.css">
-<link rel="stylesheet" href="ui/gp-ui.css">
+<link rel="stylesheet" href="intro/launch.css?v=1128">
+<link rel="stylesheet" href="ui/gp-ui.css?v=1128">
 <link rel="stylesheet" href="visuals/look.css">
 <script src="visuals/look.js"></script>
-<script defer src="intro/session.js"></script>
-<script defer src="ui/gp-ui.js"></script>
-<script defer src="intro/launch.js"></script>
+<script defer src="intro/session.js?v=1128"></script>
+<script defer src="ui/gp-ui.js?v=1128"></script>
+<script defer src="intro/launch.js?v=1128"></script>
 <style>
 /* 1.2.17: menu plates on the intro */
 .title-block .gp-start{width:clamp(220px,25vw,360px);margin-top:clamp(18px,3.4vh,34px)}
@@ -74,7 +74,9 @@
         <button class="gp-button gp-custom" role="radio" data-group="transmission" data-value="manual" aria-checked="false"><span class="gp-marks one"></span><span class="gp-caption">Manual</span></button>
       </div>
       <p id="shift-hint" aria-live="polite">The car handles each shift.</p>
+      <p id="picks" class="picks" aria-live="polite"><span>Your picks</span> <b id="picks-text">Arcade · Automatic</b></p>
       <button id="continue" class="gp-button gp-custom continue-plate"><span class="gp-marks"></span><span class="gp-caption">Enter showroom</span></button>
+      <p id="pad-hint" class="pad-hint" hidden><b>A</b> Select <i></i><b>B</b> Back <i></i><b class="wide">START</b> Continue with your picks</p>
       <div class="steps" aria-hidden="true"><span class="on">MODE</span><em></em><span>RIDE</span><em></em><span>CONTROLS</span><em></em><span>RACE SETUP</span><em></em><span>RACE</span></div>
     </div>
   </section>

@@ -261,17 +261,17 @@
   #msg big{display:block;font:900 26px 'Orbitron',sans-serif;color:var(--orange);letter-spacing:2px}
   #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;color:#fff;background:#222;font-size:15px;padding:20px;text-align:center;z-index:9}
 </style>
-<link rel="stylesheet" href="ui/gp-ui.css">
+<link rel="stylesheet" href="ui/gp-ui.css?v=1128">
 <link rel="stylesheet" href="visuals/look.css">
 <script src="visuals/look.js"></script>
 <script src="visuals/render.js"></script>
 <script src="finish/rewards.js"></script>
-<script src="intro/session.js"></script>
+<script src="intro/session.js?v=1128"></script>
 <script src="dirt-tracks.js"></script>
 <script src="hazards/contact.js"></script>
 <script src="hazards/feedback.js"></script>
 <script src="hazards/classification.js"></script>
-<script src="ui/gp-ui.js"></script>
+<script src="ui/gp-ui.js?v=1128"></script>
 <style>
 /* ===== 1.2.17: shared button kit in the race ===== */
 .topBtn,#menuBtn{border-radius:0 !important;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));border:0 !important;
@@ -731,8 +731,8 @@ function rlAt(fi){fi=((fi%S)+S)%S;const i=Math.floor(fi),j=(i+1)%S,w=fi-i;return
 // ---- the player's guide line (Forza-style): green = power, yellow = ease / at the limit, red = brake ----
 // FULL shows the whole line; BRAKING shows only the yellow and red parts. Ahead of you, any part of the line you
 // can no longer slow down for at your current speed turns bright red, so a late brake point shouts at you.
-const RLV={mode:'full',group:null,mesh:null,geo:null,col:null,base:null,lo:-1,hi:-1,flash:0};
-try{const v=localStorage.getItem('gp747line');if(v==='off'||v==='full'||v==='braking')RLV.mode=v;}catch(_){}
+const RLV={mode:'off',group:null,mesh:null,geo:null,col:null,base:null,lo:-1,hi:-1,flash:0};
+try{const v=localStorage.getItem('gp747line2');if(v==='off'||v==='full'||v==='braking')RLV.mode=v;}catch(_){}
 const RL_COL=[[0.12,0.92,0.3],[1.0,0.8,0.08],[1.0,0.13,0.08]],RL_HOT=[1.0,0.02,0.02],RL_W=0.45;
 function rlBuildMesh(){
   if(!RLV.group){RLV.group=new THREE.Group();RLV.group.renderOrder=2;scene.add(RLV.group);}
@@ -776,7 +776,7 @@ function rlUpdate(dt){
   RLV.lo=lo;RLV.hi=hi;RLV.geo.attributes.color.needsUpdate=true;
 }
 function setLineMode(m,announce){
-  RLV.mode=m;try{localStorage.setItem('gp747line',m);}catch(_){}
+  RLV.mode=m;try{localStorage.setItem('gp747line2',m);}catch(_){}
   const b=document.getElementById('lineBtn');if(b)b.textContent='RACING LINE: '+({off:'OFF',full:'FULL',braking:'BRAKING ONLY'})[m];
   rlIndex();if(announce&&typeof showMsg==='function')showMsg('RACING LINE',({off:'Off',full:'Full line',braking:'Braking only'})[m],1100);
 }
@@ -1279,6 +1279,16 @@ function requestWheelsFor(kind){if(!BASE_KINDS.has(kind))return Promise.resolve(
 // body geometry with the baked-in wheels removed (cached per car)
 const CUT_GEO={};
 const SPLIT_GEO={};
+// Split-out wheels (trucks & bikes) get their own softer material: the paint's glassy clear coat and full-strength
+// normal map made the chunky tread shimmer like bad anti-aliasing once the wheels spin (the B.R.B. 4x4 most of all).
+// The normal map also fades a little with wheel speed, so a fast-turning tire reads as a smooth blur.
+const WHEEL_MAT={};
+function wheelMaterial(kind,base){
+  if(WHEEL_MAT[kind])return WHEEL_MAT[kind];
+  const m=base.clone();m.clearcoat=0.2;m.clearcoatRoughness=0.35;m.envMapIntensity=0.9;m.normalScale.set(0.32,-0.32);m.userData.restNormal=0.32;
+  return WHEEL_MAT[kind]=m;
+}
+function wheelBlur(mat,angular){if(!mat||!mat.userData.restNormal)return;const k=mat.userData.restNormal*Math.max(0.15,1-Math.min(1,angular/45));mat.normalScale.set(k,-k);}
 function splitGeometry(kind,geo){
   if(BASE_KINDS.has(kind)||!window.__CARSPLIT||!window.__CARSPLIT[kind])return null;
   if(SPLIT_GEO[kind])return SPLIT_GEO[kind];
@@ -1399,7 +1409,7 @@ function buildCar(kind){
           caliper.position.set(-w.x,-w.y,-w.z);
           pivot.add(caliper);
         }
-        const spin=new THREE.Group();spin.userData.spinR=w.r;pivot.add(spin);const m=new THREE.Mesh(sp.geos[i],mdl.mat);m.position.set(-w.x,-w.y,-w.z);spin.add(m);
+        const spin=new THREE.Group();spin.userData.spinR=w.r;pivot.add(spin);const m=new THREE.Mesh(sp.geos[i],wheelMaterial(kind,mdl.mat));m.position.set(-w.x,-w.y,-w.z);spin.add(m);
         mwheels.push({spin,r:w.r});if(w.front)mfronts.push(pivot);});
     }else body.add(new THREE.Mesh(withWheels?cutGeometry(kind,mdl.geo):mdl.geo,mdl.mat));
     addRider(kind,body,car);
@@ -1421,7 +1431,7 @@ function buildCar(kind){
     const dims={kart:[1.7,2.6],gt:[2.7,5.6],hyper:[2.6,5.4],f1:[2.8,6.6]}[kind]||[VEHMAP[kind].w+0.7,VEHMAP[kind].len+0.9];
     const sh=new THREE.Mesh(new THREE.PlaneGeometry(dims[0],dims[1]),new THREE.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false}));
     sh.rotation.x=-Math.PI/2;sh.position.set(0.2,0.025,0);body.add(sh);
-    return {car,body,wheels:mwheels,fronts:mfronts,brakeLight,rimMat:null,barrelMat:null,brushed:null,kind,model:true,wheeled:withWheels};
+    return {car,body,wheels:mwheels,fronts:mfronts,brakeLight,rimMat:null,barrelMat:null,brushed:null,kind,model:true,wheeled:withWheels,wheelMat:sp?WHEEL_MAT[kind]:null};
   }
   car.add(body);
   const paint=new THREE.MeshPhysicalMaterial({color:0x0e0f11,metalness:0.5,roughness:0.18,clearcoat:1,clearcoatRoughness:0.035,envMapIntensity:1.35});   // gloss black, clear-coated
@@ -2723,6 +2733,9 @@ addEventListener('keydown',e=>{if(finished&&(e.code==='KeyP'||e.code==='Escape')
 addEventListener('keyup',e=>{const k=keymap[e.code];if(k){input[k]=false;e.preventDefault();}});
 function cycleCam(){camIdx=(camIdx+1)%CAMS.length;$('camBtn').textContent='CAM: '+CAMS[camIdx].n;M.body.visible=true;}
 $('camBtn').addEventListener('click',cycleCam);
+// Pocket Player: Select (and Y in automatic) changes the view; the Pocket reads the gearbox to label X / Y for manual shifting.
+window.PocketSelect=()=>{cycleCam();return true;};
+window.GP747Pocket={get gearbox(){return GEARBOX==='manual'?'manual':'auto';}};
 const menu=$('menu');
 $('menuBtn').addEventListener('click',e=>{e.stopPropagation();menu.classList.toggle('open');});
 $('showBtn').addEventListener('click',()=>{location.assign(GPLaunch.link('showroom.html'));});
@@ -3185,6 +3198,7 @@ function frame(now){
   M.body.rotation.x=-st.pitch+st.dive+suspension.pitch;M.body.rotation.z=st.roll+st.bankRoll+suspension.roll;
   if(VEH.type==='bike'){const lean=st.steer*Math.min(1,Math.abs(st.vF)/25)*0.62;/* into the turn: steer>0 = left, +z roll = left side down */st.lean=(st.lean||0)+(lean-(st.lean||0))*Math.min(1,dt*8);M.body.rotation.z+=st.lean;}
   for(const w of M.wheels)w.spin.rotation.x=st.spin/w.r;
+  if(M.wheelMat&&M.wheels[0])wheelBlur(M.wheelMat,Math.abs(st.vF||0)/M.wheels[0].r);
   const steerVis=st.steer*0.42*(1-0.74*Math.min(1,Math.abs(st.vF)/(320*SF)));
   for(const f of M.fronts)f.rotation.y=-steerVis;
   M.brakeLight.material.color.setHex(st.braking?0xff2a1a:0x330000);

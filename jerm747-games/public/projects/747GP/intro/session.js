@@ -87,6 +87,7 @@ window.watchMenuPad = function (onAction) {
   let previous = {};
   let index = -1;
   let armed = false;
+  let armedAt = 0;
   function poll() {
     let pad;
     try { pad = Array.from(navigator.getGamepads?.() || []).find(p => p?.connected); } catch {}
@@ -94,16 +95,18 @@ window.watchMenuPad = function (onAction) {
       const pressed = i => !!pad.buttons[i]?.pressed;
       const st = GPPad.stick(pad, 'ls') || [pad.axes[0] || 0, pad.axes[1] || 0];
       const buttons = {
-        back: pressed(GPPad.phys(1)), confirm: pressed(GPPad.phys(0)) || pressed(9),
+        back: pressed(GPPad.phys(1)), confirm: pressed(GPPad.phys(0)), start: pressed(9),
         up: GPPad.dpad(pad, 'u') || st[1] < -.6, down: GPPad.dpad(pad, 'd') || st[1] > .6,
         left: GPPad.dpad(pad, 'l') || st[0] < -.6, right: GPPad.dpad(pad, 'r') || st[0] > .6,
         lb: pressed(4), rb: pressed(5), y: pressed(GPPad.phys(3))
       };
       // ignore anything already held when the page opened
-      if (!armed) { armed = !Object.values(buttons).some(Boolean); }
-      else if (index === pad.index) {
+      if (!armed) { armed = !Object.values(buttons).some(Boolean); if (armed) armedAt = performance.now(); }
+      else if (index === pad.index && performance.now() - armedAt > 220) {   // a short beat so a new screen is seen before input counts
         const next = Object.keys(buttons).find(k => buttons[k] && !previous[k]);
-        if (next) onAction(next);
+        // START = "keep going". A screen can handle it itself (return true); otherwise it acts as confirm.
+        if (next === 'start') { if (onAction('start') !== true) onAction('confirm'); }
+        else if (next) onAction(next);
       }
       previous = buttons;
       index = pad.index;

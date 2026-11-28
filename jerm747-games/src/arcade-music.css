@@ -30,8 +30,9 @@
 .sb-dots i { width: 5px; height: 5px; border-radius: 50%; background: #68666a; }.sb-dots .is-on { background: #eab574; }
 @media(max-width:760px){.sb-slider { display:block; }.sb-slide { align-content:start; }.sb-slide .sb-hero { width:100%; }.sb-step { top:80px; }}
 @media(min-width:761px) {
-  .cabinet .sb:has(.sb-slider) { grid-template-rows: auto auto minmax(0,1fr) auto; }
-  .cabinet .sb-main:has(.sb-slider) { overflow: hidden; min-width: 0; grid-template-rows: minmax(0,1fr) auto; gap: 8px; }
+  /* The game detail window keeps a real minimum height; on short screens the shelf scrolls instead of squashing it. */
+  .cabinet .sb:has(.sb-slider) { --detail-min: clamp(220px,36vh,340px); grid-template-rows: auto auto minmax(calc(var(--detail-min) + 270px),1fr) auto; }
+  .cabinet .sb-main:has(.sb-slider) { overflow: hidden; min-width: 0; grid-template-rows: minmax(var(--detail-min),1fr) auto; gap: 8px; }
   .cabinet .sb-slide.sb-detail { grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); align-items: center; gap: 16px; }
   .cabinet .sb-slide .sb-hero { max-height: 100%; }
   .cabinet .sb-slide .sb-info { max-height: 100%; overflow: auto; }

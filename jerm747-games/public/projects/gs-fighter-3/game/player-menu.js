@@ -75,7 +75,7 @@ function menuInput(type){if(root.dataset.input===type)return;root.dataset.input=
 function moveFocus(dir){const list=focusables(),i=list.indexOf(document.activeElement);list[(i+dir+list.length)%list.length]?.focus();sound();}
 function padTick(p,dt){menuInput('gamepad');const b=i=>!!p.buttons[i]?.pressed||(p.buttons[i]?.value||0)>.5,now=p.buttons.map((_,i)=>b(i));
  if(!padNeutral){if(!now.some(Boolean)&&!p.axes.some(a=>Math.abs(a)>.45))padNeutral=true;padPrevious=now;return;}
- if(b(9)&&!padPrevious[9]){if(context==='match')close();else back();padPrevious=now;return;}
+ if(b(9)&&!padPrevious[9]){if(context==='match')close();else{let e=document.activeElement;if(!e||!root.contains(e))e=focusables()[0];if(e&&e.tagName!=='SELECT'&&e.type!=='range')e.click?.();else back();}padPrevious=now;return;}/* START keeps going in menus (same as A); in a match it resumes */
  if(b(1)&&!padPrevious[1]){back();padPrevious=now;return;}
  const x=p.axes[0]||0,y=p.axes[1]||0,vertical=b(13)||y>.6?1:b(12)||y<-.6?-1:0,horizontal=b(15)||x>.6?1:b(14)||x<-.6?-1:0;padRepeat-=dt;
  if((vertical||horizontal)&&padRepeat<=0){padRepeat=.19;const e=document.activeElement;

@@ -26,6 +26,20 @@ html[data-pocket-menu=classic] .pocket-drawer-link .pocket-drawer-logo{--lens-ma
     radial-gradient(ellipse 120% 150% at 50% 38%,#24506a 0%,#183a4f 55%,#3d86ab 96%);
   box-shadow:inset 0 2px 1px #d9f6ffb3,inset 0 -4px 7px #00101a99,inset 0 0 0 2px #9fe3ff1f,inset 0 0 12px #5fc7f04d,0 2px 6px #0009,0 0 14px #59c8f259}
 html[data-pocket-menu=classic] .pocket-drawer-link .pocket-drawer-logo::after{background:linear-gradient(180deg,#e9fbff59,#e9fbff0d 78%,transparent)}
+/* 2026-11-28: the drawer button wears the Nova Swarm A.R.C. Deep Space finish (same art as the A.R.C. Pocket case).
+   Classic (html[data-pocket-menu=classic]) keeps its own look. */
+html:not([data-pocket-menu=classic]) .site-drawer nav .pocket-drawer-link{color:#e6e9ff;border-color:#7d78c8;
+  background:linear-gradient(100deg,#070a1ccc 0%,#0b0f2a66 45%,#120c2a99 100%),url(../pocket/arc-paint-wide.webp) 38% 42%/cover no-repeat,#0a0d22;
+  box-shadow:inset 0 1px 1px #c9c6ff40,0 0 16px #6f63ff33}
+html:not([data-pocket-menu=classic]) .site-drawer nav .pocket-drawer-link::before{background:radial-gradient(ellipse 62% 130% at 44% 50%,#8f86ff40 0%,#5a4fc430 42%,#2a2a7a22 62%,transparent 86%)}
+html:not([data-pocket-menu=classic]) .pocket-drawer-link .pocket-drawer-logo{--lens-mark:url(wordmark-inline-light.svg?v=2);border-color:#c8c4ff8c;
+  background:
+    var(--lens-mark) center/contain no-repeat content-box,
+    radial-gradient(ellipse 72% 70% at 50% 56%,#0a0b24cc 0%,#0d0f2e8c 50%,transparent 76%),
+    radial-gradient(ellipse 120% 150% at 50% 38%,#2b2a66 0%,#181a45 55%,#5b52b8 96%);
+  box-shadow:inset 0 2px 1px #e3e0ffb3,inset 0 -4px 7px #05061899,inset 0 0 0 2px #b4aeff1f,inset 0 0 12px #8a7ff04d,0 2px 6px #0009,0 0 14px #7b6ff259}
+html:not([data-pocket-menu=classic]) .pocket-drawer-link .pocket-drawer-logo::after{background:linear-gradient(180deg,#eeeaff59,#eeeaff0d 78%,transparent)}
+html:not([data-pocket-menu=classic]) .site-drawer nav .pocket-drawer-link:focus-visible{outline-color:#c9c3ff}
 @media(prefers-reduced-motion:reduce){.site-drawer nav .pocket-drawer-link{transition:none}}
 #pocket-intro{box-sizing:border-box;position:fixed;z-index:900;left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));width:min(350px,calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));border:1px solid #bce5f4;border-radius:14px;overflow:hidden;color:#14394b;background:radial-gradient(ellipse at 75% 30%,#f4fcff8c,transparent 73%),linear-gradient(130deg,#eefaff,#b5e3f0);box-shadow:0 6px 28px #00101a5c,inset 0 1px 1px white;transform:translateX(calc(-100% - 30px));opacity:0;transition:transform .34s cubic-bezier(.22,.8,.25,1),opacity .22s ease;isolation:isolate}
 #pocket-intro[hidden]{display:none!important}#pocket-intro.is-visible{transform:translateX(0);opacity:1}

@@ -615,7 +615,7 @@ if(typeof module!=='undefined')module.exports={createCatalogBattle,catalogStep,c
 
 </script><script src="/assets/get-down-fight.js"></script><script src="/assets/game-sound.js?v=180"></script><script src="/assets/match-options.js?v=173"></script><script src="/assets/match-intro.js?v=173"></script><script src="/assets/outfit-combat.js?v=173"></script><script src="/assets/outfit-frame-fixes.js?v=173"></script><script src="/assets/outfit-pose.js?v=173"></script><script src="/assets/fighter-identities.js?v=167"></script><script src="/assets/preview-portraits.js?v=182-hd1"></script><script src="/assets/preview-art.js?v=182-hd1"></script><script src="/assets/selection-looks.js?v=182-hd1"></script><script src="/assets/player-slots.js?v=143"></script><script src="/assets/fighter-genders.js?v=158"></script><script src="/assets/match-groups.js?v=76"></script><script src="/assets/round-finale.js?v=72"></script><script src="/assets/static-frames.js?v=144"></script><script src="/assets/static-fighter.js?v=144"></script><script src="/assets/rokr-frames.js?v=145"></script><script src="/assets/rokr-fighter.js?v=145"></script><script src="/assets/replacements-70-frames.js?v=146"></script><script src="/assets/replacements-70.js?v=146"></script><script src="/assets/cyon-frames.js?v=148"></script><script src="/assets/cyon-fighter.js?v=148"></script><script src="/assets/major-frames.js?v=148"></script><script src="/assets/major-fighter.js?v=148"></script><script src="/assets/major-cyon-70-frames.js?v=149"></script><script src="/assets/major-cyon-70.js?v=149"></script><script src="/assets/tank-billie-40-frames.js?v=150"></script><script src="/assets/tank-billie-40.js?v=150"></script><script src="/assets/tank-billie-70-frames.js?v=151"></script><script src="/assets/tank-billie-70.js?v=151"></script><script src="/assets/sheila-rayburn-40-frames.js?v=152"></script><script src="/assets/sheila-rayburn-40.js?v=152"></script><script src="/assets/sheila-rayburn-70-frames.js?v=153"></script><script src="/assets/sheila-rayburn-70.js?v=153"></script><script src="/assets/hen-dog-mike-40-frames.js?v=154"></script><script src="/assets/hen-dog-mike-40.js?v=154"></script><script src="/assets/hen-dog-mike-70-frames.js?v=155"></script><script src="/assets/hen-dog-mike-70.js?v=155"></script><script src="/assets/nika-akeem-40-frames.js?v=156"></script><script src="/assets/nika-akeem-40.js?v=156"></script><script src="/assets/nika-akeem-70-frames.js?v=157"></script><script src="/assets/nika-akeem-70.js?v=157"></script><script src="/assets/shadow-tye-70-frames.js?v=158"></script><script src="/assets/shadow-tye-70.js?v=158"></script><script src="/assets/replacement-slots-v158.js?v=158"></script><script src="/assets/fighter-root-data.js?v=170"></script><script src="/assets/fighter-root.js?v=170"></script><script src="/assets/jump-apex-frames.js?v=189"></script><script src="/assets/jump-apex-motion.js?v=189"></script><script>(()=>{'use strict';
 const $=id=>document.getElementById(id),embedded=window.CATALOG_CLASH_ASSETS||{},base='/images/groove-squad/level10/',names={"rayburn":"Rayburn","sheila":"Sheila","tank":"Tank","billie":"Billie","major":"Major","cyon":"Cyon","og-jerm": "OG Jerm", "kiana": "Kiana", "jado": "Jado", "eli": "Eli", "honest": "Honest", "simcity": "SimCity", "nige-hood": "Nige Hood", "lyfelong": "LyfeLong", "jimmy": "Jimmy Legend", "manager": "The Manager", "jazz": "Jazz", "j-read": "J Read", "l-noelle": "L Noelle", "idrum": "iDrum", "sir-abstraxxx": "Sir Abstraxxx", "hookshot-charlie": "Hookshot Charlie", "mama-love": "Static", "jaycee": "JayCee", "g-rod": "G Rod", "dramas-key": "Drama\u2019s Key", "rizzy": "Rizzy", "dirty-harry": "Dirty Harry", "pg": "Rokr", "ronnie": "Cyon", "big-kent": "Big Kent", "unk-major": "Major", "unk-engineer": "Sheila", "unk-supporter": "Rayburn", "fouji": "Fouji", "john-henry": "Hen Dog", "chaundra": "Mike", "wornitha": "Shadow", "dee-dee": "Tank", "angela": "Billie", "neese": "Tye", "kay": "Akeem", "quinton": "Quinton", "kobie-keys": "Kobie", "sir-naulte": "Sir Naulte", "nitabug": "Nika"},ids=ARCADE_FIGHTERS,images={},sheets={},reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const review=new URLSearchParams(location.search).get('review')==='1';let subscriberOpen=false;let unlocked=true;const GD_STORY=["og-jerm", "kiana", "jado", "eli", "honest", "simcity", "nige-hood", "lyfelong", "jimmy", "manager"];const gdOpen=id=>ARCADE_FIGHTERS.includes(id);window.__gdPool=()=>ARCADE_FIGHTERS.filter(gdOpen);
+const review=new URLSearchParams(location.search).get('review')==='1';let subscriberOpen=/(^|\.)jerm747\.games$/.test(location.hostname);   /* jerm747.games: no subscriptions, all 40 fighters open */let unlocked=true;const GD_STORY=["og-jerm", "kiana", "jado", "eli", "honest", "simcity", "nige-hood", "lyfelong", "jimmy", "manager"];const gdOpen=id=>ARCADE_FIGHTERS.includes(id);window.__gdPool=()=>ARCADE_FIGHTERS.filter(gdOpen);
 let onlineActive=false,onlineEngine=null,onlineRole='host';
 const inputTrace=[{source:'none',action:'',at:0},{source:'none',action:'',at:0}];
 function traceInput(i,source,state){if(!state)return;const action=typeof state==='string'?state:[state.attack,state.jump?'jump':'',state.duck?'duck':'',state.block?'block':'',state.left?'left':'',state.right?'right':''].filter(Boolean).join(' + ');if(action)inputTrace[i]={source,action,at:performance.now()};}
@@ -688,7 +688,7 @@ $('start').textContent=playerSeats.human.some(Boolean)?'Start':'Watch CPU';const
 document.querySelector('.difficulty-grid').hidden=playerSeats.human.every(Boolean);
 $('input-preference-summary').textContent='';
 $('selection-note').textContent=conflicts.length?'Shared keyboard keys: '+conflicts.join(', ')+'. Set separate mappings.':window.Jerm747PlayerSlots.missing(playerSeats)?'A gamepad is unassigned or disconnected. Keyboard and on-screen controls still work; use the arrows to assign a controller.':`${names[chosen]} vs ${names[opponentChoice]} · ${matchSummary()} · First to 2 round wins`;
-$('unlock-info').textContent=review?'Review · All 40 fighters are open here.':subscriberOpen?'Subscriber · Full squad · All 40 Groove Squad fighters are yours.':'Free · The 10 story fighters · Subscribers play all 40.';
+$('unlock-info').textContent=review?'Review · All 40 fighters are open here.':subscriberOpen?'All 40 Groove Squad fighters are open.':'Free · The 10 story fighters · Subscribers play all 40.';
 slotUI.update();paintRecords();$('opening-rule').textContent='Opening matchup: '+(matchGroups.gender(chosen)==='male'?'Male':matchGroups.gender(chosen)==='female'?'Female':'Unassigned')+' · CPU opponents match automatically.';$('retry-match-labels').hidden=matchGroups.source!=='unavailable';}
 const openingRow=document.createElement('div');openingRow.className='opening-match-rule';const rule=document.createElement('small');rule.id='opening-rule';const chart=document.createElement('a');chart.href='/groove-squad/members/';chart.target='_blank';chart.rel='noopener';chart.textContent='Members chart ↗';const retry=document.createElement('button');retry.type='button';retry.id='retry-match-labels';retry.hidden=true;retry.textContent='Retry labels';retry.style.cssText='font-size:10px;padding:3px 6px;min-height:26px';retry.onclick=()=>matchGroups.refresh();openingRow.append(rule,chart,retry);$('fighters').before(openingRow);
 for(const b of document.querySelectorAll('[data-difficulty]'))b.onclick=()=>{difficulty=b.dataset.difficulty;selection()};
@@ -1205,4 +1205,90 @@ $('again').onclick=()=>casualMatchComplete()?playNextOpponent():previousNextAgai
 
 })();
 </script><script src="/assets/online-engine.js?v=137"></script><script src="/assets/standard-gamepad.js?v=61"></script><script src="/assets/gamepad-map.js?v=143"></script><script src="/assets/game-presentation.js?v=129"></script><script src="/assets/site-pad-profile.js?v=182"></script><script src="/assets/fighter-select.js?v=140"></script><script src="/assets/game-console.js?v=185"></script>
+
+<!-- jerm747.games · 2026-11-28: cleaner select screen inside the arcade / Pocket Player.
+     The arcade HUD already has Fullscreen, Haptics and Exit, so the game's own copies are hidden here;
+     so are the second logo, the tagline (kept on the title screen) and Refresh fighters. -->
+<style id="gd-games-clean">
+html.gd-in-arcade #arcade-mode,html.gd-in-arcade #haptic,html.gd-in-arcade #full,html.gd-in-arcade #close,
+html.gd-in-arcade .gd-tagline,html.gd-in-arcade .lobby-game-title,html.gd-in-arcade #refresh-fighters{display:none!important}
+html.gd-in-arcade .gd-squad-head small{display:none!important}
+</style>
+<script>(function(){try{if(window.top!==window||/(^|\.)jerm747\.games$/.test(location.hostname))document.documentElement.classList.add('gd-in-arcade');}catch(_){document.documentElement.classList.add('gd-in-arcade');}})();</script>
+<!-- jerm747.games · 2026-11-28: Pocket-friendly fighter select.
+     One VS panel, one row of fighters you scroll with the D-pad, and an Options panel (Select) for difficulty,
+     Endless, scores and round length. Pocket buttons: D-pad moves · A picks · B back · X look (Auto/Classic/Sensei)
+     · Y random · Select options · START plays. -->
+<style id="gd-pocket-select">
+html.gd-in-arcade .lobby-quickbar,html.gd-in-arcade #lobby .length-pick,html.gd-in-arcade .slot-grid-hint,
+html.gd-in-arcade #unlock-info,html.gd-in-arcade .gd-squad-head{display:none!important}
+html.gd-in-arcade.gd-options-open .lobby-quickbar{display:flex!important;position:fixed;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);
+  flex-wrap:wrap;gap:8px;max-width:min(92vw,560px);padding:14px 14px 12px;border-radius:14px;background:#0d1426f2;border:1px solid #6d7aa3;box-shadow:0 12px 40px #000c}
+html.gd-in-arcade.gd-options-open #lobby .length-pick{display:flex!important;position:fixed;z-index:31;left:50%;top:calc(50% + 74px);transform:translateX(-50%);
+  padding:8px 12px;border-radius:12px;background:#0d1426f2;border:1px solid #6d7aa3}
+html.gd-in-arcade.gd-options-open .lobby-quickbar::before{content:'Options · B to close';flex-basis:100%;font:800 11px/1 system-ui;letter-spacing:.14em;text-transform:uppercase;color:#ffd36b}
+html.gd-in-arcade #fighters{display:flex!important;flex-wrap:nowrap!important;grid-template-columns:none!important;overflow-x:auto;overflow-y:hidden;
+  scroll-snap-type:x proximity;gap:6px;padding:6px 4px 10px;scrollbar-width:thin;max-height:none}
+html.gd-in-arcade #fighters .fighter-card{flex:0 0 clamp(62px,10.5vw,96px);flex-direction:column;align-items:center;text-align:center;scroll-snap-align:center}
+html.gd-in-arcade #fighters .fighter-card canvas{width:clamp(34px,6vw,52px);height:auto;aspect-ratio:90/140}
+html.gd-in-arcade #fighters .fighter-card.gd-pad-focus{outline:3px solid #fff;outline-offset:2px;transform:translateY(-3px);box-shadow:0 0 14px #ffd36b88}
+html.gd-in-arcade .gd-pad-focus-opt{outline:3px solid #fff!important;outline-offset:2px}
+.gd-options-btn{display:none}
+html.gd-in-arcade .gd-options-btn{display:inline-flex;align-items:center;gap:5px;position:absolute;top:8px;right:10px;z-index:6;padding:5px 10px;border-radius:14px;
+  border:1px solid #6d7aa3;background:#141c33e6;color:#e8edff;font:700 11px/1.2 system-ui;cursor:pointer}
+html.gd-in-arcade .gd-pad-hint{display:none}
+/* In the Pocket the VS panel already names both fighters: the slot bars give their room to the fighter row */
+html.gd-in-arcade.gd-pocket-pad #player-slots-panel{display:none!important}
+@media (max-height:420px){html.gd-in-arcade.gd-pocket-pad .vs-stage{max-height:42vh}html.gd-in-arcade.gd-pocket-pad .vs-stage .vs-art img{max-height:42vh}}
+html.gd-in-arcade.gd-pocket-pad .gd-pad-hint{display:block;margin:2px 0 0;font:600 10.5px/1.3 system-ui;color:#c9d2ea;letter-spacing:.03em}
+</style>
+<script>
+(function gdPocketSelect(){
+  const html=document.documentElement,$=id=>document.getElementById(id);
+  if(!html.classList.contains('gd-in-arcade'))return;
+  const lobby=()=>$('lobby'),inLobby=()=>{const l=lobby();return !!l&&!l.classList.contains('hidden')&&l.offsetParent!==null;};
+  // Options panel (difficulty, Endless, scores, round length) — Select on the Pocket, or the button
+  function setOptions(on){html.classList.toggle('gd-options-open',on);optIndex=0;paintOpt();}
+  const btn=document.createElement('button');btn.type='button';btn.className='gd-options-btn';btn.textContent='⚙ Options';btn.onclick=()=>setOptions(!html.classList.contains('gd-options-open'));
+  const hint=document.createElement('p');hint.className='gd-pad-hint';hint.textContent='D-pad pick · A choose · X look · Y random · SELECT options · START play';
+  function mount(){const l=lobby();if(!l)return setTimeout(mount,300);if(!btn.isConnected)l.prepend(btn);const sum=l.querySelector('.lobby-prestart-summary');if(sum&&!hint.isConnected)sum.append(hint);}
+  mount();
+  window.PocketSelect=()=>{if(!inLobby())return false;setOptions(!html.classList.contains('gd-options-open'));return true;};
+  // START on the select screen = PLAY
+  window.PocketTitleStart=()=>{if(!inLobby())return false;if(html.classList.contains('gd-options-open'))setOptions(false);const p=$('console-start')||$('start');if(p&&!p.disabled){p.click();return true;}return false;};
+  // Pocket D-pad / buttons on the select screen
+  const cards=()=>[...document.querySelectorAll('#fighters .fighter-card')].filter(c=>c.offsetParent!==null);
+  const opts=()=>[...document.querySelectorAll('.lobby-quickbar button,#lobby .length-pick button')].filter(b=>b.offsetParent!==null&&!b.disabled);
+  let focus=-1,optIndex=0,prev={},armed=false;
+  function paint(){const list=cards();list.forEach((c,i)=>c.classList.toggle('gd-pad-focus',i===focus));const c=list[focus],row=$('fighters');if(c&&row)row.scrollTo({left:c.offsetLeft-row.offsetLeft-(row.clientWidth-c.offsetWidth)/2,behavior:'smooth'});}   /* only the fighter row scrolls, never the screen */
+  function paintOpt(){const list=opts();document.querySelectorAll('.gd-pad-focus-opt').forEach(e=>e.classList.remove('gd-pad-focus-opt'));if(html.classList.contains('gd-options-open'))list[optIndex]?.classList.add('gd-pad-focus-opt');}
+  function startFocus(){const list=cards();if(focus<0||focus>=list.length){focus=Math.max(0,list.findIndex(c=>c.getAttribute('aria-pressed')==='true'));}}
+  function act(a){
+    if(html.classList.contains('gd-options-open')){const list=opts();
+      if(a==='left'||a==='up')optIndex=(optIndex-1+list.length)%list.length;else if(a==='right'||a==='down')optIndex=(optIndex+1)%list.length;
+      else if(a==='a')list[optIndex]?.click();else if(a==='b')setOptions(false);paintOpt();return;}
+    const list=cards();if(!list.length)return;startFocus();
+    if(a==='left')focus=(focus-1+list.length)%list.length;else if(a==='right')focus=(focus+1)%list.length;
+    else if(a==='up')focus=Math.max(0,focus-5);else if(a==='down')focus=Math.min(list.length-1,focus+5);
+    else if(a==='a')list[focus].click();
+    else if(a==='y'){const active=document.querySelector('.player-slot.is-active .slot-random')||document.querySelector('.slot-random');active?.click();}
+    else if(a==='x'){const looks=[...document.querySelectorAll('.vs-p1 .vs-outfits button')];if(looks.length){const k=looks.findIndex(b=>b.getAttribute('aria-pressed')==='true'||b.getAttribute('aria-checked')==='true'||/\b(is-on|is-active|active|selected|on)\b/.test(b.className));looks[(k+1)%looks.length].click();}}
+    else if(a==='b'){const back=document.querySelector('#lobby .j747-title-back');back?.click();}
+    paint();
+  }
+  (function poll(){
+    let pad=null;try{pad=[...(navigator.getGamepads?.()||[])].find(p=>p&&p.connected&&p.pocket);}catch(_){}
+    html.classList.toggle('gd-pocket-pad',!!pad);
+    if(pad&&inLobby()){
+      const b=i=>!!pad.buttons[i]?.pressed;
+      const now={left:b(14)||pad.axes[0]<-.6,right:b(15)||pad.axes[0]>.6,up:b(12)||pad.axes[1]<-.6,down:b(13)||pad.axes[1]>.6,a:b(0),b:b(1),x:b(2),y:b(3)};
+      if(!armed)armed=!Object.values(now).some(Boolean);
+      else for(const k in now)if(now[k]&&!prev[k]){act(k);break;}
+      prev=now;
+    }else{armed=false;prev={};if(!inLobby()&&focus>=0){focus=-1;cards().forEach(c=>c.classList.remove('gd-pad-focus'));if(html.classList.contains('gd-options-open'))setOptions(false);}}
+    requestAnimationFrame(poll);
+  })();
+})();
+</script>
+
 </body></html>

@@ -30,5 +30,9 @@
       "thumb": "screenshots/dirt-4x4-thumb.webp",
       "caption": "B.R.B. 4×4 pack on the 747 Clay Short"
     }
-  ]
+  ],
+  "download": {
+    "label": "Android · Jerm747 Arcade 2.0.10",
+    "url": "/download/arcade/"
+  }
 }

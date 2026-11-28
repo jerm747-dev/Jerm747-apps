@@ -164,7 +164,14 @@ function padTick(dt){
  const want=new Set();
  if(fighting){const ax=p.axes[0]||0,ay=p.axes[1]||0;
   if(b(14)||ax<-.5)want.add('left');if(b(15)||ax>.5)want.add('right');if(b(12)||ay<-.6)want.add('up');if(b(13)||ay>.6)want.add('down');
-  for(const [i,id] of Object.entries(BTN))if(b(Number(i)))want.add(id);}
+  for(const [i,id] of Object.entries(BTN))if(b(Number(i)))want.add(id);
+  // Down + mid punch = low punch, Down + mid kick = low kick (the Pocket Player has no separate low buttons)
+  if(want.has('down')){if(want.has('mp')){want.delete('mp');want.add('lp');}if(want.has('mk')){want.delete('mk');want.add('lk');}}
+  // Guard + V-wave together (L + R on the Pocket) starts aura mode when it's ready, instead of a V-wave
+  const auraReady=(L.aura?.[0]?.prompt||0)>0||!!document.querySelector('.aura-prompt:not([hidden])');
+  if(auraReady&&want.has('block')&&want.has('vwave')){want.delete('vwave');want.delete('block');
+   const BL=Number(Object.keys(BTN).find(k=>BTN[k]==='block')),VW=Number(Object.keys(BTN).find(k=>BTN[k]==='vwave'));
+   if(!was(BL)||!was(VW)){if(L.auraStart?.(0))GSFUI?.rumble?.(120,.5);}}}
  for(const id of padHeld)if(!want.has(id)){L.inputUp('gp-'+id);padHeld.delete(id);}
  for(const id of want)if(!padHeld.has(id)){L.inputDown(id,'gp-'+id);padHeld.add(id);}
  // Menu / results navigation with the D-pad and A / B.
@@ -286,9 +293,33 @@ const _padTick=padTick;padTick=function(dt){if(binding?.kind==='pad'){const p=fi
  }
  requestAnimationFrame(tick);
 })();
+// ---------- GS Points (2026-11-28): a running score for each match, saved on this device ----------
+// Damage dealt, round wins, perfects, time left and match wins add up. Shown short (950, 5.9K, 1.2M) under P1's bar.
+(function gsPoints(){
+ const KEY='gsf3-points',fmt=n=>n<1e3?String(Math.round(n)):n<1e6?(n/1e3).toFixed(n<1e4?1:0).replace(/\.0$/,'')+'K':n<1e9?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':(n/1e9).toFixed(1).replace(/\.0$/,'')+'B';
+ let store={total:0,best:0,matches:0};try{Object.assign(store,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch{}
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store));}catch{}};
+ const el=document.createElement('div');el.className='gs-points';el.setAttribute('aria-live','off');el.innerHTML='<b>0</b><span>GS PTS</span>';
+ const st=document.createElement('style');st.textContent='.gs-points{position:absolute;left:clamp(10px,3vw,28px);top:calc(env(safe-area-inset-top) + clamp(64px,11vh,96px));z-index:6;display:flex;align-items:baseline;gap:5px;padding:2px 9px;border-radius:10px;background:#0009;color:#ffd36b;font:800 15px/1.2 system-ui,sans-serif;letter-spacing:.04em;pointer-events:none;text-shadow:0 1px 2px #000}.gs-points span{font-size:9px;color:#e8e1cf;letter-spacing:.16em}.gs-points.bump b{animation:gsPtsBump .35s}@keyframes gsPtsBump{40%{transform:scale(1.25)}}';
+ document.head.append(st);
+ let points=0,prevHp=null,lastKey='',live=false;
+ function add(n){if(!n)return;points+=n;el.querySelector('b').textContent=fmt(points);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');}
+ const _hud=hudTick;hudTick=function(dt){_hud(dt);try{
+  const m=L.match,show=m.active&&!L.titleOpen&&!L.demoPlaying&&!L.selection.isOpen&&!m.training;
+  if(!el.isConnected&&hud)hud.append(el);
+  el.hidden=!show;if(!show){if(!m.active){live=false;prevHp=null;lastKey='';}return;}
+  if(!live){live=true;points=0;el.querySelector('b').textContent='0';}   // a new match starts at zero
+  const hp=L.health;if(prevHp!=null&&m.state==='fight'&&hp[1]<prevHp)add((prevHp-hp[1])*10);prevHp=hp[1];
+  const key=m.state+':'+m.round;if(key!==lastKey){
+   if(m.state==='intro'&&m.round===1&&lastKey.startsWith('over')){points=0;prevHp=null;el.querySelector('b').textContent='0';}
+   if((m.state==='ko'||m.state==='time')&&m.roundWinner===0){add(500+Math.max(0,Math.ceil(m.time))*10);if(hp[0]===100)add(1000);}
+   if(m.state==='over'){if(m.winner===0)add(2000);store.total+=points;store.best=Math.max(store.best,points);store.matches++;save();}
+   lastKey=key;}
+ }catch{}};
+ window.GSFPoints={get match(){return points;},get best(){return store.best;},get total(){return store.total;},format:fmt};
+})();
 })();
 
 // 1.3.3: Victory sound workshop. Picking an option (or the button) plays it.
 document.addEventListener('input',e=>{if(e.target?.dataset?.setting==='winSound')setTimeout(()=>GSFAudio.win(e.target.value),60);});
 document.addEventListener('click',e=>{if(e.target.closest?.('#gs-win-test')){const v=document.querySelector('[data-setting=winSound]')?.value;GSFAudio.win(v);}});
-
