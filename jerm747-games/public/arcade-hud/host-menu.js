@@ -68,7 +68,7 @@ function renderHostMenu() {
   renderPlayControls();
   musicRow.hidden = panel !== 'main' || !(menuSpec.gameMusic || menuSpec.catalog?.some(item => item.id === 'sound-test'));
   renderFinish();renderPocketControls();renderDisplayMenu();
-  renderPocketMenu();
+  renderPocketMenu();renderThemePicker();
   const choices=byId('host-actions'), more=byId('more-actions');
   const title=panel==='main'&&context==='title'&&!!menuSpec.name;
   const options=panel==='choices';
@@ -179,3 +179,43 @@ displayMenu.addEventListener('click',()=>showPanel('display','display-orientatio
 byId('display-orientation').addEventListener('click',()=>hostOption('display:orientation'));
 byId('display-full').addEventListener('click',()=>hostOption('display:fullscreen'));
 byId('display-map').addEventListener('click',()=>hostOption('display:map'));
+
+// Theme picker: a grid of small Pocket previews. The quick Theme row above still
+// steps through finishes one tap at a time; this shows them all at once.
+const themesOpen=byId('pocket-themes-open'),themesPanel=byId('pocket-themes-panel'),themesGrid=byId('pocket-themes-grid');
+function renderThemePicker(){
+  const pocket=embeddedVisor&&parent.Jerm747Pocket;
+  themesOpen.hidden=panel!=='pocket'||!pocket?.finishes;
+  themesPanel.hidden=panel!=='pocket-themes'||!pocket?.finishes;
+  if(themesPanel.hidden)return;
+  byId('hud-heading').textContent='Pocket themes';
+  const current=pocket.getFinish(),newOnes=pocket.newFinishes||[];
+  const thumb=id=>pocket.thumbnail?pocket.thumbnail(id):'../pocket/themes/'+id+'.webp';
+  if(themesGrid.dataset.built!=='1'){
+    for(const id of Object.keys(pocket.finishes)){
+      const tile=document.createElement('button');
+      tile.type='button';tile.className='theme-tile';tile.dataset.finish=id;tile.setAttribute('role','option');
+      const img=document.createElement('img');img.alt='';img.loading='lazy';img.decoding='async';
+      img.src=thumb(id==='auto'?(pocket.gameDefault?.(gameId)||'classic'):id);
+      const name=document.createElement('span');name.textContent=pocket.finishLabel?pocket.finishLabel(id):pocket.finishes[id];
+      tile.append(img,name);
+      if(id==='auto'){const b=document.createElement('b');b.className='auto-badge';b.textContent='Auto';tile.append(b);}
+      if(newOnes.includes(id))tile.append(newSticker());
+      tile.addEventListener('click',()=>{
+        pocket.setFinish(id);
+        // Back to the game in the new finish; outside a game, return to the Pocket menu.
+        if(context==='game')closeMenu(context);else showPanel('pocket','pocket-themes-open');
+      });
+      themesGrid.append(tile);
+    }
+    themesGrid.dataset.built='1';
+  }else{
+    const auto=themesGrid.querySelector('[data-finish=auto] img');
+    if(auto)auto.src=thumb(pocket.gameDefault?.(gameId)||'classic');
+  }
+  for(const tile of themesGrid.children)tile.setAttribute('aria-selected',String(tile.dataset.finish===current));
+}
+themesOpen.addEventListener('click',()=>{
+  showPanel('pocket-themes');
+  (themesGrid.querySelector('[aria-selected=true]')||themesGrid.firstElementChild)?.focus({preventScroll:true});
+});

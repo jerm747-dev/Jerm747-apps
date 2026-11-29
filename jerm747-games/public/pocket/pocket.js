@@ -305,7 +305,21 @@ window.createPocketGameMenu=function(host,api){
   }
   const skins = {'wave-run-747':'ice', 'returnity':'returnity-amber', 'nova-swarm':'nova-arc', 'redleaf':'candy-red'};
   const finishKey = 'jerm747.pocket.finish.v1';
-  const finishes = Object.freeze({auto: 'Game default', classic: 'Classic Gray', ice: 'Ice Blue', 'returnity-amber': 'Returnity Edition', 'returnity-violet': 'Returnity Violet', 'nova-arc': 'A.R.C. Deep Space', 'candy-red': 'Candy Apple Red'});
+  const packFinishes = Object.freeze({
+    'steel-aluminum': 'Brushed Aluminum',
+    'steel-black': 'Black Steel',
+    'big-bowl-leather': 'Big Bowl Smash',
+    'inkwave': 'Inkwave',
+    'gp-747': '747 GP',
+    'chess-walnut': 'Chess',
+    'satin-gold': 'Satin Gold',
+    'frosted-smoke': 'Frosted Translucent Smoke',
+    'chameleon': 'Chameleon',
+    'kiwi-green': 'Kiwi Green',
+    'pocket-blue': 'Pocket Blue',
+    'dandelion-yellow': 'Dandelion Yellow'
+  });
+  const finishes = Object.freeze({auto: 'Game default', classic: 'Classic Gray', ice: 'Ice Blue', 'returnity-amber': 'Returnity Edition', 'returnity-violet': 'Returnity Violet', 'nova-arc': 'A.R.C. Deep Space', 'candy-red': 'Candy Apple Red', ...packFinishes});
   const finishLabel = value => site.labels?.[value] || finishes[value] || '';
   function configure(next = {}) {
     Object.assign(site, next || {});
@@ -364,7 +378,9 @@ window.createPocketGameMenu=function(host,api){
     arcSheet.href = stylesheet.replace('pocket-shell.css', 'pocket-arc.css');
     const redSheet = link.cloneNode();
     redSheet.href = stylesheet.replace('pocket-shell.css', 'pocket-red.css');
-    shadow.append(link, finishSheet, amberSheet, violetSheet, arcSheet, redSheet);
+    const packSheet = link.cloneNode();
+    packSheet.href = new URL('pocket-theme-pack.css?v=6', base).href;
+    shadow.append(link, finishSheet, amberSheet, violetSheet, arcSheet, redSheet, packSheet);
 
     const shell = document.createElement('div');
     shell.className = 'safe';
@@ -594,8 +610,8 @@ window.createPocketGameMenu=function(host,api){
     function setProfile(profile = {}) { hint=profile?.hint||'';setLabels(profile?.labels || {}); }
     function applyFinish() {
       const skin = skinFor(cartridge.id);
-      $('.wordmark img').src=base+(skin==='ice'||skin==='returnity-violet'?'wordmark.svg':'wordmark-light.svg')+'?v=200';
-      $('.bezel-title').textContent=skin === 'nova-arc' ? 'NOVA SWARM A.R.C.' : skin === 'candy-red' && cartridge.id === 'redleaf' ? 'REDLEAF' : site.bezelTitle || '';
+      $('.wordmark img').src=base+(['ice','returnity-violet','steel-aluminum','inkwave','satin-gold','kiwi-green','dandelion-yellow'].includes(skin)?'wordmark.svg':'wordmark-light.svg')+'?v=200';
+      $('.bezel-title').textContent=skin === 'nova-arc' ? 'NOVA SWARM A.R.C.' : skin === 'candy-red' && cartridge.id === 'redleaf' ? 'REDLEAF' : packFinishes[skin]?.toUpperCase() || site.bezelTitle || '';
       device.setAttribute('aria-label',skin==='returnity-amber'?'Returnity Pocket Player':'747 Pocket handheld');
       if (skin) { device.dataset.skin = skin; root.dataset.skin = skin; }
       else { delete device.dataset.skin; delete root.dataset.skin; }
@@ -698,8 +714,9 @@ window.createPocketGameMenu=function(host,api){
     };
   }
   // Finishes to mark "New" in theme pickers.
-  const newFinishes = Object.freeze(['candy-red', 'nova-arc', 'returnity-amber', 'returnity-violet']);
-  window.Jerm747Pocket = {mount, finishes, newFinishes, finishLabel, configure, getFinish: () => finish, setFinish, skinFor, getControls:()=>({...controls}),saveControls,refreshControls};
+  const newFinishes = Object.freeze(['candy-red', 'nova-arc', 'returnity-amber', 'returnity-violet', ...Object.keys(packFinishes)]);
+  const gameDefault = gameId => site.skins?.[gameId] || skins[gameId] || site.defaultFinish || 'classic';
+  window.Jerm747Pocket = {mount, finishes, newFinishes, finishLabel, configure, getFinish: () => finish, setFinish, skinFor, gameDefault, thumbnail: id => base + 'themes/' + (id || 'classic') + '.webp?v=1', getControls:()=>({...controls}),saveControls,refreshControls};
 })();
 
 /* 747 Pocket controls. Attach only inside the currently playing, same-origin game. */

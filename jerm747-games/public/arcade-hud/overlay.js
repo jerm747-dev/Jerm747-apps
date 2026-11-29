@@ -76,6 +76,7 @@ function showPanel(next,focus){
 function overlayBack(){
   if(lab.open){requestLabBack();return true;}
   if(panel==='play-controls'){showPanel('main','play-controls');return true;}
+  if(panel==='pocket-themes'){showPanel('pocket','pocket-themes-open');return true;}
   if(panel==='pocket'){showPanel('main','pocket-menu');return true;}
   if(panel==='display'){showPanel('main','display-menu');return true;}
   if(panel==='library'){showPanel('sessions','browse-games');return true;}

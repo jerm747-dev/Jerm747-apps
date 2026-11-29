@@ -1,0 +1,196 @@
+/* Jerm747 Pocket Player. Finish layers follow the existing shell in both layouts. */
+.device[data-skin=steel-aluminum] { --s1:#e3e5e6; --s2:#a4aaae; --s3:#727a80; }
+.device[data-skin=steel-black] { --s1:#515459; --s2:#292b2e; --s3:#151619; }
+.device[data-skin=big-bowl-leather] { --s1:#36592b; --s2:#1e3819; --s3:#101f0e; }
+.device[data-skin=inkwave] { --s1:#fffcf1; --s2:#e9e3d3; --s3:#c6bcaa; }
+.device[data-skin=gp-747] { --s1:#73787a; --s2:#303335; --s3:#171819; }
+.device[data-skin=chess-walnut] { --s1:#976142; --s2:#5e3523; --s3:#301d13; }
+.device[data-skin=satin-gold] { --s1:#f0ddae; --s2:#c9ad7f; --s3:#927245; }
+.device[data-skin=frosted-smoke] { --s1:#89715c; --s2:#564134; --s3:#31241d; }
+.device[data-skin=chameleon] { --s1:#2ca7b8; --s2:#464ab4; --s3:#7d3c86; }
+.device[data-skin=kiwi-green] { --s1:#c6d64b; --s2:#a6b82d; --s3:#73841d; }
+.device[data-skin=pocket-blue] { --s1:#3985d8; --s2:#235aad; --s3:#123b79; }
+.device[data-skin=dandelion-yellow] { --s1:#ffdc63; --s2:#f5b924; --s3:#bc7e08; }
+
+:host(:is([data-skin=steel-aluminum],[data-skin=steel-black],[data-skin=big-bowl-leather],[data-skin=inkwave],[data-skin=gp-747],[data-skin=chess-walnut],[data-skin=satin-gold],[data-skin=frosted-smoke],[data-skin=chameleon],[data-skin=kiwi-green],[data-skin=pocket-blue],[data-skin=dandelion-yellow])) {
+  background: radial-gradient(ellipse at 50% 10%, #33363b, #111319 80%);
+}
+.device:is([data-skin=steel-aluminum],[data-skin=steel-black],[data-skin=satin-gold]) .shell-body {
+  background:
+    linear-gradient(112deg,#fff4,transparent 30%,#fff2 56%,transparent 80%),
+    repeating-linear-gradient(0deg,#fff2 0 1px,#0002 1px 2px,transparent 2px 4px),
+    linear-gradient(170deg,var(--s1),var(--s2) 60%,var(--s3));
+}
+.device:is([data-skin=steel-aluminum],[data-skin=inkwave],[data-skin=satin-gold],[data-skin=kiwi-green],[data-skin=dandelion-yellow]) .system-btn span {
+  color:#151819;
+}
+.device:is([data-skin=kiwi-green],[data-skin=pocket-blue],[data-skin=dandelion-yellow]) .shell-body::before {
+  opacity:.32;
+  mask-image:linear-gradient(90deg,#000 15%,#0005 50%,#000 85%);
+}
+.device[data-skin=big-bowl-leather] .shell-body {
+  background:
+    radial-gradient(ellipse at 48% -20%,#beca8640,transparent 61%),
+    radial-gradient(ellipse at 53% 50%,transparent 50%,#03090480 100%),
+    url("theme-pack/leather.svg") 0 0 / 14em 14em,
+    linear-gradient(157deg,#3e5b2d,#2c4724 46%,#1b2d16 75%,#101f12);
+  box-shadow:inset 0 0 0 .48em #0c130c,inset 0 0 0 .72em #485742,
+    inset 0 1.05em .75em #cbd6975e,inset 0 -1.1em 1em #060e07d0,
+    inset 0 0 2.8em #070f09,0 .55em .35em #070b08,0 1.2em 2em #000a;
+}
+.device[data-skin=big-bowl-leather] .shell-body::after {
+  inset:1.15em;
+  width:auto;
+  height:auto;
+  border-radius:inherit;
+  border:.22em dashed #9ba46bb0;
+  background:none;
+  box-shadow:0 0 0 .3em #101b12bd,inset 0 .14em .18em #050a05db;
+}
+.device[data-skin=big-bowl-leather] .bezel {
+  background:linear-gradient(165deg,#253821,#121b12 43%,#090f09);
+  box-shadow:inset 0 .28em .32em #74896080,inset 0 -.32em .44em #070c08,
+    0 .23em .23em #9eaf7180,0 -.18em .28em #070c08bf;
+}
+.device[data-skin=big-bowl-leather] .direction-control,
+.device[data-skin=big-bowl-leather] .faces .face {
+  filter:drop-shadow(.14em .35em .32em #080d08bd);
+}
+.device[data-skin=inkwave] .shell-body {
+  background:
+    url("theme-pack/ink-fern.svg") 97% 95% / 17% 25% no-repeat,
+    url("theme-pack/inkwave.svg") center 75% / 104% 43% no-repeat,
+    linear-gradient(150deg,var(--s1),var(--s2) 73%,var(--s3));
+}
+.device[data-skin=gp-747] .shell-body {
+  border:1.25em solid transparent;
+  background:
+    linear-gradient(90deg,transparent 48.4%,#db392a 48.4% 51.6%,transparent 51.6%) center top / 100% 7em no-repeat,
+    repeating-linear-gradient(0deg,#f0f0ed36 0 1px,#2427292b 1px 2px,transparent 2px 4px) center / 36% 100% no-repeat,
+    linear-gradient(154deg,#a5aaab,#545b5e 57%,#24272a) padding-box,
+    url("theme-pack/carbon-edge.svg") 0 0 / 2.8em 2.8em border-box;
+  background-clip:padding-box,padding-box,padding-box,border-box;
+  box-shadow:inset 0 0 0 .18em #93999a59,inset 0 0 1.2em #0d1113ad,
+    0 0 0 .16em #151819,0 .7em 1.4em #0009;
+}
+.device[data-skin=gp-747] .shell-body::before {
+  opacity:1;
+  background:
+    linear-gradient(145deg,#8f959531,transparent 42%,#04040577),
+    url("theme-pack/gp-grip.svg") 0 0 / 4em 3.5em;
+  mask-image:linear-gradient(90deg,#000 28%,transparent 34% 66%,#000 72%);
+}
+.device[data-skin=chess-walnut] .shell-body {
+  background: url("theme-pack/chess.svg") center bottom / 100% 3.6em repeat-x,
+    url("theme-pack/walnut.svg") 0 0 / 42em 18em repeat,
+    linear-gradient(160deg,var(--s1),var(--s2) 54%,var(--s3));
+}
+.device[data-skin=chess-walnut] .face .button-face {
+  background:linear-gradient(160deg,#faf0d7,#b4a183);
+  color:#19140f;
+  text-shadow:none;
+}
+.device[data-skin=chess-walnut] .face.held .button-face {
+  background:linear-gradient(160deg,#e4c38e,#9b714e);
+}
+.device[data-skin=frosted-smoke] .shell-body {
+  background:
+    linear-gradient(150deg,#edd1b53b,#a37e6577 46%,#5b3c29a6),
+    url("theme-pack/ribbons.svg") center 99% / 98% 34% no-repeat,
+    url("theme-pack/smoke-mount.svg") 5% 78% / 38% 32% no-repeat,
+    url("theme-pack/smoke-mount.svg") 95% 78% / 38% 32% no-repeat,
+    linear-gradient(155deg,#927560af,#54392dc4 65%,#241813df);
+  box-shadow:inset 0 0 0 .33em #e7a364bf,inset 0 0 0 .74em #c2875988,
+    inset 0 0 0 1.25em #ffc18242,inset 0 0 3em #e9bd9566,0 .7em 1.2em #0008;
+}
+.device[data-skin=frosted-smoke] .shell-body::before { opacity:.21; }
+.device[data-skin=frosted-smoke] :is(.button-face,.shoulder,.system-btn i,.pocket-stick span) {
+  background:linear-gradient(150deg,#c0917080,#433026b0 65%,#211913ba);
+  border-color:#a7735266;
+}
+.device[data-skin=frosted-smoke] .cap-face {fill:#70513eda;}
+.device[data-skin=frosted-smoke] button.held .cap-face {fill:#986b4a;}
+.device[data-skin=frosted-smoke] :is(.face,.shoulder,.system-btn).held :is(.button-face,i),
+.device[data-skin=frosted-smoke] .shoulder.held {background:linear-gradient(155deg,#bb885e,#6a442b);}
+.device[data-skin=chameleon] .shell-body {
+  background:
+    radial-gradient(ellipse at 13% 24%,#27cbdc 0,transparent 43%),
+    radial-gradient(ellipse at 91% 29%,#d745b6 0,transparent 46%),
+    linear-gradient(142deg,#0a767f,#213c9d 42%,#653dc0 71%,#552b62);
+  box-shadow:inset 0 .36em .42em #e0f2ff85,inset 0 -.7em 2em #07173880,0 .7em 1.2em #0009;
+}
+.device[data-skin=chameleon] .shell-body::before {opacity:.21;}
+
+/* Decorations follow the shell and sit below the existing touch controls. */
+.device[data-skin=big-bowl-leather] .wordmark {
+  justify-content:center;
+}
+.device[data-skin=big-bowl-leather] .wordmark img {display:none;}
+.device[data-skin=big-bowl-leather] .wordmark::after {
+  content:"BIG BOWL SMASH";
+  font:600 3.05em/1 Georgia, "Times New Roman", serif;
+  letter-spacing:.17em;
+  white-space:nowrap;
+  color:#7f9161;
+  text-shadow:0 .065em .03em #c9d79ca6,0 -.05em .03em #040803,
+    .025em .015em .015em #040803e0;
+}
+.device.wide[data-skin=big-bowl-leather] .wordmark::after {
+  font-size:2.55em;
+  letter-spacing:.12em;
+}
+.device[data-skin=big-bowl-leather] .bezel-title {color:#b1bd9f;}
+.device.wide[data-skin=inkwave] .shell-body {
+  background-position:98.5% 97%,center 90%,center;
+  background-size:8% 30%,104% 68%,100% 100%;
+}
+.device[data-skin=gp-747] .shell-body::after {
+  inset:1.15em;
+  width:auto;
+  height:auto;
+  border-radius:inherit;
+  border:.22em dashed #b54632d9;
+  background:none;
+  box-shadow:0 0 0 .30em #08090a8c;
+  mask-image:linear-gradient(90deg,#000 26%,transparent 32% 68%,#000 74%);
+}
+.device[data-skin=gp-747] .bezel-title {
+  color:#f0f0eb;
+}
+.device:not(.wide)[data-skin=gp-747] .faces::after,
+.device.wide[data-skin=gp-747] .bezel-title::after {
+  content:"";
+  display:block;
+  width:8em;
+  height:4.125em;
+  background:url("theme-pack/race-flag.svg") center / contain no-repeat;
+  pointer-events:none;
+}
+/* Tall controller: centered inside the four face buttons. */
+.device:not(.wide)[data-skin=gp-747] .faces::after {
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:7em;
+  height:3.61em;
+  transform:translate(-50%,-50%);
+}
+/* The live screen fills that gap in wide mode, so use its upper bezel. */
+.device.wide[data-skin=gp-747] .bezel-title::after {
+  display:inline-block;
+  width:4em;
+  height:2.0625em;
+  margin-inline-start:.8em;
+  vertical-align:middle;
+}
+.device.wide[data-skin=gp-747] .shell-body {
+  background-size:100% 7em,61% 100%,100% 100%,2.8em 2.8em;
+}
+.device.wide[data-skin=gp-747] .shell-body::before,
+.device.wide[data-skin=gp-747] .shell-body::after {
+  mask-image:linear-gradient(90deg,#000 17%,transparent 23% 77%,#000 83%);
+}
+.device.wide[data-skin=frosted-smoke] .shell-body {
+  background-position:center,center 105%,1% 54%,99% 54%,center;
+  background-size:100% 100%,100% 57%,21% 67%,21% 67%,100% 100%;
+}

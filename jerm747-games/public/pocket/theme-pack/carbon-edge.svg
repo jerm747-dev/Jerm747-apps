@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+  <defs>
+    <linearGradient id="warp" x2="1" y2="0"><stop stop-color="#08090a"/><stop offset=".48" stop-color="#34383b"/><stop offset="1" stop-color="#101214"/></linearGradient>
+    <linearGradient id="weft" x2="0" y2="1"><stop stop-color="#08090a"/><stop offset=".48" stop-color="#272a2d"/><stop offset="1" stop-color="#101214"/></linearGradient>
+    <pattern id="twill" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45 6 6)">
+      <rect width="12" height="12" fill="#090a0c"/>
+      <path fill="url(#warp)" d="M0 0h6v6H0zm6 6h6v6H6z"/>
+      <path fill="url(#weft)" d="M6 0h6v6H6zM0 6h6v6H0z"/>
+      <path d="M0 2h6m0 6h6M8 0v6M2 6v6" stroke="#65696c" stroke-opacity=".23" stroke-width=".5"/>
+    </pattern>
+  </defs>
+  <path fill="url(#twill)" d="M0 0h24v24H0z"/>
+</svg>

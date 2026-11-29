@@ -22,3 +22,20 @@
 .swatch.red{background:linear-gradient(145deg,#ff5a55,#b3141f 58%,#5a070d);border-color:#5a070d;flex:none}
 .red-play{display:none;margin-top:10px;color:#9a0f19;font-size:14px;font-weight:750}
 .showcase[data-preview="candy-red"] .red-play{display:inline-block}
+
+/* 18-finish picker: a grid of small Pocket previews under the hero. */
+.finishes{display:block;width:min(100%,780px);margin:clamp(14px,1.8vw,28px) 0 0;padding:12px 12px 10px;border:1px solid #91b6c0;border-radius:18px;background:#e5f3f6d9}
+.finishes legend{float:left;width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 4px 9px;font-size:13px;font-weight:800;color:#123a4e}
+.finishes legend small{font-size:12px;font-weight:600;color:#557280}
+.finish-grid{clear:both;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.finishes .finish-grid button{position:relative;min-height:0;padding:6px 3px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid transparent;border-radius:11px;background:transparent;color:#46606c;font-size:11px;font-weight:700;line-height:1.15;text-align:center}
+.finish-grid img{display:block;width:100%;max-width:62px;height:auto;filter:drop-shadow(0 3px 3px #20465a40);transition:transform .15s}
+.finish-grid button:hover img{transform:translateY(-2px)}
+.finish-grid span{display:block;width:100%;overflow-wrap:anywhere}
+.finishes .finish-grid button[aria-pressed=true]{color:#123a4e;border-color:#a8cbd6;background:#fff;box-shadow:0 1px 3px #27495919}
+.finish-grid .new-sticker{position:absolute;top:1px;right:1px;margin:0;padding:1px 4px 0;font-size:8px}
+.finish-play{margin-top:10px;color:#153f51;font-size:14px;font-weight:750}
+.finish-play[hidden]{display:none}
+@media(max-width:720px){.finishes{padding:10px 8px 8px}.finish-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.finishes .finish-grid button{font-size:10px;padding:5px 2px 4px}}
+.finish-grid span{overflow-wrap:normal;word-break:normal;hyphens:manual}
+@media(max-width:720px){.finishes .finish-grid button{font-size:9.5px;letter-spacing:-.01em}}
