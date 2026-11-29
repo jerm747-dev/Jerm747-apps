@@ -1,0 +1,17 @@
+jerm747.games fix · 2026-11-28 · round 4 (on top of commit a5c1f91 "Games 11-28 update"; includes round 3)
+
+Extract into the repo root (the folder that holds jerm747-games/), run npm run build in jerm747-games, upload dist/.
+
+Redleaf: jumping, shadow, landing, 3D
+- Shadow's drop shadow on the mountain (there was none during the climb): it sits on the ledge under him, shrinks and
+  fades as he rises, and disappears over a gap, so you can see where you'll land.
+- While airborne, the ledge he'll land on glows along its edge.
+- Shadow no longer vanishes behind a ledge while jumping up onto it (draw-order fix).
+- Jump feel: hold Jump for full height, tap for a short hop; a little hang at the top while held; faster fall with a
+  speed cap. Applies to the trail and the mountain.
+- Forgiving ledge edges: a near miss at the edge still lands (he's stepped onto the ledge).
+- Jump buffer: pressing Jump just before landing (out of air jumps) jumps as soon as he lands.
+- Landing weight: squash on landing (stronger after a bigger fall), stretch on a fast take-off, dust puff and a small
+  shake after big drops on the mountain. On the trail the shadow also shrinks with height and sits on a perch top.
+Redleaf in the Pocket Player (round 3)
+- Redleaf's own red case is hidden inside the Pocket; START is handed to Redleaf (title -> Forest Trail, pause, resume).

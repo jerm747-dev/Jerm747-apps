@@ -193,7 +193,7 @@ window.createPocketGameMenu=function(host,api){
   function gameSelect(){const d=doc();try{return !!d?.defaultView?.PocketSelect?.()}catch{return false}}
   // Games whose own Start logic already does the right thing in every screen:
   // menus advance, play pauses with the game's pause screen. The Pocket hands Start to them.
-  const startToGame=new Set(['747GP','747gp','gs-fighter-3']);
+  const startToGame=new Set(['747GP','747gp','gs-fighter-3','redleaf']);
   function tapStart(w){try{w.__pocketStartUntil=w.performance.now()+140}catch{}}
   function start(){
     if(state){close();return}
@@ -989,6 +989,9 @@ window.createPocketGameMenu=function(host,api){
   // Menus, board cells, camera regions, and additional on-screen actions stay interactive.
   const guestStyles = {
     'nova-swarm':'.pad,.hint{display:none!important}',
+    // Redleaf ships its own red handheld case (stick, face buttons, topbar). In the Pocket that made a handheld inside a
+    // handheld, so its case and on-screen controls step aside and the game screen fills the Pocket's screen.
+    'redleaf':'#game-shell{padding:0!important}#game-shell .device{display:block!important;width:100%!important;height:100%!important;max-height:none!important;padding:0!important;border-radius:0!important;background:#0c0708!important;box-shadow:none!important;border:0!important}#game-shell .device>.topbar,#game-shell .device>.side,#game-shell .device>.vents{display:none!important}#game-shell .bezel{height:100%!important;padding:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}#game-shell .screen{aspect-ratio:auto!important;height:100%!important;max-height:none!important;border-radius:0!important}',
     // The Pocket is the controller: never flash GS Fighter III's touch pad at the start of a fight.
     'gs-fighter-3':'html body.game #touch-controller,html body.game.is-touch.fight-on #touch-controller{display:none!important}html body.game.is-touch.is-portrait.fight-on main{height:100%!important}',
 'sumi-sudoku':`

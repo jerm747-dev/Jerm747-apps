@@ -240,6 +240,29 @@ shadowSprite.src='data:image/webp;base64,UklGRsZfBABXRUJQVlA4WAoAAAAQAAAA/wkAzwI
 const jumpPips=[...document.querySelectorAll('.air-status i')];
 const airStatus=$('.air-status');
 const PACE=2.15, GRAVITY=21, JUMP_SPEED=6.5, STEP=1/120;
+// 2026-11-28 jump feel: snappier fall, a little hang at the top while Jump is held, short hop when Jump is let go early,
+// a capped fall speed, forgiving ledge edges and a jump buffer just before landing.
+const FALL_GRAVITY=31, APEX_HANG=.6, MAX_FALL=15, JUMP_CUT=.5, LEDGE_GRACE=.24, JUMP_BUFFER=.15;
+function jumpHeld(){
+  for(const code of held)if(bindings[code]==='jump')return true;
+  if(document.querySelector('[data-action="jump"].held'))return true;
+  try{const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);if(pad?.buttons[0]?.pressed)return true;}catch{}
+  return false;
+}
+function airGravity(dt){
+  player.jumpAge=(player.jumpAge||0)+dt;
+  const holding=jumpHeld();
+  if(player.vy>0&&!player.jumpCut&&!holding&&player.jumpAge>.07&&!player.airDash){player.vy*=JUMP_CUT;player.jumpCut=true;}
+  let gravity=player.vy>0?GRAVITY:FALL_GRAVITY;
+  if(Math.abs(player.vy)<1.3&&holding)gravity*=APEX_HANG;
+  return gravity;
+}
+function landFeel(impact){
+  player.land={at:elapsed,power:clamp(impact/11,.25,1)};
+  if(impact>9)shake=Math.max(shake,.9);
+  for(let i=0;i<7;i++){const a=random()*TAU;dust.push({x:player.x,z:player.z,y:player.y+.05,vx:Math.sin(a)*2.1,vz:Math.cos(a)*2.1,vy:.6,life:.24,size:2+random()*2.4,color:'#d6bd93'});}
+  if(player.jumpBuffer>elapsed){player.jumpBuffer=0;setTimeout(()=>action('jump'),0);}
+}
 const moves={
   light:[
     ['Crosscut',-1.55,1.2,0.89,0.93,1.06,.28],
@@ -590,8 +613,8 @@ function placeAtCamp(message){
   ascent.ground=camp;ascent.grace=1;attack=null;buffer.length=0;landing=null;
   lastMove=message;
 }
-function onLedge(ledge){
-  return Math.abs(player.x-ledge.x)<=ledge.width/2 && Math.abs(player.z-ledge.z)<=ledge.length/2;
+function onLedge(ledge,grace=0){
+  return Math.abs(player.x-ledge.x)<=ledge.width/2+grace && Math.abs(player.z-ledge.z)<=ledge.length/2+grace;
 }
 function nearAltar(){
   return ascent.ground===summit && Math.hypot(player.x-altar.x,player.z-altar.z)<1.45;
@@ -636,13 +659,18 @@ function updateAscent(dt){
     if(ascent.ground&&!onLedge(ascent.ground))ascent.ground=null;
     if(!ascent.ground){
       const oldY=player.y;
-      const gravity=player.vy>0?GRAVITY:27;
+      const gravity=airGravity(dt);
       player.y+=player.vy*dt-gravity*dt*dt/2;
-      player.vy-=gravity*dt;
+      player.vy=Math.max(-MAX_FALL,player.vy-gravity*dt);
       if(player.vy<=0){
-        const ledge=ledges.findLast(item=>item.y<=oldY&&item.y>=player.y&&onLedge(item));
+        const ledge=ledges.findLast(item=>item.y<=oldY&&item.y>=player.y&&onLedge(item,LEDGE_GRACE));
         if(ledge){
+          const impact=-player.vy;
+          // a near miss at the edge still counts: step Shadow onto the ledge
+          player.x=clamp(player.x,ledge.x-ledge.width/2+.03,ledge.x+ledge.width/2-.03);
+          player.z=clamp(player.z,ledge.z-ledge.length/2+.03,ledge.z+ledge.length/2-.03);
           ascent.ground=ledge;player.y=ledge.y;player.vy=0;player.jumps=0;player.flip=null;
+          landFeel(impact);
           ascent.furthest=Math.max(ascent.furthest,ledge.index);
           clearAirDash();
           touchdown(null);
@@ -729,6 +757,7 @@ function drawLedge(ledge){
   }
   poly(top,camp?'#a49a77':ledge===summit?'#aaa5a5':'#868885');
   line([top[0],top[1],top[2],top[3]],'#d0c4a1',1);
+  if(ledge===dropLedge)drawDrop(ledge);
   for(let i=0;i<9;i++){
     const xx=lerp(left+.18,right-.38,(Math.sin(i*4.1+ledge.index)+1)/2);
     const zz=lerp(near+.17,far-.32,(Math.sin(i*8.6)+1)/2);
@@ -804,6 +833,7 @@ function renderAscent(){
     const mid=face.points[0].map((_,i)=>face.points.reduce((sum,v)=>sum+v[i],0)/3);
     add(mid,()=>worldFace(face.points,face.fill));
   }
+  dropLedge=findDropLedge();
   for(const ledge of ledges){
     if(Math.abs(ledge.z-camera.z)>36)continue;
     add(trailWorld(ledge.x,ledge.y,ledge.z),()=>drawLedge(ledge),1.2);
@@ -822,6 +852,15 @@ function renderAscent(){
   }
   if(Math.abs(altar.z-camera.z)<35)add(trailWorld(altar.x,altar.y,altar.z),drawAltar,-.3);
   add(trailWorld(player.x,player.y,player.z),()=>{drawDashTrail();drawLanding();drawPlayer();},-1.1);
+  { // Shadow is never hidden by a ledge he is level with or above: he draws after it (no more vanishing mid-jump)
+    const me=order.at(-1);
+    for(const ledge of ledges){
+      if(Math.abs(ledge.z-player.z)>ledge.length/2+1.2||player.y<ledge.y-.12)continue;
+      if(Math.abs(player.x-ledge.x)>ledge.width/2+1.2)continue;
+      const [,height,depth]=mountainView(...trailWorld(ledge.x,ledge.y,ledge.z));
+      me.depth=Math.min(me.depth,depth-height*.58+1.2-.01);
+    }
+  }
   order.sort((a,b)=>b.depth-a.depth);
   for(const entry of order)entry.draw();
   ctx.restore();
@@ -901,10 +940,27 @@ function prism(x,y,z,w,h,d,angle,colors){
   for(let i=2;i<4;i++)poly(sides[i].map(k=>v[k]),colors[sides[i][0]%2]);
   poly([v[4],v[5],v[6],v[7]],colors[2]);
 }
-function shadow(x,z,rx,rz,fill='#111a1860'){
+function shadow(x,z,rx,rz,fill='#111a1860',y=0){
   const points=[];
-  for(let i=0;i<14;i++)points.push([x+Math.cos(i/14*TAU)*rx,.014,z+Math.sin(i/14*TAU)*rz]);
+  for(let i=0;i<14;i++)points.push([x+Math.cos(i/14*TAU)*rx,y+.014,z+Math.sin(i/14*TAU)*rz]);
   poly(points,fill);
+}
+// Mountain: the ledge right under Shadow (null over a gap). Its top carries Shadow's drop shadow, which shrinks and
+// fades with height, and while airborne its edge glows so the landing spot reads at a glance.
+let dropLedge=null;
+function findDropLedge(){
+  let best=null;
+  for(const ledge of ledges)if(ledge.y<=player.y+.02&&onLedge(ledge)&&(!best||ledge.y>best.y))best=ledge;
+  return best;
+}
+function drawDrop(ledge){
+  const h=Math.max(0,player.y-ledge.y),k=clamp(1-h/4.5,.32,1);
+  if(!ascent.ground){
+    const {x,y,z,width,length}=ledge,l=x-width/2,r=x+width/2,n=z-length/2,f=z+length/2;
+    ctx.globalAlpha=.32+.25*k;line([[l,y+.02,n],[r,y+.02,n],[r,y+.02,f],[l,y+.02,f],[l,y+.02,n]],'#ffd08a',2);ctx.globalAlpha=1;
+  }
+  shadow(player.x,player.z,.46*k,.29*k,'rgba(10,5,6,'+(.78*k).toFixed(2)+')',ledge.y);
+  shadow(player.x,player.z,.26*k,.16*k,'rgba(10,5,6,'+(.5*k).toFixed(2)+')',ledge.y+.003);
 }
 function mound(x,y,z,r,h,angle,colors){
   const top=[x-r*.18,y+h,z+r*.17], ring=[];
@@ -1062,7 +1118,10 @@ function drawPlayer(){
     ? attack.face+(attack.move[2]-attack.move[1])*clamp(attack.age/attack.duration,0,1)
     : player.face;
   const scale=ascent?(()=>{const [,height,depth]=mountainView(...trailWorld(x,y,z));return mountainScale(depth,height)*1.18;})():focal/(viewDepth+(z-camera.z)*.69-y*.73);
-  if(!ascent)shadow(x,z,.42,.27,'#11151db5');
+  if(!ascent){
+    const floor=player.perch?.height??0,k=clamp(1-(y-floor)/3.2,.4,1);
+    shadow(x,z,.42*k,.27*k,'rgba(17,21,29,'+(.71*k).toFixed(2)+')',floor);
+  }
   const flipping=player.flip;
   const flip=flipPose();
   const turn=flip?.turn??0;
@@ -1110,6 +1169,12 @@ function drawPlayer(){
   }
 
   ctx.save();ctx.translate(...center);
+  { // squash on landing, stretch on a fast take-off, a lean into the fall
+    const feet=(top+60)*unit;let sx=1,sy=1;
+    if(player.land){const t=(elapsed-player.land.at)/.16;if(t<1){const q=player.land.power*Math.sin(Math.PI*t)*.2;sy-=q;sx+=q*.8;}else player.land=null;}
+    if(air&&!player.airDash){const v=clamp(player.vy/9,-1,1);sy*=1+(v>0?.1*v:.05*-v);sx/=1+(v>0?.07*v:.02*-v);}
+    if(sx!==1||sy!==1){ctx.translate(0,feet);ctx.scale(sx,sy);ctx.translate(0,-feet);}
+  }
   if(player.airDash){
     const turn=(elapsed-player.airDash.start)/AIR_DASH_TIME*TAU;
     ctx.rotate(turn*(Math.sin(player.face)<0?-1:1));
@@ -1388,7 +1453,8 @@ function action(kind, aim){
   }
   if(player.climb)return;
   if(kind==='jump'){
-    if(player.jumps>=3)return;
+    if(player.jumps>=3){player.jumpBuffer=elapsed+JUMP_BUFFER;return;}   // pressed just before landing: jump as soon as Shadow lands
+    player.jumpCut=false;player.jumpAge=0;player.jumpBuffer=0;
     player.perch=null;
     if(ascent)ascent.ground=null;
     player.roll=0;
@@ -1504,9 +1570,9 @@ function update(dt){
   if(player.perch&&!onPerch(player.perch,player.x,player.z,.1))player.perch=null;
   if(!player.perch&&(player.y>0||player.vy>0)){
     const previousY=player.y;
-    const gravity=player.vy>0?GRAVITY:27;
+    const gravity=airGravity(dt);
     player.y+=player.vy*dt-gravity*dt*dt/2;
-    player.vy-=gravity*dt;
+    player.vy=Math.max(-MAX_FALL,player.vy-gravity*dt);
     if(player.vy<=0){
       player.perch=[...nearby(perchRows,player.z,4)].reduce((best,surface)=>{
         if(surface.height<=previousY&&surface.height>=player.y&&onPerch(surface,player.x,player.z)
@@ -1515,7 +1581,10 @@ function update(dt){
       },null);
     }
     if(player.y<=0||player.perch){
+      const impact=-player.vy;
       player.y=player.perch?.height??0;player.vy=0;player.flip=null;player.jumps=0;
+      player.land={at:elapsed,power:clamp(impact/11,.25,1)};
+      if(player.jumpBuffer>elapsed){player.jumpBuffer=0;setTimeout(()=>action('jump'),0);}
       const crossing=!player.perch&&hazard(player.x,player.z);
       if(crossing)respawn(crossing);
       else{clearAirDash();touchdown(player.perch);}
