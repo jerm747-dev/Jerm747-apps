@@ -276,8 +276,9 @@ window.createPocketGameMenu=function(host,api){
     try{
       const v=JSON.parse(localStorage.getItem(controlsKey)||'{}');
       const legacy=localStorage.getItem('747.pocket.workshop.v1.level');
-      return {mode:v.mode==='stick'?'stick':'pad',level:['off','light','firm'].includes(v.level)?v.level:['off','light','firm'].includes(legacy)?legacy:'light'};
-    }catch{return {mode:'pad',level:'light'};}
+      const games={};for(const [k,m] of Object.entries(v.games||{}))if(m==='stick'||m==='pad')games[k]=m;
+      return {mode:v.mode==='stick'?'stick':'pad',games,level:['off','light','firm'].includes(v.level)?v.level:['off','light','firm'].includes(legacy)?legacy:'light'};
+    }catch{return {mode:'pad',games:{},level:'light'};}
   }
   let controls=readControls();
   function refreshControls(){
@@ -285,7 +286,7 @@ window.createPocketGameMenu=function(host,api){
     window.dispatchEvent(new Event('pocket-controls-change'));
   }
   function saveControls(next){
-    const value={mode:next.mode==='stick'?'stick':'pad',level:['off','light','firm'].includes(next.level)?next.level:'light'};
+    const value={mode:next.mode==='stick'?'stick':'pad',games:next.games||controls?.games||{},level:['off','light','firm'].includes(next.level)?next.level:'light'};
     try{localStorage.setItem(controlsKey,JSON.stringify(value));}catch{}
     controls=value;
     window.dispatchEvent(new Event('pocket-controls-change'));
@@ -414,8 +415,13 @@ window.createPocketGameMenu=function(host,api){
     let restorePosition = null, guideOpen = false;
 
     let flightMode=null;
-    const currentMode=()=>cartridge.id==='flight-control-deck'?(flightMode||'stick'):controls.mode;
-    const cycleMode=()=>{const mode=currentMode()==='stick'?'pad':'stick';if(cartridge.id==='flight-control-deck'){flightMode=mode;showControl()}else saveControls({...controls,mode})};
+    // Games that steer best with the joystick open with it; switching there is remembered for that game only.
+    const stickFirst=new Set(['wave-run-747','flight-control-deck']);
+    const currentMode=()=>{const id=cartridge.id;if(id==='flight-control-deck'&&flightMode)return flightMode;
+      return controls.games?.[id]||(stickFirst.has(id)?'stick':controls.mode);};
+    const cycleMode=()=>{const mode=currentMode()==='stick'?'pad':'stick';
+      if(stickFirst.has(cartridge.id))saveControls({...controls,games:{...(controls.games||{}),[cartridge.id]:mode}});
+      else saveControls({...controls,mode});};
     const stick=$('.pocket-stick');
     let stickPointer=null,stickSector='';
     function resetStick(){
@@ -527,7 +533,7 @@ window.createPocketGameMenu=function(host,api){
     function updateGuide() {
       $('.guide p').textContent = hint;
       $('.guide p').hidden = !hint;
-      const rows = [[currentMode()==='stick'?'Joystick':'D-pad', labels.dpad || (controls.mode==='stick'?'Tilt to move':'Eight-way direction pad')]];
+      const rows = [[currentMode()==='stick'?'Joystick':'D-pad', labels.dpad || (currentMode()==='stick'?'Tilt to move':'Eight-way direction pad')]];
       for (const key of ['a','b','x','y','l','r','select']) {
         if (!buttonMap.get(key).disabled) rows.push([key.toUpperCase(), labels[key] || key.toUpperCase()]);
       }
@@ -974,6 +980,8 @@ window.createPocketGameMenu=function(host,api){
 /* Embed 747 Pocket around an existing arcade iframe. The game stays in its document. */
 (() => {
   'use strict';
+  const fillScreen = new Set(['pulse-runner','redleaf','747gp','747GP','wave-run-747','destination-chess','nova-swarm',
+    'gs-fighter-3','gs-fighter-2','groove-squad-get-down']);
   const layouts = {
     'word-search': [4/3, 560], 'album-match': [4/3, 680], 'plugin-twist': [4/3, 660],
     'sumi-sudoku': [4/3, 720], 'tic-tac-steel': [4/3, 660], 'big-bowl-smash': [4/3, 680],
@@ -981,7 +989,7 @@ window.createPocketGameMenu=function(host,api){
   };
   // Games that open in the Pocket until the player picks the full view for them.
   // These open in the Pocket Player by default (the standard controls); the player can still switch views.
-  const pocketFirst = new Set(['returnity', 'nova-swarm']);
+  const pocketFirst = new Set(['returnity', 'nova-swarm', 'redleaf']);
   const aliases = {'747GP':'747gp','gs-fighter-iii':'gs-fighter-3','get-down':'groove-squad-get-down','flight':'flight-control-deck'};
   const storageKey = id => 'jerm747.pocket.view.v1.' + (aliases[id] || id);
   const defaultViewKey = 'jerm747.pocket.view.v1.default';
@@ -989,9 +997,13 @@ window.createPocketGameMenu=function(host,api){
   // Menus, board cells, camera regions, and additional on-screen actions stay interactive.
   const guestStyles = {
     'nova-swarm':'.pad,.hint{display:none!important}',
+    // Get Down / GS Fighter II: the Pocket is the controller, so the fight's on-screen pad and the PLAY / PAUSE /
+    // CONTROLLER / SFX / HIDE CONTROLS row step aside (START plays and pauses, the HUD has sound).
+    'groove-squad-get-down':'#gd-ov,.game-console-row{display:none!important}',
+    'gs-fighter-2':'#gd-ov,.game-console-row,.gs-mobility,.gs-web-hide{display:none!important}',
     // Redleaf ships its own red handheld case (stick, face buttons, topbar). In the Pocket that made a handheld inside a
     // handheld, so its case and on-screen controls step aside and the game screen fills the Pocket's screen.
-    'redleaf':'#game-shell{padding:0!important}#game-shell .device{display:block!important;width:100%!important;height:100%!important;max-height:none!important;padding:0!important;border-radius:0!important;background:#0c0708!important;box-shadow:none!important;border:0!important}#game-shell .device>.topbar,#game-shell .device>.side,#game-shell .device>.vents{display:none!important}#game-shell .bezel{height:100%!important;padding:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}#game-shell .screen{aspect-ratio:auto!important;height:100%!important;max-height:none!important;border-radius:0!important}',
+    'redleaf':'html,body{height:100%!important;overflow:hidden!important}#game-shell{padding:0!important;height:100%!important;min-height:0!important}#game-shell .device{display:block!important;aspect-ratio:auto!important;width:100%!important;height:100%!important;max-height:none!important;padding:0!important;border-radius:0!important;background:#0c0708!important;box-shadow:none!important;border:0!important}#game-shell .device>.topbar,#game-shell .device>.side,#game-shell .device>.vents{display:none!important}#game-shell .bezel{height:100%!important;padding:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important}#game-shell .screen{aspect-ratio:auto!important;height:100%!important;max-height:none!important;border-radius:0!important}#game-shell .device{position:fixed!important;inset:0!important;height:auto!important}#game-shell .bezel,#game-shell .screen{position:absolute!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;margin:0!important;transform:none!important;max-height:none!important;min-height:0!important}#game-shell #game{position:absolute!important;inset:0!important;width:100%!important;height:100%!important}',
     // The Pocket is the controller: never flash GS Fighter III's touch pad at the start of a fight.
     'gs-fighter-3':'html body.game #touch-controller,html body.game.is-touch.fight-on #touch-controller{display:none!important}html body.game.is-touch.is-portrait.fight-on main{height:100%!important}',
 'sumi-sudoku':`
@@ -1098,7 +1110,8 @@ window.createPocketGameMenu=function(host,api){
     function sizeFrame() {
       if (!active || !frame || !aperture?.width || !aperture.height) return;
       const {x,y,width,height} = aperture;
-      const [ratio,minWidth] = gameId==='pulse-runner' ? [width/height,800] : layouts[gameId] || [16/9,800];
+      // Games that draw to any shape take the Pocket screen's own shape, so they fill it instead of sitting in a 16:9 strip.
+      const [ratio,minWidth] = fillScreen.has(gameId) ? [width/height,800] : layouts[gameId] || [16/9,800];
       const fittedWidth = Math.min(width, height * ratio);
       const logicalWidth = Math.max(minWidth, Math.ceil(fittedWidth));
       const logicalHeight = logicalWidth / ratio;

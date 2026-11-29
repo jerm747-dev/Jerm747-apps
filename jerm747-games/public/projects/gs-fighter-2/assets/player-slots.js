@@ -16,10 +16,11 @@ function restore(seats){
  const candidates=all.filter(p=>p.id===id);if(candidates.length!==1)continue;const pad=candidates[0];if(claimed.has(pad.index))continue;seats.padBindings[i]={index:pad.index,id:pad.id};claimed.add(pad.index);seats.human[i]=true;changed=true;
  }if(changed)remember(seats);return changed;
 }
+// 2026-11-28: the Pocket Player's controller (pad.pocket) is accepted like a mapped controller, so Player 1 plays with it.
 function resolve(seats){restore(seats);
  const humans=seats.human.map((on,i)=>on?i:-1).filter(i=>i>=0),pads=connected();if(humans.length!==1)return false;
  const i=humans[0];if(seats.padBindings?.[i])return false;
- const candidates=pads.filter(p=>global.Jerm747PadMap?.isCustom?.(p.id)&&!(seats.parked||[]).includes(p.id)&&pads.filter(q=>q.id===p.id).length===1&&!seats.padBindings?.some(b=>b?.index===p.index));
+ const candidates=pads.filter(p=>(p.pocket||global.Jerm747PadMap?.isCustom?.(p.id))&&!(seats.parked||[]).includes(p.id)&&pads.filter(q=>q.id===p.id).length===1&&!seats.padBindings?.some(b=>b?.index===p.index));
  if(candidates.length!==1)return false;const p=candidates[0];seats.padBindings??=[null,null];seats.padBindings[i]={index:p.index,id:p.id};seats.padPreferences[i]=p.id;remember(seats);return true;
 }
 function mount({lobby,grid,seats,getFighters,names,onChange,onConfigure,onRandom=null,canAssign=()=>true}){

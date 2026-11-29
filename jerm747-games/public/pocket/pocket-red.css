@@ -44,7 +44,10 @@
   background: repeating-radial-gradient(circle, #2a1418 0 .2em, #1c0d10 .22em .5em);
   box-shadow: inset 0 0 0 .65em #170a0c, inset 0 0 0 .86em #7a2a32, inset 0 1.6em 2em #050203;
 }
-.device[data-skin="candy-red"] .pocket-stick span { background: radial-gradient(circle at 42% 34%, #6a4048, #3a1d22 52%, #1a0b0e 78%); }
+.device[data-skin="candy-red"] .pocket-stick { border: 1px solid #0b0405; box-shadow: inset 0 0 0 .65em #170a0c, inset 0 0 0 .86em #7a2a32, inset 0 1.3em 2em #050203, 0 .5em 1.2em #2a0309aa; }
+/* Redleaf's stick: maroon knob with a red rim and a soft top highlight (the joystick from Redleaf's own red player) */
+.device[data-skin="candy-red"] .pocket-stick span { background: radial-gradient(circle at 42% 34%, #6a4048, #3a1d22 52%, #1a0b0e 78%);
+  border: .14em solid #b8565c; box-shadow: 0 .4em .9em #000c, inset 0 .14em .2em #ffc2bb55; }
 .device[data-skin="candy-red"] .faces .face { --c: #ffc6c0 !important; }
 .device[data-skin="candy-red"] .button-face {
   background: radial-gradient(ellipse at 50% 85%, #4a2a30, #2a1418 55%, #160a0c);

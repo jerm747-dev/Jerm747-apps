@@ -179,6 +179,8 @@
   window.PocketTitleStart = () => {
     const boot = document.getElementById('gs-boot');
     if (shown(boot)) return true;                       // opening logo: let it finish, no pause panel
+    const ready = document.querySelector('.gs-ready:not(.hidden) .gs-launch');
+    if (shown(ready)) { ready.click(); return true; }   // "Match ready" screen: START begins the fight
     const lobby = document.getElementById('lobby');
     if (shown(lobby) && !lobby.classList.contains('hidden')) {
       const go = document.querySelector('.gs-persistent-start');

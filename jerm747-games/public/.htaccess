@@ -22,3 +22,13 @@ Options -Indexes
   AddType application/manifest+json .webmanifest
 </IfModule>
 # Cache rules for the Pocket/HUD scripts and split-out game art live in .htaccess files in those folders.
+
+# Pages, scripts and styles: browsers must check with the server before reusing a saved copy,
+# so changes show up after an upload without a hard refresh. Unchanged files still come back
+# as a quick "304 not modified". Split-out game art in assets/ folders keeps its own
+# long-lived rule (those file names change whenever the art changes).
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html?|js|mjs|css|json|webmanifest)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
