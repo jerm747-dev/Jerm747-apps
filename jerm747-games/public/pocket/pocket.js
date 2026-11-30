@@ -337,13 +337,27 @@ window.createPocketGameMenu=function(host,api){
     const saved = localStorage.getItem(finishKey);
     if (valid(saved)) finish = saved;
   } catch {}
+  // A link that advertises a finish (e.g. ?pocket=nova-arc) shows it for that game during this
+  // visit only. It never replaces the saved choice, so Game default stays the default until the
+  // player picks a finish themselves.
+  const launchSkins = {};
+  function showFinishFor(gameId, value) {
+    if (!valid(value) || value === 'auto' || !gameId) return;
+    launchSkins[gameId] = value;
+    window.dispatchEvent(new Event('pocket-finish-change'));
+  }
   function setFinish(value) {
-    if (!valid(value) || finish === value) return;
+    if (!valid(value)) return;
+    const hadLaunch = Object.keys(launchSkins).length > 0;
+    for (const id of Object.keys(launchSkins)) delete launchSkins[id];
+    if (finish === value) { if (hadLaunch) window.dispatchEvent(new Event('pocket-finish-change')); return; }
     finish = value;
     try { localStorage.setItem(finishKey, value); } catch {}
     window.dispatchEvent(new Event('pocket-finish-change'));
   }
   function skinFor(gameId) {
+    const shown = launchSkins[gameId];
+    if (shown) return shown === 'classic' ? '' : shown;
     if (finish === 'auto') return site.skins?.[gameId] || skins[gameId] || site.defaultFinish || '';
     return finish === 'classic' ? '' : finish;
   }
@@ -722,7 +736,7 @@ window.createPocketGameMenu=function(host,api){
   // Finishes to mark "New" in theme pickers.
   const newFinishes = Object.freeze(['candy-red', 'nova-arc', 'returnity-amber', 'returnity-violet', ...Object.keys(packFinishes)]);
   const gameDefault = gameId => site.skins?.[gameId] || skins[gameId] || site.defaultFinish || 'classic';
-  window.Jerm747Pocket = {mount, finishes, newFinishes, finishLabel, configure, getFinish: () => finish, setFinish, skinFor, gameDefault, thumbnail: id => base + 'themes/' + (id || 'classic') + '.webp?v=1', getControls:()=>({...controls}),saveControls,refreshControls};
+  window.Jerm747Pocket = {mount, finishes, newFinishes, finishLabel, configure, getFinish: () => finish, setFinish, showFinishFor, skinFor, gameDefault, thumbnail: id => base + 'themes/' + (id || 'classic') + '.webp?v=1', getControls:()=>({...controls}),saveControls,refreshControls};
 })();
 
 /* 747 Pocket controls. Attach only inside the currently playing, same-origin game. */
@@ -1221,10 +1235,11 @@ window.createPocketGameMenu=function(host,api){
       }
       // A Pocket page launch explicitly opens this cartridge in its advertised finish.
       // Ordinary arcade links keep the player's existing per-game view choice.
-      const launch = /^#\/play\/([a-z0-9._-]+)\?pocket=([a-z0-9-]+)$/.exec(location.hash);
-      if (launch && launch[2] !== 'auto' && Object.hasOwn(window.Jerm747Pocket.finishes, launch[2])
+      // ?pocket=auto opens the Pocket in the player's current choice.
+      const launch = /^#\/play\/([A-Za-z0-9._-]+)\?pocket=([a-z0-9-]+)$/.exec(location.hash);
+      if (launch && Object.hasOwn(window.Jerm747Pocket.finishes, launch[2])
           && (aliases[launch[1]] || launch[1]) === gameId) {
-        window.Jerm747Pocket.setFinish(launch[2]);
+        window.Jerm747Pocket.showFinishFor(gameId, launch[2]);
         setActive(true);
         history.replaceState(history.state, '', location.pathname + location.search + '#/play/' + launch[1]);
       } else {

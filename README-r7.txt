@@ -17,6 +17,11 @@ What's in it
   Deep Space, Redleaf → Candy Apple Red, everything else → Classic Gray.
   A finish the player picks on purpose still applies to every game.
 - The in-game Theme picker's "Game default" tile shows the current game's finish.
-- pocket.js is now ?v=218.
+- Game default stays the default until the player picks a finish. Links that advertise a finish
+  (?pocket=nova-arc on the homepage chips, the Pocket Player page cards) now show that finish
+  for that game during the visit only, without changing the player's saved choice.
+- Pocket Player page: while the player is on Game default, cartridge links keep Game default.
+- Fixed: ?pocket= links didn't open games whose folder has capitals (747GP).
+- pocket.js is now ?v=219, home.js ?v=8.
 - Also includes the Pocket Player page character section (crew.json, crew.js, crew/ faces)
   in case the earlier r6 bundle you deployed didn't have it.

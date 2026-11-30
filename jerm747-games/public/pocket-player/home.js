@@ -9,7 +9,8 @@
   let selected = 'nova-arc';
   const showcase = device.closest('.showcase');
 
-  const launchURL = slug => '/#/play/' + encodeURIComponent(slug) + '?pocket=' + selected;
+  // On Game default, launch links keep Game default; otherwise they open in the chosen finish.
+  const launchURL = slug => '/#/play/' + encodeURIComponent(slug) + '?pocket=' + (pocket?.getFinish?.() === 'auto' ? 'auto' : selected);
   // finish: [label, game shown on its hero render, game title, image version]
   const shown = {
    "nova-arc": [
