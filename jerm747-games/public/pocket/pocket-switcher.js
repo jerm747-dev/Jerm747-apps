@@ -14,6 +14,7 @@
     -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#eef6fa;font:15px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;
     opacity:0;transform:translateY(24px);transition:opacity .22s ease,transform .26s cubic-bezier(.2,.8,.2,1);touch-action:pan-x}
   .j747-switch.open{opacity:1;transform:none}
+  .j747-switch,.j747-switch *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
   .j747-switch[hidden]{display:none}
   .j747-switch header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0 18px}
   .j747-switch h2{margin:0;font-size:20px;font-weight:800;letter-spacing:.01em}
@@ -74,6 +75,7 @@
     document.body.append(root);
     root.addEventListener('click', e => { if (e.target === root || e.target.classList.contains('track')) close(); });
     root.addEventListener('keydown', onKey);
+    for (const type of ['contextmenu', 'dragstart', 'selectstart']) root.addEventListener(type, e => e.preventDefault());
     // Swipe down on the background closes it.
     let down = null;
     root.addEventListener('pointerdown', e => { if (!e.target.closest('.card,nav,button')) down = {x: e.clientX, y: e.clientY}; });

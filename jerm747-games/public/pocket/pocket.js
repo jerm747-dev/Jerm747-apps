@@ -527,7 +527,7 @@ window.createPocketGameMenu=function(host,api){
     }
     // Hold the Pocket's body (not a control) to open the game switcher.
     const holdStyle = document.createElement('style');
-    holdStyle.textContent = '.shell-body{pointer-events:auto;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}.device.holding .shell-body{filter:brightness(1.14) saturate(1.05);transition:filter .5s ease-out}';
+    holdStyle.textContent = '.safe,.safe *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}.shell-body{pointer-events:auto;touch-action:manipulation}.device.holding .shell-body{filter:brightness(1.14) saturate(1.05);transition:filter .5s ease-out}';
     shadow.append(holdStyle);
     let holdTimer = 0, holdAt = null;
     const endHold = () => { clearTimeout(holdTimer); holdTimer = 0; holdAt = null; device.classList.remove('holding'); };
@@ -547,7 +547,10 @@ window.createPocketGameMenu=function(host,api){
       if (holdAt && event.pointerId === holdAt.id && Math.hypot(event.clientX - holdAt.x, event.clientY - holdAt.y) > 16) endHold();
     });
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) shell.addEventListener(type, event => { if (holdAt && event.pointerId === holdAt.id) endHold(); });
-    shell.addEventListener('contextmenu', event => { if (event.target.closest('.shell-body')) event.preventDefault(); });
+    // No browser long-press menus (open in new tab, save image) or text selection on the Pocket.
+    shell.addEventListener('contextmenu', event => event.preventDefault());
+    shell.addEventListener('dragstart', event => event.preventDefault());
+    shell.addEventListener('selectstart', event => event.preventDefault());
     const dragging = new Set(), touchIds=new Set();
     shell.addEventListener('pointerdown', event => {
       if (!mayInput() || (event.pointerType === 'mouse' && event.button !== 0)) return;
