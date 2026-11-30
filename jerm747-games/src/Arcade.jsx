@@ -298,6 +298,8 @@ export default function Arcade() {
     };
     ui.open({
       games: list(), enabled: store.enabled,
+      // Every game, for the New game picker: each shows on its own Pocket in its finish.
+      library: (projects || []).filter(p => p.slug !== 'sound-test' && p.slug !== playing.slug && p.cover).map(p => ({id: p.slug, title: p.title, cover: p.cover})),
       finishFor: id => window.Jerm747Pocket?.skinFor(id) || 'classic',
       onEnable: () => { store.enabled = true; return list(); },
       onPick: id => {

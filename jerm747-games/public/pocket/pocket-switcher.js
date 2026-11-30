@@ -38,6 +38,11 @@
   .j747-switch .card.now small{background:#6fdcff;border-color:#6fdcff;color:#06232b}
   .j747-switch .card.add .pocket{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:2px dashed #a9c4d180;border-radius:22px;filter:none;color:#cfe6f0;font-weight:800}
   .j747-switch .card.add .pocket span{font-size:54px;line-height:1;font-weight:300}
+  .j747-switch .lib{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(42vw,170px),1fr));gap:18px 14px;align-content:start;padding:14px 18px 8px}
+  .j747-switch .lib .card{width:auto;transform:none;opacity:1;gap:6px}
+  .j747-switch .lib .card b{font-size:13px}
+  .j747-switch .lib .card small:empty{display:none}
+  .j747-switch .lib .card:focus-visible .pocket{outline:3px solid #6fdcff;outline-offset:3px;border-radius:14px}
   .j747-switch nav{display:flex;justify-content:center;gap:8px;padding:6px 18px 0;flex-wrap:wrap}
   .j747-switch nav button{width:34px;height:34px;padding:0;border-radius:50%;overflow:hidden;border:2px solid #ffffff33;background:#0b1219;color:#cfe6f0;font-size:18px;cursor:pointer;opacity:.7}
   .j747-switch nav button img{width:100%;height:100%;object-fit:cover;display:block}
@@ -100,8 +105,8 @@
   function pocketCard(game) {
     const card = el('button', 'card' + (game.current ? ' now' : ''));
     card.type = 'button';
-    const label = game.state || (game.current ? (game.keeps === false ? 'Now playing · restarts if you leave' : 'Now playing') : 'Paused');
-    card.setAttribute('aria-label', game.title + ', ' + label);
+    const label = game.lib ? '' : game.state || (game.current ? (game.keeps === false ? 'Now playing · restarts if you leave' : 'Now playing') : 'Paused');
+    card.setAttribute('aria-label', game.title + (label ? ', ' + label : ', play'));
     // A card with its own art (Game Music's Pearl White player) shows that art as-is.
     const pocket = el('div', 'pocket' + (game.card ? ' art-card' : ''));
     const body = el('img', 'body'); body.alt = '';
@@ -114,12 +119,16 @@
   }
   function render() {
     root.replaceChildren();
+    const lib = state.mode === 'library';
     const head = el('header');
     const text = el('div');
-    text.append(el('h2', '', 'Open games'), el('p', '', state.enabled ? 'Swipe, then tap a Pocket to jump back in.' : 'Swipe between the games you have open.'));
-    const x = el('button', 'x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Close and keep playing'); x.onclick = close;
+    text.append(el('h2', '', lib ? 'Pick a game' : 'Open games'), el('p', '', lib ? 'Every game on its own Pocket. Scroll, then tap one to play.' : state.enabled ? 'Swipe, then tap a Pocket to jump back in.' : 'Swipe between the games you have open.'));
+    const x = el('button', 'x', lib ? '‹' : '✕'); x.type = 'button';
+    x.setAttribute('aria-label', lib ? 'Back to open games' : 'Close and keep playing');
+    x.onclick = lib ? () => { state.mode = 'open'; render(); } : close;
     head.append(text, x);
     root.append(head);
+    if (lib) { renderLibrary(); return; }
     if (!state.enabled) {
       const off = el('div', 'off');
       off.append(el('p', '', 'Turn on Preserve game state to keep your games paused in memory, so you can swipe between them and pick up right where you left off.'));
@@ -131,9 +140,23 @@
       requestAnimationFrame(() => on.focus({preventScroll: true}));
       return;
     }
+    renderCards(state.games, true);
+  }
+  // New game: every game as a scrolling list of small Pockets; one tap plays.
+  function renderLibrary() {
+    const grid = el('div', 'lib');
+    state.library.forEach(game => {
+      const card = pocketCard({...game, lib: true});
+      card.classList.add('on');
+      grid.append(card);
+    });
+    root.append(grid, el('p', 'hint', 'Tap a Pocket to play · Controller: arrows to move · A to play · B to go back'));
+    requestAnimationFrame(() => grid.querySelector('.card')?.focus({preventScroll: true}));
+  }
+  function renderCards(games, withAdd) {
     const track = el('div', 'track');
-    const nav = el('nav'); nav.setAttribute('aria-label', 'Open games');
-    state.games.forEach((game, i) => {
+    const nav = el('nav'); nav.setAttribute('aria-label', withAdd ? 'Open games' : 'All games');
+    games.forEach((game, i) => {
       track.append(pocketCard(game));
       const dot = el('button'); dot.type = 'button'; dot.setAttribute('aria-label', game.title);
       const icon = game.icon || game.cover;
@@ -141,29 +164,41 @@
       dot.onclick = () => setOn(i, true);
       nav.append(dot);
     });
+    if (withAdd) {
     const add = el('button', 'card add'); add.type = 'button'; add.setAttribute('aria-label', 'Browse games');
     const slot = el('div', 'pocket'); slot.append(el('span', '', '+'), el('div', '', 'Browse games'));
     add.append(slot, el('b', '', 'New game'), el('small', '', 'Game launcher'));
     add.addEventListener('click', () => { if (add.classList.contains('on')) browse(); else setOn(cards().indexOf(add), true); });
     track.append(add);
     const plus = el('button', '', '+'); plus.type = 'button'; plus.setAttribute('aria-label', 'Browse games');
-    plus.onclick = () => setOn(state.games.length, true);
+    plus.onclick = () => setOn(games.length, true);
     nav.append(plus);
+    }
     let ticking = false;
     track.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; nearest(); }); } }, {passive: true});
-    root.append(track, nav, el('p', 'hint', 'Controller: ◀ ▶ to browse · A to play · B to close'));
-    const start = Math.max(0, state.games.findIndex(g => g.current));
+    root.append(track, nav, el('p', 'hint', withAdd ? 'Controller: ◀ ▶ to browse · A to play · B to close' : 'Controller: ◀ ▶ to browse · A to play · B to go back'));
+    const start = Math.max(0, games.findIndex(g => g.current));
     requestAnimationFrame(() => { setOn(start, 'jump'); cards()[start]?.focus({preventScroll: true}); });
   }
   function onKey(e) {
     if (!state) return;
-    if (e.key === 'Escape') { e.preventDefault(); close(); }
+    if (e.key === 'Escape') { e.preventDefault(); if (state.mode === 'library') { state.mode = 'open'; render(); } else close(); }
+    else if (state.mode === 'library' && /^Arrow/.test(e.key)) { e.preventDefault(); libMove(e.key); }
     else if (state.enabled && e.key === 'ArrowRight') { e.preventDefault(); setOn(state.index + 1, true); cards()[state.index]?.focus({preventScroll: true}); }
     else if (state.enabled && e.key === 'ArrowLeft') { e.preventDefault(); setOn(state.index - 1, true); cards()[state.index]?.focus({preventScroll: true}); }
   }
+  function libMove(key) {
+    const all = [...root.querySelectorAll('.lib .card')]; if (!all.length) return;
+    const i = Math.max(0, all.indexOf(document.activeElement));
+    const cols = Math.max(1, Math.round(root.querySelector('.lib').clientWidth / all[0].getBoundingClientRect().width) - (all.length > 1 ? 0 : 0));
+    const step = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols}[key] || 0;
+    const n = all[Math.max(0, Math.min(all.length - 1, i + step))];
+    n.focus(); n.scrollIntoView({block: 'nearest'});
+  }
   function activate() {
     if (!state?.enabled) return;
-    const game = state.games[state.index];
+    const list = state.mode === 'library' ? state.library : state.games;
+    const game = list[state.index];
     if (game) pick(game.id); else browse();
   }
   // Controllers: d-pad or left stick to browse, A to play, B to close.
@@ -179,10 +214,19 @@
         a: !!pad.buttons[0]?.pressed, b: !!pad.buttons[1]?.pressed
       };
       if (state.ready) {
+        if (state.mode === 'library') {
+          if (now.left && !prev.left) libMove('ArrowLeft');
+          if (now.right && !prev.right) libMove('ArrowRight');
+          const up = !!pad.buttons[12]?.pressed || pad.axes[1] < -.6, dn = !!pad.buttons[13]?.pressed || pad.axes[1] > .6;
+          if (up && !prev.up) libMove('ArrowUp'); if (dn && !prev.dn) libMove('ArrowDown');
+          now.up = up; now.dn = dn;
+          if (now.a && !prev.a) document.activeElement?.closest('.lib .card')?.click();
+        } else {
         if (now.left && !prev.left) setOn(state.index - 1, true);
         if (now.right && !prev.right) setOn(state.index + 1, true);
         if (now.a && !prev.a) { if (state.enabled) activate(); else root.querySelector('.off .primary')?.click(); }
-        if (now.b && !prev.b) close();
+        }
+        if (now.b && !prev.b) { if (state.mode === 'library') { state.mode = 'open'; render(); } else close(); }
       }
       pads[pad.index] = now;
     }
@@ -196,13 +240,16 @@
     cb?.(s);
   }
   function pick(id) { finish(s => s.onPick?.(id)); }
-  function browse() { finish(s => s.onBrowse?.()); }
+  function browse() {
+    if (state.library?.length) { state.mode = 'library'; render(); return; }
+    finish(s => s.onBrowse?.());
+  }
   function close() { if (state) finish(s => s.onClose?.()); }
   function open(options) {
     ensure();
     if (state) return;
     state = {
-      games: options.games || [], enabled: !!options.enabled, index: 0, ready: false,
+      games: options.games || [], library: options.library || [], mode: 'open', enabled: !!options.enabled, index: 0, ready: false,
       finishFor: options.finishFor || (() => 'classic'),
       onPick: options.onPick, onBrowse: options.onBrowse, onClose: options.onClose, onEnable: options.onEnable
     };

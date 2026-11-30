@@ -1159,7 +1159,7 @@ window.createPocketGameMenu=function(host,api){
         options.onGuideChange?.(guideOpen,frame);
       },
       onExit: () => { if (active && !held) setActive(false); },
-      onHold: () => { if (active && !held && !guideOpen && !menu?.open) options.onSwitcher?.(); },
+      onHold: () => { if (!active || held || guideOpen) return; if (menu?.open) menu.close(); options.onSwitcher?.(); },
       onResize(rect) { aperture = rect; sizeFrame(); }
     });
     menu=window.createPocketGameMenu(host,{

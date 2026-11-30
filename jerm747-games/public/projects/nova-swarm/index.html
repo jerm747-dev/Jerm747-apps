@@ -180,13 +180,32 @@ html:has(#flightLog[open]),body:has(#flightLog[open]){touch-action:pan-y;user-se
 .modes .go,.modes .mode-button{margin:0}
 .modes button.menu-focus{outline:2px solid #fff3d6;outline-offset:3px;box-shadow:0 0 18px #ffd59a90}
 .modes .go small{display:block;font-size:10px;font-weight:600;opacity:.8;letter-spacing:.04em}
-#levelTrack{position:absolute;top:calc(env(safe-area-inset-top) + 58px);left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:#0b0f1fb8;border:1px solid #ffffff22;font:700 11px "Chakra Petch",system-ui;letter-spacing:.12em;color:#ffe2b8;pointer-events:none;text-transform:uppercase}
+#levelTrack{position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:#0b0f1f80;border:1px solid #ffffff18;font:700 9px "Chakra Petch",system-ui;letter-spacing:.14em;color:#ffe2b8cc;pointer-events:none;text-transform:uppercase}
 #levelTrack[hidden]{display:none}
-#levelTrack i{width:9px;height:9px;border-radius:50%;border:1.5px solid #ffcf91;opacity:.55}
+#levelTrack i{width:6px;height:6px;border-radius:50%;border:1.5px solid #ffcf91;opacity:.55}
 #levelTrack i.done{background:#ffcf91;opacity:1}
 #levelTrack i.now{background:#8ce5f3;border-color:#8ce5f3;opacity:1;box-shadow:0 0 8px #8ce5f3}
 #levelTrack b{color:#9fe8b0;font-weight:700}
-.in-pocket #levelTrack{top:calc(env(safe-area-inset-top) + 44px)}
+.in-pocket #levelTrack{top:calc(env(safe-area-inset-top) + 6px)}
+#game.fly3d #levelTrack{display:none}
+#opening:has(#openingCopy:not([hidden])) .opening-controls{top:calc(env(safe-area-inset-top) + 10px);bottom:auto}
+#warpFlash{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,#ffffff 0,#bff4ff 30%,#46c8ff 60%,#0b1430 100%)}
+#warpFlash.go{animation:warpflash 1.3s ease-out}
+@keyframes warpflash{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+#levelBreak{position:fixed;inset:0;z-index:9;display:grid;place-items:center;padding:12px;background:radial-gradient(ellipse at 50% 30%,#14264acc,#05070ef2 70%);color:#f6efdf}
+#levelBreak[hidden]{display:none}
+.brk-card{width:min(440px,94vw);max-height:96dvh;overflow:auto;padding:clamp(14px,3vw,22px);border-radius:18px;background:#0b1224e6;border:1px solid #ffbe7055;box-shadow:0 0 30px #46c8ff33,0 14px 34px #000a;text-align:center}
+.brk-kicker{margin:0;font:700 12px "Chakra Petch",system-ui;letter-spacing:.24em;text-transform:uppercase;color:#8ce5f3}
+#brkTitle{margin:4px 0 8px;font:700 clamp(20px,4.4vw,28px)/1.1 "Chakra Petch",system-ui;color:#ffe2b8}
+.brk-pips{display:flex;gap:7px;justify-content:center;margin-bottom:10px}
+.brk-pips i{width:10px;height:10px;border-radius:50%;border:1.5px solid #ffcf91;opacity:.5}.brk-pips i.done{background:#ffcf91;opacity:1;box-shadow:0 0 8px #ffbe70}
+.brk-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px}
+.brk-stats div{padding:7px 4px;border-radius:10px;background:#ffffff0d}
+.brk-stats dt{font:600 9px system-ui;letter-spacing:.12em;text-transform:uppercase;color:#a9c4d1}
+.brk-stats dd{margin:3px 0 0;font:700 clamp(15px,3.4vw,20px) "Chakra Petch",system-ui;color:#fff}
+.brk-saved{margin:0 0 12px;font-size:11px;color:#9fe8b0}
+.brk-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@media (max-height:420px){.brk-stats{gap:4px}.brk-saved{margin-bottom:8px}#brkTitle{margin-bottom:6px}}
 .modes .mode-button small{display:block;font-size:10px;font-weight:500;opacity:.75;letter-spacing:.04em}
 #comms2-old{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 44px);width:min(560px,92vw);display:grid;grid-template-columns:clamp(40px,9vw,56px) minmax(0,1fr);gap:10px;align-items:center;padding:8px 12px;background:linear-gradient(145deg,#1b2330f2,#0d1420f5);border:1px solid #a17f56;border-left:4px solid var(--speaker,#ffbe70);border-radius:10px;box-shadow:0 8px 26px #0009;cursor:pointer}
 #comms2[hidden]{display:none}
@@ -384,6 +403,7 @@ html:has(#flightLog[open]),body:has(#flightLog[open]){touch-action:pan-y;user-se
   <div id="banner"></div>
   <div id="skyTitle" aria-live="polite"><small id="skyKicker"></small><b id="skyName"></b><span id="skyBy">NASA · ESA · CSA · STScI</span></div>
   <div id="levelTrack" hidden aria-live="polite"></div>
+  <div id="warpFlash" aria-hidden="true"></div>
   <div id="duelHUD" hidden>
     <p id="duelRadio" aria-live="polite"></p>
     <p id="duelStatus"></p>
@@ -428,6 +448,7 @@ html:has(#flightLog[open]),body:has(#flightLog[open]){touch-action:pan-y;user-se
       <p class="mission">Follow the stars. Mine the ore. Get your crew to G-47.</p>
       <div class="modes" id="modes">
       <button class="go" id="startGame" type="button">Start</button>
+      <button class="go" id="resumeGame" type="button" hidden>Continue<small id="resumeInfo"></small></button>
       <button class="go" id="go" hidden>Story<small>Campaign · 5 levels to G-47</small></button>
       <button class="mode-button" id="flight" type="button">Corridor Run</button>
       <button class="mode-button" id="arcade" type="button" hidden>Swarm<small>Formation waves</small></button><button class="mode-button" id="dogfight" type="button" hidden>Dogfight<small>Escort sortie</small></button><button class="mode-button" id="titleLog" type="button" hidden>Flight log</button>
@@ -461,6 +482,21 @@ html:has(#flightLog[open]),body:has(#flightLog[open]){touch-action:pan-y;user-se
     <p class="log-cast" id="logLocked"></p>
   </div>
 </dialog>
+<section id="levelBreak" hidden aria-labelledby="brkTitle">
+  <div class="brk-card">
+    <p class="brk-kicker" id="brkKicker">Level 1 clear</p>
+    <h2 id="brkTitle">Corridor run complete</h2>
+    <div class="brk-pips" id="brkPips" aria-hidden="true"></div>
+    <dl class="brk-stats">
+      <div><dt>Score</dt><dd id="brkScore">0</dd></div>
+      <div><dt>Time to clear</dt><dd id="brkLevelTime">0:00</dd></div>
+      <div><dt>Flight time</dt><dd id="brkTotal">0:00</dd></div>
+      <div><dt>Ships</dt><dd id="brkLives">3</dd></div>
+    </dl>
+    <p class="brk-saved">Progress saved · pick it up anytime with Continue</p>
+    <div class="brk-actions"><button type="button" class="go" id="brkGo"><span id="brkNext">Next</span></button><button type="button" class="mode-button" id="brkQuit">Save &amp; quit</button></div>
+  </div>
+</section>
 <section id="opening" hidden aria-label="Opening scene">
   <div class="opening-shot" id="riverShot">
     <div class="opening-scene river">
@@ -774,7 +810,7 @@ function drawFighter(multiplier=4.5,x=P.x,y=P.y,roll=P.roll){
   const size=U*multiplier;
   g.save();
   g.translate(x,y);
-  if(P.state==='intro'){g.rotate(-P.roll*.6);const sc=P.scale||1;g.scale(sc,sc);}
+  if(P.state==='intro'||P.state==='lift'){g.rotate(-P.roll*.6);const sc=P.scale||1;g.scale(sc,sc);}
   g.globalCompositeOperation='lighter';
   glow(-U*.28,U*1.64,U*.76,'rgba(44,164,255,.82)');
   glow(U*.28,U*1.64,U*.76,'rgba(44,164,255,.82)');
@@ -1287,9 +1323,67 @@ function enterStage(){
   else if(stage.t==='land'){unlockChapter('approach');startEnding()}
 }
 function nextStage(){S.stage++;enterStage()}
+/* After a swarm wave: "Signal acquired". Line up under the star; the fighter lifts off toward it,
+   the camera closes in, and a flash carries straight into the 3D corridor. */
+function startStar(){
+  const next=CAMPAIGN[S.stage+1];
+  S.starLeg=routeLegs[Math.max(0,Math.min(routeLegs.length-1,next.leg??0))];
+  S.star={t:0,phase:'line'};EB=[];
+  banner('Signal acquired');tone(523,1046,.5,'triangle',.15);
+  queueComms([['Tern','Signal acquired. Line up under the star, Vale.']]);
+}
+function updateStar(dt){
+  const st=S.star,leg=S.starLeg,sx=leg.star[0]*W,sy=leg.star[1]*H,ring=Math.max(U*2.2,26);
+  st.t+=dt;
+  if(st.phase==='line'){
+    if(P.state!=='play')return;
+    if(Math.abs(P.x-sx)<ring*1.15||st.t>8){st.phase='lift';st.k=0;clearComms();st.fx=P.x;st.fy=P.y;P.state='lift';P.scale=1;B=[];tone(220,880,1.2,'triangle',.12)}
+    return;
+  }
+  st.k+=dt/1.5;const k=Math.min(1,st.k),e=ease(k),px=P.x;
+  P.x=st.fx+(sx-st.fx)*e;P.y=st.fy+(sy-st.fy)*e;
+  P.scale=1+2.6*k*k;P.roll=Math.max(-.55,Math.min(.55,(P.x-px)/Math.max(dt,1e-3)/(W*.9)));
+  S.warpT=.25+1.4*k;
+  if(k>.72&&!st.flash){st.flash=1;warpFlash()}
+  if(k>=1){S.star=null;S.starLeg=null;P.scale=1;P.roll=0;P.state='off';nextStage()}
+}
+/* Controller on the level break: A continues, B saves and quits. */
+let brkPad={a:true,b:true};
+function pollBreakPad(){
+  let a=false,b=false;
+  for(const pad of navigator.getGamepads?.()||[]){if(!pad)continue;a=a||!!pad.buttons[0]?.pressed;b=b||!!pad.buttons[1]?.pressed}
+  if(a&&!brkPad.a)levelBreak.done?.();else if(b&&!brkPad.b)$('brkQuit').click();
+  brkPad={a,b};
+}
+function warpFlash(){const f=$('warpFlash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go')}
+/* Level break after each corridor: score, time to clear, total time. Progress is saved so the
+   run can be picked up later from the title screen. */
+const saveKey='nova747-story-save';
+if(new URLSearchParams(location.search).has('novadebug'))window.__nova={get S(){return S},get P(){return P},get E(){return E},set E(v){E=v},get W(){return W},stageInfo,levelBreak,nextStage,returnToTitle,Fly3D};
+const fmtTime=t=>{t=Math.max(0,Math.round(t||0));const m=Math.floor(t/60),sec=t%60;return m+':'+String(sec).padStart(2,'0')};
+function saveProgress(){try{localStorage.setItem(saveKey,JSON.stringify({stage:S.stage+1,score:S.score,lives:S.lives,wave:S.wave,ore,time:S.time||0,gun:S.gun,at:Date.now()}))}catch(_){}}
+function loadProgress(){try{const d=JSON.parse(localStorage.getItem(saveKey)||'null');return d&&d.stage>0&&d.stage<CAMPAIGN.length?d:null}catch(_){return null}}
+function clearProgress(){try{localStorage.removeItem(saveKey)}catch(_){}}
+function levelBreak(stage,done){
+  S.brk=true;brkPad={a:true,b:true};clearComms();clearTouch();
+  saveProgress();
+  const next=CAMPAIGN[S.stage+1],lv=stage.level||1;
+  $('brkKicker').textContent='Level '+lv+' clear';
+  $('brkTitle').textContent=(stage.name||'Corridor run')+' complete';
+  $('brkScore').textContent=S.score.toLocaleString();
+  $('brkLevelTime').textContent=fmtTime(S.levelTime);
+  $('brkTotal').textContent=fmtTime(S.time);
+  $('brkLives').textContent=Math.max(0,S.lives);
+  $('brkNext').textContent=next&&next.t!=='land'?'Next · Level '+(next.level||lv+1):'Next · G-47 landing';
+  const pips=$('brkPips');pips.replaceChildren();
+  for(let n=1;n<=LEVELS;n++){const i=document.createElement('i');i.className=n<=lv?'done':'';pips.append(i)}
+  $('levelBreak').hidden=false;$('game').inert=true;
+  levelBreak.done=()=>{$('levelBreak').hidden=true;$('game').inert=false;S.brk=false;S.levelTime=0;for(const key in keys)keys[key]=0;fg.focus();done()};
+  setTimeout(()=>$('brkGo').focus(),50);
+}
 function beginRun(stage){
   const sky=Math.min(skies.length-1,stage.sky??stage.leg);
-  if(Fly3D.supported()&&Fly3D.begin({name:stage.name,length:stage.length,rocks:stage.rocks,foes:stage.foes,need:stage.need,sky,radio:stage.radio},()=>{laserPower=false;nextStage()})){
+  if(Fly3D.supported()&&Fly3D.begin({name:stage.name,length:stage.length,rocks:stage.rocks,foes:stage.foes,need:stage.need,sky,radio:stage.radio},()=>{laserPower=false;if(S.mode==='story')levelBreak(stage,nextStage);else nextStage()})){
     P.state='play';B=[];EB=[];E=[];banner(stage.name);return;
   }
   beginRoute(Math.min(routeLegs.length-1,stage.leg));
@@ -1468,8 +1562,9 @@ function landOnG47(){
   unlockChapter('rescue',false);
   unlockChapter('home');
   gameOver();
+  clearProgress();
   $('ovT').textContent='G-47 · Landfall';
-  $('ovS').textContent='Survey Nine: Welcome home, Flight 747. Air and water confirmed.';
+  $('ovS').innerHTML='Survey Nine: Welcome home, Flight 747. Air and water confirmed.<span class="ov-stats"><span>Score<b>'+S.score.toLocaleString()+'</b></span><span>Flight time<b>'+fmtTime(S.time)+'</b></span><span>Best<b>'+S.hi.toLocaleString()+'</b></span></span>';
   $('go').textContent='Fly the Ash Run again';
   banner('Wheels down');
 }
@@ -1483,7 +1578,7 @@ function updateRoute(dt,L,R,thrust){
     showRouteUI(false);
     route=null;
     P.roll=0;
-    nextStage();
+    if(S.mode==='story'&&stageInfo().t==='run')levelBreak(stageInfo(),nextStage);else nextStage();
     return;
   }
   const horizontal=L||R ? Number(Boolean(R))-Number(Boolean(L)) : inp.stick || gamepad.axis || 0;
@@ -1585,7 +1680,7 @@ function drawRocks(){
 }
 function drawRoute(){
   drawRocks();
-  const leg=route||routeLegs[S.wave-1];
+  const leg=route||S.starLeg||routeLegs[Math.max(0,Math.min(routeLegs.length-1,S.wave-1))];
   const [x,y]=leg.star.map((v,i)=>v*(i?H:W));
   const ring=Math.max(U*2.2,26);
   const aura=calm?1:.9+.13*Math.sin(S.t*6);
@@ -1638,7 +1733,7 @@ function startOpening(){
   $('game').inert=true;
   openingRumble();
   $('openingSkip').focus();
-  clearTimeout(openingTimer);openingTimer=setTimeout(()=>{if(opening&&opening.index<0)finishOpening()},9000);
+  clearTimeout(openingTimer);openingTimer=setTimeout(()=>{if(opening&&opening.index<0)advanceOpening()},9000);
 }
 function showOpeningLine(){
   const [speaker,line]=openingLines[opening.index];
@@ -1667,7 +1762,7 @@ function showOpeningLine(){
 function advanceOpening(){
   if(!opening)return;
   opening.index++;
-  if(opening.index>=openingLines.length){finishOpening();return}
+  if(opening.index>=openingLines.length){finishOpening.readAll=true;finishOpening();return}
   if(opening.index===0){
     $('riverShot').hidden=true;$('bridgeShot').hidden=false;
     $('openingMark').hidden=true;$('openingCopy').hidden=false;
@@ -1682,7 +1777,7 @@ function updateOpening(dt){
   if(!opening.departure&&opening.age>=4.7){
     opening.departure=true;$('opening').classList.add('departing');tone(38,95,.8,'triangle',.14);
   }
-  if(opening.age>=7.4)finishOpening();
+  if(opening.age>=7.4)advanceOpening();
 }
 function finishOpening(){
   if(!opening)return;
@@ -1692,13 +1787,14 @@ function finishOpening(){
   $('game').inert=false;
   for(const key in keys)keys[key]=0;
   unlockChapter('prologue',false);
+  const readAll=opening===null&&finishOpening.readAll;finishOpening.readAll=false;
   start();
-  queueComms(openingLines);
+  if(!readAll)queueComms(openingLines);
   fg.focus();
 }
 $('openingNext').addEventListener('click',advanceOpening);
 $('openingSkip').addEventListener('click',finishOpening);
-$('opening').addEventListener('pointerup',e=>{if(opening&&!e.target.closest('.opening-controls'))finishOpening()});
+$('opening').addEventListener('pointerup',e=>{if(opening&&!e.target.closest('.opening-controls,button'))advanceOpening()});
 $('openingSound').addEventListener('click',()=>{toggleSnd();$('openingSound').textContent=muted?'Sound: off':'Sound: on'});
 const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function secondary(){
@@ -1729,7 +1825,8 @@ function resetMenu(){menuIndex=0;requestAnimationFrame(paintMenu)}
 /* Title: "Start game" first, then the two ways to fly: Story and Corridor Run. */
 const EXTRA_MODES=['arcade','dogfight','titleLog'];
 function showTitleStep(){
-  $('startGame').hidden=false;$('go').hidden=true;$('flight').hidden=false;
+  $('startGame').hidden=false;
+  {const d=loadProgress();$('resumeGame').hidden=!d;if(d)$('resumeInfo').textContent='Level '+((CAMPAIGN[d.stage]||{}).level||1)+' · '+d.score.toLocaleString()+' pts · '+fmtTime(d.time)}$('go').hidden=true;$('flight').hidden=false;
   for(const id of EXTRA_MODES)$(id).hidden=true;
   $('go').textContent='Story';
   $('flight').textContent='Corridor Run';
@@ -1949,7 +2046,7 @@ function rollSkyTitle(name){
   card.classList.remove('roll');void card.offsetWidth;card.classList.add('roll');
 }
 function launch(){P.state='intro';P.k=0;P.vx=0;P.vy=0;P.inv=0;P.scale=2.4;P.charge=0;P.first=S.lives>=3&&(S.wave<=1||S.mode==='story');S.warpT=.9;tone(70,220,1.4,'sawtooth',.06)}
-function start(mode='story'){skyTitleShown='';S.gun=Math.max(0,Math.min(GUNS.length-1,+new URLSearchParams(location.search).get('gun')||0));S.mode=mode;clearComms();audio();nextChapter='relay';if(route)showRouteUI(false);route=null;ore=0;laserPower=false;$('ov').classList.remove('title-screen');S.state='play';S.score=0;S.lives=3;S.wave=0;S.clear=0;B=[];EB=[];FX=[];S.paused=false;S.stage=0;$('ov').hidden=true;if(Fly3D.active)Fly3D.stop();if(mode==='flight'){hud();if(!(Fly3D.supported()&&beginFlight3D()))beginFlight();return}if(mode==='story'){const q=+new URLSearchParams(location.search).get('stage');if(q>0&&q<CAMPAIGN.length){S.stage=q;S.wave=CAMPAIGN.slice(0,q).filter(c=>c.t==='wave').length}enterStage();launch();hud();return}newWave();launch();hud()}
+function start(mode='story'){skyTitleShown='';S.gun=Math.max(0,Math.min(GUNS.length-1,+new URLSearchParams(location.search).get('gun')||0));S.mode=mode;clearComms();audio();nextChapter='relay';if(route)showRouteUI(false);route=null;ore=0;laserPower=false;$('ov').classList.remove('title-screen');S.state='play';S.score=0;S.lives=3;S.wave=0;S.clear=0;S.time=0;S.levelTime=0;S.star=null;S.starLeg=null;S.brk=false;B=[];EB=[];FX=[];S.paused=false;S.stage=0;$('ov').hidden=true;if(Fly3D.active)Fly3D.stop();if(mode==='flight'){hud();if(!(Fly3D.supported()&&beginFlight3D()))beginFlight();return}if(mode==='story'){const q=+new URLSearchParams(location.search).get('stage');if(q>0&&q<CAMPAIGN.length){S.stage=q;S.wave=CAMPAIGN.slice(0,q).filter(c=>c.t==='wave').length}const d=start.resume;start.resume=null;if(d){S.stage=d.stage;S.wave=CAMPAIGN.slice(0,d.stage).filter(c=>c.t==='wave').length;S.score=d.score||0;S.lives=Math.max(1,d.lives||3);ore=d.ore||0;S.time=d.time||0;S.gun=d.gun||0;banner('Continuing · Level '+(stageInfo().level||1))}enterStage();launch();hud();return}newWave();launch();hud()}
 function banner(t){const b=$('banner');b.textContent=t;b.classList.add('show');clearTimeout(banner.h);banner.h=setTimeout(()=>b.classList.remove('show'),1500)}
 function hud(){$('score').textContent=S.score;$('hi').textContent=Math.max(S.hi,S.score);$('wave').textContent=S.wave||1;
   $('ore').textContent=ore;
@@ -1963,7 +2060,7 @@ function gameOver(){if(Fly3D.active)Fly3D.stop();clearComms();S.state='over';if(
   $('ovT').innerHTML='Game over';$('ovS').innerHTML='<span class="ov-stats"><span>Score<b>'+S.score+'</b></span><span class="best">'+(best?'New best':'Best')+'<b>'+S.hi+'</b></span><span>Reached<b>'+reach+'</b></span></span>';$('go').textContent='Fly again';$('go').hidden=false;$('startGame').hidden=true;$('story').hidden=false;for(const id of ['arcade','flight','dogfight','titleLog'])$(id).hidden=true;paintLevelTrack();$('ov').hidden=false;resetMenu();hud()}
 
 function update(dt){
-  S.t+=dt;S.flash=Math.max(0,S.flash-dt*2.2);S.shake=Math.max(0,S.shake-dt*30);S.warp+=(S.warpT-S.warp)*Math.min(1,dt*2);
+  S.t+=dt;if(S.mode==='story'&&S.state==='play'&&!S.paused&&!S.brk){S.time=(S.time||0)+dt;S.levelTime=(S.levelTime||0)+dt}S.flash=Math.max(0,S.flash-dt*2.2);S.shake=Math.max(0,S.shake-dt*30);S.warp+=(S.warpT-S.warp)*Math.min(1,dt*2);
   const L=keys.ArrowLeft||keys.KeyA||inp.left,R=keys.ArrowRight||keys.KeyD||inp.right;
   const F=keys.Space||keys.KeyJ||keys.KeyZ||inp.fire||gamepad.fire;
   if(S.state!=='play')return;
@@ -2050,7 +2147,8 @@ function update(dt){
     for(const e of E)if(!e.dead&&e.mode!=='wait'&&Math.hypot(e.x-P.x,e.y-P.y)<U*(e.boss?2.5:1.5)){if(!e.boss)e.dead=1;burst(e.x,e.y,PAL[e.kind][0].join(','),20,U*8);killPlayer();break}
     if(P.state==='play')for(const b of EB)if(Math.hypot(b.x-P.x,b.y-P.y)<U*.95){b.dead=1;killPlayer();break}}
   EB=EB.filter(b=>!b.dead);E=E.filter(e=>!e.dead);
-  if(!E.length&&S.clear<=0){S.clear=1.35;EB=[];banner('Signal acquired');tone(523,1046,.5,'triangle',.15)}
+  if(S.star)updateStar(dt);
+  else if(!E.length&&S.clear<=0){if(S.mode==='story'&&CAMPAIGN[S.stage+1]?.t==='run'&&P.state==='play'){startStar()}else{S.clear=1.35;EB=[];banner('Signal acquired');tone(523,1046,.5,'triangle',.15)}}
   if(S.clear>0){S.clear-=dt;if(S.clear<=0&&P.state==='play'){if(S.mode==='arcade')newWave();else nextStage()}}
   // fx
   for(const p of FX){p.l-=dt;if(!p.ring){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96}else p.r+=U*22*dt}
@@ -2062,7 +2160,7 @@ function render(){
   if(Fly3D.active){if(S.flash>0){g.fillStyle=`rgba(255,220,190,${S.flash*.35})`;g.fillRect(0,0,W,H)}g.restore();return}
   if(duel){drawDuel();g.restore();return}
   if(S.shake>0)g.translate((Math.random()-.5)*S.shake,(Math.random()-.5)*S.shake);
-  if(route||(S.state==='play'&&S.clear>0))drawRoute();
+  if(route||S.star||(S.state==='play'&&S.clear>0))drawRoute();
   for(const e of E){if(e.mode==='wait')continue;const s=U*(e.boss?2.5:e.kind===0?1.25:1);
     const roll=Math.sin(e.fl*.25)*.25+(e.mode==='dive'||e.mode==='enter'?Math.sin(e.k*9)*.35:0);
     if(drawShip(e.boss?SWARM.wasp:SWARM[KIND_SHIP[e.kind]],e.x,e.y,s*(e.boss?2.9:3.1),e.yaw,roll,e.hit>0,!e.boss&&e.kind===0&&e.hp<2)){
@@ -2075,7 +2173,7 @@ function render(){
       g.fillStyle='#071522';g.fillRect(barX-2,barY-2,barW+4,7);
       g.fillStyle='#ff79b9';g.fillRect(barX,barY,barW*e.hp/e.maxHp,3);
     }}
-  if(P.state==='intro'||P.state==='play'||P.state==='charge'){
+  if(P.state==='intro'||P.state==='play'||P.state==='charge'||P.state==='lift'){
     if(P.state==='charge'){const c=Math.min(1,P.charge),r=U*(1.2+c*3.2);
       g.save();g.globalCompositeOperation='lighter';
       glow(P.x,P.y+U*.3,U*(1.4+c*2.6),'rgba(110,210,255,'+(.25+.45*c)+')');
@@ -2101,11 +2199,12 @@ function render(){
 let last=performance.now();
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.033,Math.max(0,(now-last)/1000));last=now;
   try{if(activeLog)pollLogPad();
-  if(!activeLog){pollGamepad();if(opening)updateOpening(dt);else if(ending)updateEnding(dt);else if(!S.paused){update(dt);tickComms(dt)}}}catch(e){console.warn('nova frame',e)}try{render()}catch(e){console.warn('nova render',e)}try{Fly3D.draw()}catch(e){console.warn(e)}try{drawBG(now/1000)}catch(e){}}
+  if(!activeLog){pollGamepad();if(opening)updateOpening(dt);else if(ending)updateEnding(dt);else if(S.brk)pollBreakPad();else if(!S.paused){update(dt);tickComms(dt)}}}catch(e){console.warn('nova frame',e)}try{render()}catch(e){console.warn('nova render',e)}try{Fly3D.draw()}catch(e){console.warn(e)}try{drawBG(now/1000)}catch(e){}}
 
 /* ---------- Input ---------- */
 function setPause(v){if(S.state!=='play')return;if(v)clearTouch();S.paused=v;$('routeHUD').hidden=v||!route;$('duelHUD').hidden=v||!duel;$('cameraView').hidden=v||!duel;$('story').hidden=!v||!duel;$('ov').hidden=!v;if(v){$('ovT').innerHTML='Paused';$('ovS').textContent='Take a breath, pilot.';$('go').textContent='Resume';$('go').hidden=false;$('startGame').hidden=true;$('story').hidden=false;for(const id of ['arcade','flight','dogfight','titleLog'])$(id).hidden=true;resetMenu()}}
 addEventListener('keydown',e=>{
+  if(S.brk){if(!e.repeat&&(e.code==='Enter'||e.code==='Space')&&e.target?.tagName!=='BUTTON'){e.preventDefault();levelBreak.done?.()}return}
   if(opening){
     if(!e.repeat&&e.code==='Escape'){e.preventDefault();finishOpening()}
     else if(!e.repeat&&(e.code==='Enter'||e.code==='Space')&&(e.target?.tagName!=='BUTTON'||e.target.id==='openingSkip'&&opening.index<0)){e.preventDefault();advanceOpening()}
@@ -2196,7 +2295,10 @@ for(const event of ['pointerup','pointercancel','lostpointercapture']){
   fg.addEventListener(event,e=>{if(e.pointerId===dragPointer){dragPointer=null;inp.drag=inp.dragY=null}});
 }
 $('go').addEventListener('click',()=>{mainAction()});
-$('startGame').addEventListener('click',()=>{audio();tone(440,880,.12,'triangle',.1);S.mode='story';startOpening()});
+$('startGame').addEventListener('click',()=>{audio();tone(440,880,.12,'triangle',.1);S.mode='story';clearProgress();$('resumeGame').hidden=true;startOpening()});
+$('resumeGame').addEventListener('click',()=>{const d=loadProgress();if(!d)return;audio();tone(440,880,.12,'triangle',.1);start.resume=d;start('story');fg.focus()});
+$('brkGo').addEventListener('click',()=>levelBreak.done?.());
+$('brkQuit').addEventListener('click',()=>{$('levelBreak').hidden=true;$('game').inert=false;S.brk=false;returnToTitle()});
 $('pause').addEventListener('click',()=>setPause(!S.paused));
 $('dogfight').addEventListener('click',startDuel);
 $('arcade').addEventListener('click',()=>startMode('arcade'));
