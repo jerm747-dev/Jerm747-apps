@@ -1,0 +1,171 @@
+{
+ "_how": "Edit freely. Each character: name, from (the game), img (a cutout with a transparent background), lines. A line can name a finish id to add a 'Try it' button. Link any character with ?crew=<id>, and add &say=Your+text to make them say anything.",
+ "characters": [
+  {
+   "id": "akeem",
+   "name": "Akeem",
+   "from": "GS Fighter 3",
+   "img": "/projects/gs-fighter-3/game/menu-art/akeem-vwave.png",
+   "lines": [
+    {
+     "text": "Choose your fighter? Nah, choose your FINISH!"
+    },
+    {
+     "text": "Satin Gold for the champ. Run it back.",
+     "finish": "satin-gold"
+    }
+   ],
+   "face": "/pocket-player/crew/akeem.webp"
+  },
+  {
+   "id": "jimmy",
+   "name": "Jimmy",
+   "from": "Groove Squad Get Down",
+   "img": "/images/groove-squad/jimmy-portrait.png.webp",
+   "lines": [
+    {
+     "text": "18 finishes, baby. Which one is yours?"
+    },
+    {
+     "text": "Classic Gray never goes out of style.",
+     "finish": "classic"
+    }
+   ],
+   "face": "/pocket-player/crew/jimmy.webp"
+  },
+  {
+   "id": "shadow",
+   "name": "Shadow",
+   "from": "Redleaf",
+   "img": "/projects/gs-fighter-3/game/select-art/painted/shadow-body.webp",
+   "lines": [
+    {
+     "text": "I move in silence. My Pocket? Candy Apple Red.",
+     "finish": "candy-red"
+    },
+    {
+     "text": "Black Steel. Quiet, sharp, ready.",
+     "finish": "steel-black"
+    }
+   ],
+   "face": "/pocket-player/crew/shadow.webp"
+  },
+  {
+   "id": "nika",
+   "name": "Nika",
+   "from": "GS Fighter 3",
+   "img": "/projects/gs-fighter-3/game/select-art/nika-body-brush.png",
+   "lines": [
+    {
+     "text": "Satin Gold. Because champions shine.",
+     "finish": "satin-gold"
+    }
+   ],
+   "face": "/pocket-player/crew/nika.webp"
+  },
+  {
+   "id": "kiana",
+   "name": "Kiana",
+   "from": "Jerm747 Arcade",
+   "img": "/images/japan/kiana.png.webp",
+   "lines": [
+    {
+     "text": "Inkwave or Chess? I can never pick just one.",
+     "finish": "inkwave"
+    }
+   ],
+   "face": "/pocket-player/crew/kiana.webp"
+  },
+  {
+   "id": "billie",
+   "name": "Billie",
+   "from": "GS Fighter 3",
+   "img": "/projects/gs-fighter-3/game/select-art/painted/billie-body.webp",
+   "lines": [
+    {
+     "text": "Dandelion Yellow matches my fit. Just saying.",
+     "finish": "dandelion-yellow"
+    }
+   ],
+   "face": "/pocket-player/crew/billie.webp"
+  },
+  {
+   "id": "cyborg",
+   "name": "Cyborg",
+   "from": "GS Fighter 3",
+   "img": "/projects/gs-fighter-3/game/select-art/painted/cyborg-body.webp",
+   "lines": [
+    {
+     "text": "Brushed Aluminum detected. Compatibility: 100%.",
+     "finish": "steel-aluminum"
+    }
+   ],
+   "face": "/pocket-player/crew/cyborg.webp"
+  },
+  {
+   "id": "mike",
+   "name": "Mike",
+   "from": "GS Fighter 3",
+   "img": "/projects/gs-fighter-3/game/select-art/painted/mike-body.webp",
+   "lines": [
+    {
+     "text": "Kiwi Green. Loud on purpose.",
+     "finish": "kiwi-green"
+    }
+   ],
+   "face": "/pocket-player/crew/mike.webp"
+  },
+  {
+   "id": "rayburn",
+   "name": "Rayburn",
+   "from": "GS Fighter 3",
+   "img": "/projects/gs-fighter-3/game/select-art/painted/rayburn-body.webp",
+   "lines": [
+    {
+     "text": "747 GP got me ready to race.",
+     "finish": "gp-747"
+    }
+   ],
+   "face": "/pocket-player/crew/rayburn.webp"
+  },
+  {
+   "id": "rokr",
+   "name": "Rokr",
+   "from": "GS Fighter 3",
+   "img": "/projects/gs-fighter-3/game/select-art/painted/rokr-body.webp",
+   "lines": [
+    {
+     "text": "Pocket Blue is the classic. Don't @ me.",
+     "finish": "pocket-blue"
+    }
+   ],
+   "face": "/pocket-player/crew/rokr.webp"
+  },
+  {
+   "id": "sheila",
+   "name": "Sheila",
+   "from": "GS Fighter 3",
+   "img": "/projects/gs-fighter-3/game/select-art/painted/sheila-body.webp",
+   "lines": [
+    {
+     "text": "Big Bowl Smash in full leather. Game day, every day.",
+     "finish": "big-bowl-leather"
+    }
+   ],
+   "face": "/pocket-player/crew/sheila.webp"
+  },
+  {
+   "id": "tank",
+   "name": "Tank",
+   "from": "GS Fighter 3",
+   "img": "/projects/gs-fighter-3/game/select-art/painted/tank-body.webp",
+   "lines": [
+    {
+     "text": "Chameleon. Can't decide on one color? Take them all.",
+     "finish": "chameleon"
+    }
+   ],
+   "face": "/pocket-player/crew/tank.webp"
+  }
+ ]
+}

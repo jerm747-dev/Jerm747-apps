@@ -303,7 +303,13 @@ window.createPocketGameMenu=function(host,api){
       else navigator.vibrate?.(duration);
     }catch{}
   }
-  const skins = {'wave-run-747':'ice', 'returnity':'returnity-amber', 'nova-swarm':'nova-arc', 'redleaf':'candy-red'};
+  // "Game default" finish for each cartridge (pocket.js picks this when the player chooses Game default).
+  const skins = {
+    'wave-run-747':'ice', 'returnity':'returnity-amber', 'encore':'returnity-amber', 'nova-swarm':'nova-arc', 'redleaf':'candy-red',
+    'tic-tac-steel':'steel-aluminum', 'gs-fighter-3':'steel-black', 'gs-fighter-2':'satin-gold', 'big-bowl-smash':'big-bowl-leather',
+    'sumi-sudoku':'inkwave', '747GP':'gp-747', '747gp':'gp-747', 'destination-chess':'chess-walnut', 'beat-room':'frosted-smoke',
+    'pulse-runner':'chameleon', 'word-search':'kiwi-green', 'album-match':'pocket-blue', 'plugin-twist':'dandelion-yellow'
+  };
   const finishKey = 'jerm747.pocket.finish.v1';
   const packFinishes = Object.freeze({
     'steel-aluminum': 'Brushed Aluminum',

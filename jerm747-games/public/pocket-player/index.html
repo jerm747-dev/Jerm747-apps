@@ -4,7 +4,7 @@
 <title>747 Pocket Player · Jerm747 Arcade</title>
 <meta name="description" content="Meet the 747 Pocket Player, now in 18 finishes, from Brushed Aluminum to 747 GP. Choose a cartridge and play the Jerm747 Arcade with a handheld controller in your browser.">
 <meta name="theme-color" content="#e4f4f8"><meta property="og:title" content="747 Pocket Player"><meta property="og:description" content="18 finishes for the 747 Pocket Player, each matched to a Jerm747 Arcade game."><meta property="og:image" content="https://jerm747.games/pocket-player/handheld-nova-arc.webp?v=4">
-<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="home.css?v=5"><script src="/pocket/pocket.js?v=217"></script><script defer src="home.js?v=7"></script>
+<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="home.css?v=5"><script src="/pocket/pocket.js?v=218"></script><script defer src="home.js?v=7"></script><script defer src="crew.js?v=2"></script>
 </head><body>
 <header class="mast"><div class="wrap mast-inner"><a class="site-brand" href="/" aria-label="Jerm747 Games home">JERM<span>747</span><b>.GAMES</b></a><a class="back" href="/"><span aria-hidden="true">←</span> Arcade</a></div></header>
 <main>
@@ -47,5 +47,12 @@
 <form id="picker"><label for="game-select">Arcade library</label><select id="game-select"><option value="redleaf">Redleaf</option><option value="nova-swarm">Nova Swarm A.R.C.</option><option value="returnity">Returnity</option><option value="wave-run-747">Wave Run 747</option><option value="pulse-runner">Pulse Runner</option><option value="beat-room">Beat Room</option></select><button type="submit">Play in Pocket <span aria-hidden="true">→</span></button></form>
 <p id="catalog-status" role="status" hidden></p>
 </section>
-</main><footer class="wrap"><span>Jerm747 Arcade</span><a href="/download/">Android downloads</a></footer>
+</main><section class="crew" aria-labelledby="crew-title" hidden><div class="wrap crew-inner">
+<h2 id="crew-title" class="visually-hidden">The arcade crew</h2>
+<div class="crew-stage"><img class="crew-char" alt="" width="1024" height="1536" decoding="async">
+<figure class="crew-bubble"><blockquote><p class="crew-line" aria-live="polite"></p></blockquote><figcaption><b class="crew-name"></b> <span class="crew-from"></span></figcaption>
+<div class="crew-actions"><button type="button" class="crew-try" hidden></button><button type="button" class="crew-next">Next line</button></div></figure></div>
+<div class="crew-pick" role="group" aria-label="Pick who's talking"></div>
+</div></section>
+<footer class="wrap"><span>Jerm747 Arcade</span><a href="/download/">Android downloads</a></footer>
 </body></html>
