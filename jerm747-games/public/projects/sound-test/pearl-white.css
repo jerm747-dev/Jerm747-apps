@@ -1,0 +1,117 @@
+/* Game Music's dedicated Pearl White faceplate. */
+#app .st-deck {
+  display:grid;
+  grid-template-areas:"inlay inlay" "art text" "ctl ctl" "seek seek" "vol vol" "speakers speakers";
+  grid-template-columns:64px minmax(0,1fr);
+  padding:12px;
+  gap:8px 12px;
+  border:1px solid #cdbba0;
+  border-radius:20px;
+  color:#172439;
+  background:
+    radial-gradient(ellipse at 25% 0,#fffdf7 0,transparent 61%),
+    linear-gradient(116deg,#75829b25,transparent 28%,#fff9 58%,transparent 76%,#68769539),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h96v96H0z' filter='url(%23n)' opacity='.52'/%3E%3C/svg%3E"),
+    linear-gradient(164deg,#e8e4dd,#efede7 45%,#d1d5dc);
+  background-blend-mode:normal,normal,soft-light,normal;
+  box-shadow:inset 0 0 0 1px #fff, inset 0 0 0 3px #7982996b,
+    inset 0 4px 8px #fff, inset 0 -4px 8px #664b4038, 0 8px 18px #02040a8f;
+}
+.gm-pearl-inlay {
+  grid-area:inlay;
+  display:grid;
+  grid-template-columns:minmax(0,2fr) minmax(0,1fr);
+  align-items:center;
+  gap:9px;
+  border-bottom:1px solid #75819855;
+  padding-bottom:6px;
+}
+.gm-pearl-cassette {
+  display:block;
+  width:min(100%,180px);
+  justify-self:center;
+  border:2px solid #132441;
+  border-radius:9px;
+  box-shadow:0 0 0 1px #c3986f,0 0 0 2px #fff9,0 3px 7px #1a253968;
+}
+.gm-pearl-scenery {display:grid;gap:5px;align-self:stretch;align-content:center;}
+.gm-pearl-scenery i {display:block;}
+.gm-pearl-jet,.gm-pearl-tower {mix-blend-mode:multiply;}
+.gm-pearl-speakers {
+  grid-area:speakers;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);
+  align-items:center;
+  gap:7px;
+}
+.gm-pearl-speakers span {
+  height:14px;
+  border:1px solid #855b34;
+  border-radius:9px;
+  background:radial-gradient(circle,#07090f 33%,#6e7986 38%,transparent 50%) 0 0 / 5px 5px,#333e50;
+  box-shadow:0 0 0 1px #fff8,inset 0 1px 3px #070b15,0 2px 3px #1e233f4a;
+}
+.gm-pearl-hangar {
+  display:block;
+  border:1px solid #1f7085;
+  border-radius:40% 40% 3px 3px;
+  box-shadow:0 0 0 1px #d7fbff,inset 0 0 6px #3cefff,0 2px 6px #159bc16e;
+}
+#app .st-deck :is(.st-title,.st-meta,.st-seek,.st-no) {color:#24334b;}
+#app .st-deck .st-art img {box-shadow:0 0 0 1px #23364a,0 0 0 2px #bb8656,0 3px 6px #18212f63;}
+#app .st-deck :is(.st-ic,.st-punch) {
+  color:#f5f3ed;
+  border:1px solid #90643a;
+  background:linear-gradient(#4b5667,#1d2330 60%,#0f1520);
+  box-shadow:inset 0 1px 2px #cad6ea68,0 0 0 1px #fff8,0 2px 4px #141c2e60;
+}
+#app .st-deck :is(.st-ic,.st-punch):is(:hover,[aria-pressed=true],.is-on) {
+  background:linear-gradient(#526477,#223647 70%,#16232d);
+  color:#a7f6f8;
+}
+#app .st-deck .st-play {
+  color:#baf7ff;
+  text-shadow:0 0 6px #28d5eb;
+  box-shadow:inset 0 1px 3px #dde9ff63,0 0 0 1px #fff9,0 2px 5px #1e7784af;
+}
+#app .st-deck input[type=range] {--accent:#178498;--surface-2:#a8b1bc;--text:#172439;}
+#app .st-deck #eqDialog {color:#f6efdf;}
+@media (max-width:360px) {
+  #app .st-deck {padding:9px;gap:7px 9px;}
+}
+@media (orientation:landscape) and (max-height:520px) {
+  .gm-pearl-cassette {width:min(100%,116px);}
+  .gm-pearl-scenery {max-width:82px;}
+}
+
+.gm-pearl-cassette {
+  aspect-ratio:664 / 311;
+  background-image:url("./pearl-white/approved-art.webp");
+  background-size:251.80723% 302.57235%;
+  background-position:50.09921% 51.11111%;
+  background-repeat:no-repeat;
+}
+
+.gm-pearl-jet {
+  aspect-ratio:470 / 53;
+  background-image:url("./pearl-white/approved-art.webp");
+  background-size:355.74468% 1775.47170%;
+  background-position:67.38769% 26.46396%;
+  background-repeat:no-repeat;
+}
+
+.gm-pearl-tower {
+  aspect-ratio:338 / 162;
+  background-image:url("./pearl-white/approved-art.webp");
+  background-size:494.67456% 580.86420%;
+  background-position:89.95502% 70.98845%;
+  background-repeat:no-repeat;
+}
+
+.gm-pearl-hangar {
+  aspect-ratio:471 / 79;
+  background-image:url("./pearl-white/approved-art.webp");
+  background-size:354.98938% 1191.13924%;
+  background-position:50.12490% 88.74710%;
+  background-repeat:no-repeat;
+}

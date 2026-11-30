@@ -44,11 +44,30 @@ html,body{height:100%;background:#07080b;color:#e9ecf2;font-family:'Barlow',syst
 .thumb small{position:absolute;left:0;right:0;bottom:-15px;text-align:center;font-family:'Barlow Condensed';font-size:10px;letter-spacing:.12em;color:#7d8597}
 .thumb.on small{color:#e9ecf2}
 .dots{margin-bottom:22px}
-@media (orientation:landscape) and (max-height:520px){
- .ui{padding:8px}.panel{position:absolute;right:8px;bottom:8px;width:43%;padding:7px 10px;max-height:77vh;overflow-y:auto}
- .mid{width:51%;align-items:center}.dots{margin-bottom:5px}.thumb{height:32px;width:58px}
- .stat{margin:3px 0}.specs{margin-top:5px;gap:3px}.spec{padding:3px}.spec b{font-size:13px}
- .go{margin-top:5px}.spec small{font-size:8px}
+/* Landscape screens up to 900px tall (the Pocket screen, phones, laptops): keep the car clear.
+   Stats sit in a small card in the bottom-left corner, the ride strip runs along the bottom,
+   and Select ride sits bottom-right. */
+@media (orientation:landscape) and (max-height:900px){
+ .ui{padding:10px 12px 8px}
+ .title{font-size:clamp(26px,5.4vh,44px)}
+ .panel{position:absolute;left:12px;right:12px;bottom:8px;max-width:none;width:auto;margin:0;padding:0;background:none;border:0;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;
+  display:grid;grid-template-columns:minmax(190px,30%) 1fr minmax(170px,25%);grid-template-areas:"bars . ." "specs . go" "dots dots dots";align-items:end;gap:6px 14px}
+ #bars{grid-area:bars;pointer-events:auto;padding:6px 10px 4px;border-radius:12px 12px 0 0;background:rgba(10,12,17,.66);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+ .specs{grid-area:specs;pointer-events:auto;margin:-6px 0 0;padding:4px 10px 8px;grid-template-columns:repeat(2,1fr);gap:4px;border-radius:0 0 12px 12px;background:rgba(10,12,17,.66);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+ .stat{grid-template-columns:62px 1fr 24px;gap:7px;margin:3px 0;font-size:11px}
+ .stat span:first-child{font-size:10.5px}.val{font-size:12px}.track{height:4px}
+ .spec{padding:2px 6px}.spec small{font-size:8px}.spec b{font-size:13px}
+ .go{grid-area:go;pointer-events:auto;margin:0;align-self:end}
+ .dots{grid-area:dots;pointer-events:auto;margin:0 -12px;padding:6px 12px 2px;justify-content:safe center;background:linear-gradient(transparent,rgba(7,8,11,.6))}
+ .thumb{width:56px;height:32px}.thumb small{display:none}.thumb.on{transform:translateY(-1px)}
+ .grp{font-size:8px}
+ .steps{display:none!important}
+ .mid{align-items:flex-start;padding-top:2vh}
+}
+@media (orientation:landscape) and (max-height:430px){
+ .panel{grid-template-columns:minmax(170px,32%) 1fr minmax(150px,26%)}
+ .stat{margin:1px 0}.specs{display:none}#bars{border-radius:12px}
+ .thumb{width:48px;height:28px}
 }
 @media (max-width:520px){.thumb{width:64px;height:40px}}
 .go{margin-top:12px}

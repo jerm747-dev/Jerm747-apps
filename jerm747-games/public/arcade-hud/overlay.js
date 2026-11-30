@@ -111,7 +111,7 @@ window.addEventListener('message',event=>{
     context=m.context;gameId=String(m.gameId||'game');panel='main';
     if(m.action==='open'){
       menuSpec=m.menu||{};
-      if(!menuOpen)openMenu(['choices','overlay','controller'].includes(m.panel)?m.panel:'main');
+      if(!menuOpen)openMenu(['choices','overlay','controller','library'].includes(m.panel)?m.panel:'main');
       else renderMenu();
     }else{renderMenu();updateHotkeys();}
   }else if(m.action==='menu'&&menuOpen){menuSpec=m.menu||{};renderMenu();

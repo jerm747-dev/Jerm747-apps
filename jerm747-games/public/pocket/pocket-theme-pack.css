@@ -15,11 +15,71 @@
 :host(:is([data-skin=steel-aluminum],[data-skin=steel-black],[data-skin=big-bowl-leather],[data-skin=inkwave],[data-skin=gp-747],[data-skin=chess-walnut],[data-skin=satin-gold],[data-skin=frosted-smoke],[data-skin=chameleon],[data-skin=kiwi-green],[data-skin=pocket-blue],[data-skin=dandelion-yellow])) {
   background: radial-gradient(ellipse at 50% 10%, #33363b, #111319 80%);
 }
-.device:is([data-skin=steel-aluminum],[data-skin=steel-black],[data-skin=satin-gold]) .shell-body {
+/* Satin gold uses a broad, diffuse highlight over fine directional grain. */
+.device[data-skin=satin-gold] .shell-body {
   background:
-    linear-gradient(112deg,#fff4,transparent 30%,#fff2 56%,transparent 80%),
-    repeating-linear-gradient(0deg,#fff2 0 1px,#0002 1px 2px,transparent 2px 4px),
-    linear-gradient(170deg,var(--s1),var(--s2) 60%,var(--s3));
+    radial-gradient(ellipse at 32% -25%,#fff2cd80,transparent 72%),
+    linear-gradient(108deg,#81532236,transparent 24%,#fff0c340 48%,transparent 75%,#7c54254a),
+    url("theme-pack/aluminum-grain.webp") 0 0 / 100% clamp(105px,36em,250px) repeat-y,
+    linear-gradient(166deg,#eed5a2,#d7b67d 37%,#bf995c 70%,#9c7844);
+  background-blend-mode:normal,normal,soft-light,normal;
+  box-shadow:
+    inset 0 0 0 .17em #805c33,
+    inset 0 0 0 .38em #f5dfb5a0,
+    inset 0 .85em 1.4em #fff2d060,
+    inset 0 -1.25em 1.7em #6b462e50,
+    0 .7em 1.3em #0009,0 3.5em 7em #0008;
+}
+.device[data-skin=satin-gold] .shell-body::before {
+  opacity:.035;
+}
+.device[data-skin=satin-gold] .shell-body::after {
+  background:#815e3744;
+  box-shadow:0 .17em 0 #fff2ce92;
+}
+/* Fine horizontal machining marks with a broad satin reflection. */
+.device[data-skin=steel-aluminum] .shell-body {
+  background:
+    radial-gradient(ellipse at 29% -23%,#fff8,transparent 63%),
+    linear-gradient(116deg,#43505b32 2%,transparent 24%,#fff5 45%,transparent 66%,#303f4d36 94%),
+    url("theme-pack/aluminum-grain.webp") 0 0 / 100% clamp(120px,42em,290px) repeat-y,
+    linear-gradient(169deg,#b0b8bf,#dfe4e7 27%,#bac3ca 55%,#8a969f 85%,#697680);
+  background-blend-mode:normal,normal,soft-light,normal;
+  box-shadow:
+    inset 0 0 0 .16em #68747b,
+    inset 0 0 0 .40em #e8eef1ac,
+    inset 0 1.1em .9em #fff7,
+    inset 0 -1.35em 1.6em #22323c57,
+    0 .7em 1.3em #0009,0 3.5em 7em #0008;
+}
+.device[data-skin=steel-aluminum] .shell-body::before {
+  opacity:.05;
+}
+.device[data-skin=steel-aluminum] .shell-body::after {
+  background:#48545e42;
+  box-shadow:0 .17em 0 #f5faff91;
+}
+/* Keep the graphite finish dark while lighting the directional grain. */
+.device[data-skin=steel-black] .shell-body {
+  background:
+    radial-gradient(ellipse at 27% -16%,#bac5d22b,transparent 60%),
+    linear-gradient(114deg,#090b0e65 9%,transparent 30%,#b1b9c235 47%,#30374026 53%,transparent 72%,#06080ab5 99%),
+    url("theme-pack/aluminum-grain.webp") 0 0 / 100% clamp(120px,42em,290px) repeat-y,
+    linear-gradient(167deg,#434950,#33383e 30%,#262a2e 60%,#15181c);
+  background-blend-mode:normal,normal,soft-light,normal;
+  box-shadow:
+    inset 0 0 0 .16em #0b0d10,
+    inset 0 0 0 .42em #68717b8c,
+    inset 0 .8em 1.05em #acb8c237,
+    inset 0 -1.4em 1.7em #030507ab,
+    0 .7em 1.3em #0009,0 3.5em 7em #0008;
+}
+.device[data-skin=steel-black] .shell-body::before {
+  opacity:.05;
+}
+.device[data-skin=steel-black] .shell-body::after {
+  background:#0c1015b0;
+  box-shadow:0 .17em 0 #aeb9c040;
 }
 .device:is([data-skin=steel-aluminum],[data-skin=inkwave],[data-skin=satin-gold],[data-skin=kiwi-green],[data-skin=dandelion-yellow]) .system-btn span {
   color:#151819;
@@ -80,10 +140,26 @@
     url("theme-pack/gp-grip.svg") 0 0 / 4em 3.5em;
   mask-image:linear-gradient(90deg,#000 28%,transparent 34% 66%,#000 72%);
 }
+/* Satin-finished walnut with a thin oak-and-walnut inlay. */
 .device[data-skin=chess-walnut] .shell-body {
-  background: url("theme-pack/chess.svg") center bottom / 100% 3.6em repeat-x,
-    url("theme-pack/walnut.svg") 0 0 / 42em 18em repeat,
-    linear-gradient(160deg,var(--s1),var(--s2) 54%,var(--s3));
+  background:
+    radial-gradient(ellipse at 32% -12%,#ffd49b59,transparent 64%),
+    radial-gradient(ellipse at 78% 94%,transparent 34%,#16090036 100%),
+    url("theme-pack/walnut-grain.webp") center / cover,
+    url("theme-pack/chess.svg") center bottom / 100% 3.6em repeat-x,
+    linear-gradient(168deg,#9a6544,#754628 43%,#53301e 78%,#351d13);
+  background-blend-mode:normal,normal,soft-light,normal,normal;
+  box-shadow:
+    inset 0 0 0 .18em #27160e,inset 0 0 0 .46em #c18b5e90,
+    inset 0 .95em 1.2em #f1bb7e59,inset 0 -1em 1.4em #21100785,
+    0 .7em 1.2em #0009,0 3.2em 6em #0009;
+}
+.device[data-skin=chess-walnut] .shell-body::before {
+  opacity:.035;
+}
+.device[data-skin=chess-walnut] .shell-body::after {
+  background:#351a0d75;
+  box-shadow:0 .15em 0 #d4a06e75;
 }
 .device[data-skin=chess-walnut] .face .button-face {
   background:linear-gradient(160deg,#faf0d7,#b4a183);

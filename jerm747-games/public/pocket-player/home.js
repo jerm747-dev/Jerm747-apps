@@ -53,13 +53,13 @@
     "Brushed Aluminum",
     "tic-tac-steel",
     "Tic-Tac-Steel",
-    "?v=1"
+    "?v=2"
    ],
    "steel-black": [
     "Black Steel",
     "gs-fighter-3",
     "GS Fighter 3",
-    "?v=1"
+    "?v=2"
    ],
    "big-bowl-leather": [
     "Big Bowl Smash",
@@ -83,13 +83,13 @@
     "Chess",
     "destination-chess",
     "Destination Chess",
-    "?v=1"
+    "?v=2"
    ],
    "satin-gold": [
     "Satin Gold",
     "gs-fighter-2",
     "GS Fighter 2",
-    "?v=1"
+    "?v=2"
    ],
    "frosted-smoke": [
     "Frosted Smoke",

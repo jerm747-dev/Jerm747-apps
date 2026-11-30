@@ -305,7 +305,7 @@ window.createPocketGameMenu=function(host,api){
   }
   // "Game default" finish for each cartridge (pocket.js picks this when the player chooses Game default).
   const skins = {
-    'wave-run-747':'ice', 'returnity':'returnity-amber', 'encore':'returnity-amber', 'nova-swarm':'nova-arc', 'redleaf':'candy-red',
+    'wave-run-747':'ice', 'returnity':'returnity-violet', 'encore':'returnity-amber', 'nova-swarm':'nova-arc', 'redleaf':'candy-red',
     'tic-tac-steel':'steel-aluminum', 'gs-fighter-3':'steel-black', 'gs-fighter-2':'satin-gold', 'big-bowl-smash':'big-bowl-leather',
     'sumi-sudoku':'inkwave', '747GP':'gp-747', '747gp':'gp-747', 'destination-chess':'chess-walnut', 'beat-room':'frosted-smoke',
     'pulse-runner':'chameleon', 'word-search':'kiwi-green', 'album-match':'pocket-blue', 'plugin-twist':'dandelion-yellow'
@@ -399,7 +399,7 @@ window.createPocketGameMenu=function(host,api){
     const redSheet = link.cloneNode();
     redSheet.href = stylesheet.replace('pocket-shell.css', 'pocket-red.css');
     const packSheet = link.cloneNode();
-    packSheet.href = new URL('pocket-theme-pack.css?v=6', base).href;
+    packSheet.href = new URL('pocket-theme-pack.css?v=7', base).href;
     shadow.append(link, finishSheet, amberSheet, violetSheet, arcSheet, redSheet, packSheet);
 
     const shell = document.createElement('div');
@@ -525,6 +525,29 @@ window.createPocketGameMenu=function(host,api){
       if (!radius || Math.hypot(dx,dy) < .18*radius || Math.hypot(dx,dy) > 1.12*radius) return [];
       return sectors[(Math.round(Math.atan2(-dy,dx)/(Math.PI/4)) + 8) % 8];
     }
+    // Hold the Pocket's body (not a control) to open the game switcher.
+    const holdStyle = document.createElement('style');
+    holdStyle.textContent = '.shell-body{pointer-events:auto;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}.device.holding .shell-body{filter:brightness(1.14) saturate(1.05);transition:filter .5s ease-out}';
+    shadow.append(holdStyle);
+    let holdTimer = 0, holdAt = null;
+    const endHold = () => { clearTimeout(holdTimer); holdTimer = 0; holdAt = null; device.classList.remove('holding'); };
+    shell.addEventListener('pointerdown', event => {
+      if (!active || destroyed || !options.onHold || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      if (event.target.closest('button,.dpad,.pocket-stick,dialog,[data-key]')) return;
+      endHold();
+      holdAt = {x: event.clientX, y: event.clientY, id: event.pointerId};
+      device.classList.add('holding');
+      holdTimer = setTimeout(() => {
+        endHold();
+        try { navigator.vibrate?.(18); } catch {}
+        options.onHold();
+      }, 520);
+    });
+    shell.addEventListener('pointermove', event => {
+      if (holdAt && event.pointerId === holdAt.id && Math.hypot(event.clientX - holdAt.x, event.clientY - holdAt.y) > 16) endHold();
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) shell.addEventListener(type, event => { if (holdAt && event.pointerId === holdAt.id) endHold(); });
+    shell.addEventListener('contextmenu', event => { if (event.target.closest('.shell-body')) event.preventDefault(); });
     const dragging = new Set(), touchIds=new Set();
     shell.addEventListener('pointerdown', event => {
       if (!mayInput() || (event.pointerType === 'mouse' && event.button !== 0)) return;
@@ -736,7 +759,7 @@ window.createPocketGameMenu=function(host,api){
   // Finishes to mark "New" in theme pickers.
   const newFinishes = Object.freeze(['candy-red', 'nova-arc', 'returnity-amber', 'returnity-violet', ...Object.keys(packFinishes)]);
   const gameDefault = gameId => site.skins?.[gameId] || skins[gameId] || site.defaultFinish || 'classic';
-  window.Jerm747Pocket = {mount, finishes, newFinishes, finishLabel, configure, getFinish: () => finish, setFinish, showFinishFor, skinFor, gameDefault, thumbnail: id => base + 'themes/' + (id || 'classic') + '.webp?v=1', getControls:()=>({...controls}),saveControls,refreshControls};
+  window.Jerm747Pocket = {mount, finishes, newFinishes, finishLabel, configure, getFinish: () => finish, setFinish, showFinishFor, skinFor, gameDefault, thumbnail: id => base + 'themes/' + (id || 'classic') + '.webp?v=2', getControls:()=>({...controls}),saveControls,refreshControls};
 })();
 
 /* 747 Pocket controls. Attach only inside the currently playing, same-origin game. */
@@ -1136,6 +1159,7 @@ window.createPocketGameMenu=function(host,api){
         options.onGuideChange?.(guideOpen,frame);
       },
       onExit: () => { if (active && !held) setActive(false); },
+      onHold: () => { if (active && !held && !guideOpen && !menu?.open) options.onSwitcher?.(); },
       onResize(rect) { aperture = rect; sizeFrame(); }
     });
     menu=window.createPocketGameMenu(host,{

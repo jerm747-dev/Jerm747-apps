@@ -68,7 +68,7 @@ function renderHostMenu() {
   renderPlayControls();
   musicRow.hidden = panel !== 'main' || !(menuSpec.gameMusic || menuSpec.catalog?.some(item => item.id === 'sound-test'));
   renderFinish();renderPocketControls();renderDisplayMenu();
-  renderPocketMenu();renderThemePicker();
+  renderPocketMenu();renderThemePicker();renderSwitcherRow();
   const choices=byId('host-actions'), more=byId('more-actions');
   const title=panel==='main'&&context==='title'&&!!menuSpec.name;
   const options=panel==='choices';
@@ -219,3 +219,8 @@ themesOpen.addEventListener('click',()=>{
   showPanel('pocket-themes');
   (themesGrid.querySelector('[aria-selected=true]')||themesGrid.firstElementChild)?.focus({preventScroll:true});
 });
+
+// Game switcher: every open game as its own Pocket (also opens by holding the Pocket's body).
+const switcherOpen=byId('pocket-switcher-open');
+function renderSwitcherRow(){switcherOpen.hidden=panel!=='pocket'||context!=='game'||!(embeddedVisor&&parent.Jerm747PocketSwitcher)||!menuSpec.pocket;}
+switcherOpen.addEventListener('click',()=>closeMenu(context,'command','pocket-switcher'));

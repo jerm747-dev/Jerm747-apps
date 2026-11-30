@@ -275,7 +275,42 @@ export default function Arcade() {
   }, []);
 
   const display = useRef(null);
-  const hud=useVisor({projects,playing,launch,onExit:exitGame,live,pocket,onVisibility:setVisorOpen,display,openMusic:()=>music.current?.open()});
+  const switcher = useRef(null);
+  const hud=useVisor({projects,playing,launch,onExit:exitGame,live,pocket,onVisibility:setVisorOpen,display,openMusic:()=>music.current?.open(),openSwitcher:()=>switcher.current?.()});
+  // 747 Pocket game switcher: every open game as its own Pocket; pick one to jump back in.
+  switcher.current = () => {
+    const ui = window.Jerm747PocketSwitcher, store = window.ArcadeSessions;
+    if (!ui || !store || !playing || ui.isOpen) return;
+    const frame = live.current;
+    pocket.current?.setHeld(true); store.hold(frame);
+    const resume = () => { pocket.current?.setHeld(false); store.release(frame); frame?.focus(); };
+    const list = () => {
+      const kept = new Set(store.ids());
+      const games = (projects || []).filter(p => p.slug === playing.slug || kept.has(p.slug)).map(p => ({
+        id: p.slug, title: p.title, cover: p.cover, current: p.slug === playing.slug,
+        keeps: p.slug === playing.slug ? store.supported(frame) : true
+      }));
+      // Game Music rides along once it has been started, in its Pearl White player.
+      const m = music.current;
+      if (m?.started) games.unshift({id: '__music', title: 'Game Music', card: '/projects/sound-test/pearl-white/switcher-card.webp?v=4',
+        icon: '/projects/sound-test/cover.jpg', state: m.playing ? 'Playing' + (m.title ? ' · ' + m.title : '') : 'Paused'});
+      return games;
+    };
+    ui.open({
+      games: list(), enabled: store.enabled,
+      finishFor: id => window.Jerm747Pocket?.skinFor(id) || 'classic',
+      onEnable: () => { store.enabled = true; return list(); },
+      onPick: id => {
+        if (id === playing.slug) { resume(); return; }
+        if (id === '__music') { pocket.current?.setHeld(false); store.release(frame); music.current?.open(); return; }
+        const next = (projects || []).find(p => p.slug === id);
+        pocket.current?.setHeld(false);
+        if (next) launch(next); else resume();
+      },
+      onBrowse: () => { pocket.current?.setHeld(false); hud.current?.open('library'); },
+      onClose: resume
+    });
+  };
   const moveCat = (dir) => {
     const i = cats.indexOf(cat);
     const next = cats[(i + dir + cats.length) % cats.length];
@@ -333,7 +368,7 @@ export default function Arcade() {
   return (
     <Cabinet project={playing}>
     <ArcadeMusic api={music} live={live} onVisibility={setMusicOpen} inGame={!!playing} />
-    <Player project={playing} source={source} onExit={exitGame} live={live} pocket={pocket} visorOpen={visorOpen || musicOpen} openHUD={()=>hud.current?.open()} display={display} />
+    <Player project={playing} source={source} onExit={exitGame} live={live} pocket={pocket} visorOpen={visorOpen || musicOpen} openHUD={()=>hud.current?.open()} openSwitcher={()=>switcher.current?.()} display={display} />
     <div className="sb" hidden={!!playing} inert={musicOpen}>
       <header className="sb-top">
         <a className="sb-brand" href="/">
@@ -458,14 +493,15 @@ export default function Arcade() {
   );
 }
 
-function Player({ project, source, onExit, live:frame, pocket, visorOpen, openHUD, display }) {
+function Player({ project, source, onExit, live:frame, pocket, visorOpen, openHUD, openSwitcher, display }) {
   const stack=useRef(null);
   const actions = useRef(null);
-  actions.current = {openHUD,onExit};
+  actions.current = {openHUD,onExit,openSwitcher};
   useLayoutEffect(() => {
     if (!window.Jerm747PocketHost) return;
     pocket.current = window.Jerm747PocketHost.create(stack.current,{
       onMenu:() => actions.current.openHUD(), onEject:() => actions.current.onExit(),
+      onSwitcher:() => actions.current.openSwitcher?.(),
       onGuideChange(open,game) {
         if(game)open ? window.ArcadeSessions.hold(game) : window.ArcadeSessions.release(game);
       }

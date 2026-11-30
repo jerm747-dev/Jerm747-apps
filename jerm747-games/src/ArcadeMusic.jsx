@@ -13,7 +13,7 @@ export default function ArcadeMusic({api, live, onVisibility, inGame = false}) {
   const heldGame = useRef(null);
   const latest = useRef(null);
   const pendingClient = useRef(null);
-  latest.current = {live, onVisibility};
+  latest.current = {live, onVisibility, status, mounted};
 
   function send(data) { frame.current?.contentWindow?.postMessage(data,location.origin); }
   function trustedGame(source) {
@@ -63,7 +63,9 @@ export default function ArcadeMusic({api, live, onVisibility, inGame = false}) {
     });
   }
   useLayoutEffect(() => {
-    api.current = {open: show, close: hide};
+    api.current = {open: show, close: hide,
+      // Read by the Pocket game switcher: once the player has started, it shows as a card.
+      get started() { return latest.current.mounted; }, get playing() { return latest.current.status.playing; }, get title() { return latest.current.status.title; }};
     return () => { api.current = null; };
   }, []);
   useEffect(() => {
