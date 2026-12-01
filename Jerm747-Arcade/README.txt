@@ -1,3 +1,6 @@
+Jerm747 Arcade 2.0.11 (build 27) · Version fix
+app/build.gradle had been left at 2.0.7 (build 23), so APKs built from this source reported 2.0.7 and Android refused to install them over 2.0.8 (build 24). The version is now 2.0.11 (build 27), above every released Arcade APK. Builds 25 and 26 are skipped on purpose. Before each release, raise versionCode and versionName in app/build.gradle together with the download page.
+
 Queued for the next Arcade APK — Beat Room 1.1.1 widescreen
 
 The embedded Beat Room title and loading screen select the new wide artwork in landscape. In portrait they use the original poster. Start and Back remain accessible when the device rotates. The studio includes Arrange, note and drum editing, Punch, project files and offline MP3 export.
