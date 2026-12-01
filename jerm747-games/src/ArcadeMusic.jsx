@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom';
 import './arcade-music.css';
 
 // A single audio frame survives opening and closing the pop-up and changing games.
-export default function ArcadeMusic({api, live, onVisibility, inGame = false}) {
+export default function ArcadeMusic({api, live, onVisibility, inGame = false, onClosed, onReopen}) {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState({playing: false, title: ''});
@@ -13,7 +13,7 @@ export default function ArcadeMusic({api, live, onVisibility, inGame = false}) {
   const heldGame = useRef(null);
   const latest = useRef(null);
   const pendingClient = useRef(null);
-  latest.current = {live, onVisibility, status, mounted};
+  latest.current = {live, onVisibility, status, mounted, onClosed};
 
   function send(data) { frame.current?.contentWindow?.postMessage(data,location.origin); }
   function trustedGame(source) {
@@ -54,7 +54,8 @@ export default function ArcadeMusic({api, live, onVisibility, inGame = false}) {
       pendingClient.current.postMessage({type: 'jerm747-music-closed'},location.origin);
       pendingClient.current = null;
     }
-    if (['#/play/sound-test','#/play/game-music'].includes(location.hash)) history.replaceState(null,'',location.pathname + location.search);
+    if (latest.current.onClosed) latest.current.onClosed();
+    else if (['#/play/sound-test','#/play/game-music'].includes(location.hash)) history.replaceState(null,'',location.pathname + location.search);
     const target=latest.current.live.current;
     requestAnimationFrame(()=>{
       if(visible.current)return;
@@ -63,7 +64,7 @@ export default function ArcadeMusic({api, live, onVisibility, inGame = false}) {
     });
   }
   useLayoutEffect(() => {
-    api.current = {open: show, close: hide,
+    api.current = {open: show, close: hide, get isOpen() { return visible.current; },
       // Read by the Pocket game switcher: once the player has started, it shows as a card.
       get started() { return latest.current.mounted; }, get playing() { return latest.current.status.playing; }, get title() { return latest.current.status.title; }};
     return () => { api.current = null; };
@@ -104,14 +105,14 @@ export default function ArcadeMusic({api, live, onVisibility, inGame = false}) {
 
   return createPortal(<>
     {mounted && <div className="arcade-music-layer" hidden={!open}>
-      <button type="button" className="arcade-music-scrim" aria-label="Close music player" tabIndex={-1} onClick={hide} />
-      <section className="arcade-music-window" role="dialog" aria-modal="true" aria-label="Game Music player">
+      <div className="arcade-music-scrim" aria-hidden="true" />
+      <section className="arcade-music-window" role="region" aria-label="Game Music, 747 Pocket Player">
         <iframe ref={frame} title="Game Music player" src="/projects/sound-test/index.html?widget=1" allow="autoplay; gamepad"
           onLoad={() => { send({type:'sound-test-visibility',visible:visible.current,inGame:!!latest.current.live.current}); if (visible.current) frame.current.focus(); }} />
       </section>
     </div>}
     {mounted && !open && !inGame && status.title && <div className="arcade-music-dock">
-      <button type="button" className="arcade-music-open" onClick={show} aria-label={'Open music player, '+status.title}>
+      <button type="button" className="arcade-music-open" onClick={() => (onReopen ? onReopen() : show())} aria-label={'Open music player, '+status.title}>
         <img src="/projects/sound-test/case.webp" alt="" /><span><small>Game Music</small><strong>{status.title}</strong></span>
       </button>
       <button type="button" className="arcade-music-toggle" onClick={() => send({type:'sound-test-action',action:'toggle'})} aria-label={status.playing?'Pause music':'Play music'}>{status.playing?'Ⅱ':'▶'}</button>

@@ -150,6 +150,8 @@ export default function Arcade() {
   const tileRefs = useRef([]);
   const pushed = useRef(false);
   const playFullscreen = useRef(false);
+  const musicRoute = useRef(false);   // Game Music was opened as its own page (#/play/game-music)
+  const musicPushed = useRef(false);
   const [copied, setCopied] = useState('');
 
   useEffect(() => {
@@ -169,7 +171,9 @@ export default function Arcade() {
       if (slug === 'game-music') slug = 'sound-test';
       if(slug==='fighter-lab'){slug='cyborg-coliseum';history.replaceState(null,'','#/play/'+slug);}
       const p = slug && projects.find((x) => x.slug === slug);
-      if (p?.slug === 'sound-test') { setCat('all'); setIndex(projects.indexOf(p)); music.current?.open(); return; }
+      if (p?.slug === 'sound-test') { setCat('all'); setIndex(projects.indexOf(p)); musicRoute.current = true; music.current?.open(); return; }
+      // Back (browser, phone or mouse) closes Game Music the same way it leaves a game.
+      if (musicRoute.current) { musicRoute.current = false; musicPushed.current = false; music.current?.close(); }
       if (p) {
         setPlaying((cur) => { if (!cur || cur.slug !== p.slug) track('launch', p.slug); return p; });
         const i = projects.indexOf(p);
@@ -258,20 +262,41 @@ export default function Arcade() {
     }, 90);
   };
 
-  const launch = useCallback((p) => {
-    if (!p) return;
-    if (p.slug === 'sound-test') { music.current?.open(); return; }
+  const goFullscreen = () => {
     // Opened from the home screen (installed app) it is already full screen, with no notice: don't ask again.
     const installed = window.matchMedia?.('(display-mode: fullscreen), (display-mode: standalone)').matches;
     if (!installed && !document.fullscreenElement && navigator.userActivation?.isActive && document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().then(() => { playFullscreen.current = true; }).catch(() => {});
     }
+  };
+  const launch = useCallback((p) => {
+    if (!p) return;
+    if (p.slug === 'sound-test') {
+      // Game Music opens like every other Pocket game: full screen, with its own page in history.
+      goFullscreen();
+      if (!slugFromHash()) { window.history.pushState(null, '', '#/play/game-music'); musicPushed.current = true; }
+      musicRoute.current = true;
+      music.current?.open();
+      return;
+    }
+    goFullscreen();
     track('launch', p.slug);
     buzz(40, 0.4);
     setPlaying(p);
     if(slugFromHash())window.history.replaceState(null,'',`#/play/${p.slug}`);
     else window.history.pushState(null, '', `#/play/${p.slug}`);
     pushed.current = true;
+  }, []);
+
+  // Leaving Game Music opened from the shelf: same history and full-screen handling as exitGame.
+  const closeMusicPage = useCallback(() => {
+    musicRoute.current = false;
+    if (!['sound-test', 'game-music'].includes(slugFromHash())) return;
+    const touch = window.matchMedia?.('(pointer:coarse)').matches;
+    if (playFullscreen.current && document.fullscreenElement && !touch) document.exitFullscreen().catch(() => {});
+    playFullscreen.current = false;
+    if (musicPushed.current) { musicPushed.current = false; window.history.back(); }
+    else window.history.replaceState(null, '', window.location.pathname + window.location.search);
   }, []);
 
   const display = useRef(null);
@@ -369,7 +394,7 @@ export default function Arcade() {
 
   return (
     <Cabinet project={playing}>
-    <ArcadeMusic api={music} live={live} onVisibility={setMusicOpen} inGame={!!playing} />
+    <ArcadeMusic api={music} live={live} onVisibility={setMusicOpen} inGame={!!playing} onClosed={closeMusicPage} onReopen={() => launch({slug: 'sound-test'})} />
     <Player project={playing} source={source} onExit={exitGame} live={live} pocket={pocket} visorOpen={visorOpen || musicOpen} openHUD={()=>hud.current?.open()} openSwitcher={()=>switcher.current?.()} display={display} />
     <div className="sb" hidden={!!playing} inert={musicOpen}>
       <header className="sb-top">
