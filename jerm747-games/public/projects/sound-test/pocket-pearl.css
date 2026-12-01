@@ -1,0 +1,147 @@
+/* Game Music · Pearl White finish for the standard 747 Pocket shell (/pocket/pocket-shell.css).
+   Loaded inside the Game Music Pocket's shadow root, after the shared shell, so the case,
+   shoulders, bezel, D-pad, face buttons and system row keep the exact shape and placement
+   of every other Pocket Player. Only colors, the logo and the screen content are Game Music's. */
+:host { background: radial-gradient(ellipse at 50% 12%, #1b2a48, #0b1222 62%, #060a14); }
+.device[data-skin="pearl-white"] { --ink:#14223a; --ink-dim:#5d6676; --bezel:#0f1a2c; --lv:0; }
+
+/* Pearl body inside a polished chrome rim. */
+.device[data-skin="pearl-white"] .shell-body {
+  border: .7em solid transparent;
+  background:
+    radial-gradient(ellipse at 22% 0, #fffef9 0, transparent 58%) padding-box,
+    linear-gradient(118deg, #74819a22, transparent 30%, #ffffffa6 56%, transparent 74%, #6876952e) padding-box,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h96v96H0z' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E") padding-box,
+    linear-gradient(164deg, #efebe4, #f4f2ed 45%, #d6d9df) padding-box,
+    linear-gradient(135deg, #fff 0%, #9ea4ad 12%, #f7f1e6 24%, #c79a68 33%, #fff6e6 42%, #8d939d 55%, #e9e3d8 68%, #b98a5a 80%, #f9f4ec 90%, #7d838d 100%) border-box;
+  background-blend-mode: normal, normal, soft-light, normal, normal;
+  box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 2px #b9a58a80, inset 0 .6em 1em #fff, inset 0 -1em 1.6em #5f4a3a2e,
+    0 0 0 1px #3a3026, 0 1.6em 2.8em #02040ab8, 0 0 2.2em #ffb24a1f;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.device[data-skin="pearl-white"] .shell-body::before { content: none; }
+.device[data-skin="pearl-white"] .shell-body::after { background: #b9a58a55; box-shadow: 0 .2em 0 #ffffffb0; }
+.gm-jet { display: none; position: absolute; z-index: 1; pointer-events: none; opacity: .92; }
+.wide .gm-jet { display: block; left: 4em; top: 12em; width: 34em; }
+
+/* Shoulders: pearl tabs with the amber light bar. */
+.device[data-skin="pearl-white"] .shoulder {
+  color: #6a5136; border: 0;
+  background: linear-gradient(#fbf8f2, #ddd7cd 55%, #b9b1a4);
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #c2b39c, 0 -1px 0 #9d907d, 0 .3em .5em #0005;
+}
+.device[data-skin="pearl-white"] .shoulder::before {
+  content: ""; position: absolute; left: 12%; right: 12%; top: .45em; height: .55em; border-radius: 1em;
+  background: linear-gradient(90deg, #ff861a, #ffe0a0 50%, #ff861a);
+  box-shadow: 0 0 .8em .1em #ffa33a, 0 0 1.8em .4em #ff9f2f55;
+}
+.device[data-skin="pearl-white"] .shoulder span { color: #3b2a18; margin-top: .5em; }
+.device[data-skin="pearl-white"] .shoulder small { color: #6a5136; opacity: 1; margin-top: .6em; }
+.device[data-skin="pearl-white"] .shoulder.held { background: linear-gradient(#fff3df, #e9cfa6 55%, #c7a272); transform: translateY(.6em); }
+.device[data-skin="pearl-white"] .shoulder.held::before { box-shadow: 0 0 1.2em .3em #ffc061, 0 0 2.6em .8em #ff9f2f99; }
+
+/* Cartridge: the Game Music cover. */
+.device[data-skin="pearl-white"] .cartridge { background: repeating-linear-gradient(90deg, #d8d2c8 0 .44em, #cbc4b8 .44em .58em, #e6e1d8 .58em .7em); border-color: #8f8575; }
+.device[data-skin="pearl-white"] .eject { color: #3b2a18; border-color: #8f8575; background: linear-gradient(160deg, #fbf8f2, #cfc6b8); }
+
+/* Screen bezel: deep navy glass with the amber and pearl trim of the render. */
+.device[data-skin="pearl-white"] .bezel {
+  background: linear-gradient(170deg, #1d2c47, var(--bezel) 40%, #08101d);
+  box-shadow: 0 0 0 .2em #d7ad7a, 0 0 0 .32em #7a5634, 0 0 0 .55em #fffaf2, 0 0 0 .65em #b9a58a,
+    inset 0 .25em .3em #ffffff1a, inset 0 -.4em .6em #0008, 0 .5em 1.2em #1d26387a;
+}
+.device[data-skin="pearl-white"] .led-group b, .device[data-skin="pearl-white"] .bezel-title { color: #9fb6d6; }
+.device[data-skin="pearl-white"] .led.power { background: #46e6ff; box-shadow: 0 0 .9em #46e6ff; }
+.device.sound-on .led.sound { background: #ffcf7a; box-shadow: 0 0 .9em #ffa94d, inset 0 -.2em .3em #a8601d; }
+.device[data-skin="pearl-white"] .guide-button { background: #0b1a2a; border-color: #46e6ff66; color: #46e6ff; }
+.device[data-skin="pearl-white"] .screen { overflow: hidden; background: #07101c; box-shadow: 0 0 0 .3em #0f1c33, 0 0 0 .42em #ffb24a40; }
+
+/* D-pad ring and caps, amber-lit like the render. */
+.device[data-skin="pearl-white"] .dpad {
+  box-shadow: 0 0 0 .25em #3a2a1b, 0 0 0 .55em #e0a868, 0 0 0 .7em #fff6e8, 0 0 calc(1.2em + var(--lv) * 1.6em) #ffa33a8c, inset 0 2px 5px #050911e0;
+}
+.device[data-skin="pearl-white"] .direction-ring path.lit { stroke: #ffcf8f; filter: drop-shadow(0 0 3px #ffb24a); }
+.device[data-skin="pearl-white"] .cap-arrow { fill: #d9a46a; opacity: .85; }
+.device[data-skin="pearl-white"] .dpad button.held .cap-face { fill: url(#gmLit); }
+.device[data-skin="pearl-white"] .dpad button.held .cap-sheen { stroke: #ffe0b0; filter: drop-shadow(0 0 2px #ffb24a); }
+.device[data-skin="pearl-white"] .dpad button.held .cap-edge { stroke: #e0a868; }
+
+/* Face buttons: chrome-gold rings, amber letters. */
+.device[data-skin="pearl-white"] .faces .face {
+  background: conic-gradient(from 125deg, #131922, #070b12 15%, #02050a 36%, #e6c8a0 49%, #5a4632 63%, #c9a57a 75%, #0a0e15 88%, #131922);
+}
+.device[data-skin="pearl-white"] .face .face-letter { color: #ffcf8f; }
+.device[data-skin="pearl-white"] .faces .face.on { box-shadow: 0 .45em .3em #000c, 0 .9em 1.4em #0007, 0 0 1.2em #46e6ffa0; }
+.device[data-skin="pearl-white"] .faces .face.on .action-name { color: #bff8ff; }
+
+/* System pills and labels on pearl. */
+.device[data-skin="pearl-white"] .system-btn span { color: #3d4757; }
+.device[data-skin="pearl-white"] .system-btn i { border-color: #8f8575; background: linear-gradient(180deg, #3e4859, #161c27 70%); box-shadow: 0 0 0 .15em #c08f5d, inset 0 .2em .2em #cbd6ea70, 0 .35em .3em #141c2e70; }
+.device[data-skin="pearl-white"] .system-btn.on i { box-shadow: 0 0 0 .15em #ffb24a, 0 0 1em #ffb24a, inset 0 .2em .2em #cbd6ea70; }
+
+/* PSP-style speaker grille that glows amber with the music. */
+.device[data-skin="pearl-white"] .grille {
+  border-radius: 1.4em 1.4em 3.4em 1.4em; padding: .3em;
+  -webkit-mask: none; mask: none; transform: rotate(-6deg);
+  background: linear-gradient(135deg, #fff6e6, #c79a68 30%, #8d939d 55%, #e9d3b2 80%, #b98a5a);
+}
+.device[data-skin="pearl-white"] .grille::before {
+  content: ""; position: absolute; inset: .3em; border-radius: inherit;
+  background: radial-gradient(circle, rgb(255 176 70 / calc(var(--lv) * .95)) 0 calc(var(--lv) * .26em), #05070c calc(var(--lv) * .26em + .06em) .34em, transparent .42em) 0 0 / 1.15em 1.15em, linear-gradient(#3a4256, #232a3d);
+  box-shadow: inset 0 .2em .4em #000, inset 0 -1px 0 #ffffff1a;
+}
+.device[data-skin="pearl-white"] .wordmark img { object-position: left center; }
+.wide .wordmark img { object-position: center; }
+
+/* ---------- The screen: Game Music on the Pocket's 4:3 display ---------- */
+.gm { position: absolute; inset: 0; pointer-events: auto; color: #bff6ff; font: 600 2.6em/1.15 "IBM Plex Mono", ui-monospace, monospace;
+  background: radial-gradient(ellipse at 50% 0, #1b2b46 0, transparent 70%), linear-gradient(#0d1729, #07101c); }
+.gm button { pointer-events: auto; touch-action: manipulation; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.gm-now { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto; gap: .35em; padding: .55em .6em .5em; }
+.gm .gm-cassette { position: relative; justify-self: center; height: 100%; max-width: 100%; aspect-ratio: 664/311; border-radius: .35em; overflow: hidden;
+  background: url("pearl-white/cassette.webp") center/100% 100%; box-shadow: 0 0 calc(.6em + var(--lv) * .8em) #ff9a2a77; }
+.gm-reel { position: absolute; top: 23.6%; width: 18.8%; aspect-ratio: 1; border-radius: 50%; background: url("pearl-white/cassette.webp") no-repeat; background-size: 531.2% 248.8%; }
+.gm-reel.l { left: 18.45%; background-position: 22.7% 39.5%; }
+.gm-reel.r { left: 63.8%; background-position: 78.6% 39.5%; }
+.device.is-playing .gm-reel { animation: gm-spin 2.4s linear infinite; }
+@keyframes gm-spin { to { transform: rotate(360deg); } }
+.gm-bar { display: flex; align-items: center; gap: .5em; min-width: 0; }
+.gm-state { flex: none; width: 1.1em; text-align: center; color: #46e6ff; text-shadow: 0 0 .5em #46e6ff; }
+.gm-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #e2fbff; letter-spacing: .03em; }
+.gm-bar canvas { flex: none; width: 4.4em; height: 1.2em; image-rendering: pixelated; filter: drop-shadow(0 0 .25em #46e6ff99); }
+.gm-time { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .5em; font-size: .78em; color: #7fc6d6; font-variant-numeric: tabular-nums; }
+.gm-track { position: relative; height: .42em; border-radius: 1em; background: #16304a; overflow: hidden; }
+.gm-track i { position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); background: linear-gradient(90deg, #ff9a2a, #ffcf8f); box-shadow: 0 0 .5em #ffb24a; }
+.gm-meta { display: flex; justify-content: space-between; gap: .6em; font-size: .7em; color: #6aa8b8; white-space: nowrap; overflow: hidden; }
+.gm-meta b { font-weight: 600; color: #ffcf8f; }
+.gm-meta span:first-child { overflow: hidden; text-overflow: ellipsis; }
+
+/* Overlays on the screen: Select menu and song list. */
+.gm-panel { position: absolute; inset: 0; display: flex; flex-direction: column; padding: .45em .5em .4em;
+  background: repeating-linear-gradient(#0000 0 2px, #46e6ff08 2px 3px), linear-gradient(#081322, #050d18); }
+.gm-panel[hidden] { display: none; }
+.gm-head { display: flex; align-items: center; justify-content: space-between; gap: .5em; padding: 0 .2em .3em; border-bottom: 1px solid #46e6ff33; color: #ffcf8f; font-size: .85em; letter-spacing: .08em; text-transform: uppercase; }
+.gm-head small { color: #5fa9b8; font-size: .85em; letter-spacing: 0; text-transform: none; }
+.gm-head .gm-x { width: 1.6em; height: 1.4em; border-radius: .3em; background: #46e6ff22; color: #bff6ff; font-size: .95em; }
+.gm-rows { flex: 1; min-height: 0; margin: .3em 0 0; padding: 0; list-style: none; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #46e6ff55 transparent; }
+.gm-rows li > :is(button, label, div) { display: grid; align-items: center; width: 100%; min-height: 1.95em; padding: .2em .45em; border-radius: .3em; text-align: left; }
+.gm-rows li.cur > * { background: #46e6ff26; box-shadow: inset .2em 0 0 #46e6ff; }
+.gm-songs li > button { grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: .45em; color: #9fdcea; font-size: .92em; }
+.gm-songs span:nth-child(2) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #d8f8ff; }
+.gm-songs span:last-child { color: #5fa9b8; font-variant-numeric: tabular-nums; }
+.gm-songs li.now button, .gm-songs li.now span:nth-child(2) { color: #ffcf8f; }
+.gm-empty { margin: auto; padding: 1em; text-align: center; color: #7fc6d6; font-size: .85em; }
+.gm-menu li > * { grid-template-columns: 4.6em minmax(0, 1fr) 3.4em; gap: .5em; color: #d8f8ff; font-size: .95em; }
+.gm-menu li > * > span:first-child { color: #ffcf8f; }
+.gm-menu li > * > span:last-child { text-align: right; color: #9fdcea; font-variant-numeric: tabular-nums; }
+.gm-menu li > button > span:nth-child(2) { color: #9fdcea; }
+.gm-menu input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 1.6em; margin: 0; background: transparent; pointer-events: auto; touch-action: none; cursor: pointer; }
+.gm-menu input[type=range]::-webkit-slider-runnable-track { height: .45em; border-radius: 1em; background: linear-gradient(90deg, #ffb24a var(--p, 0%), #16304a 0); }
+.gm-menu input[type=range]::-moz-range-track { height: .45em; border-radius: 1em; background: linear-gradient(90deg, #ffb24a var(--p, 0%), #16304a 0); }
+.gm-menu input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.1em; height: 1.1em; margin-top: -.33em; border-radius: 50%; background: #fff6e6; border: .15em solid #ffb24a; box-shadow: 0 0 .5em #ffb24a; }
+.gm-menu input[type=range]::-moz-range-thumb { width: .9em; height: .9em; border-radius: 50%; background: #fff6e6; border: .15em solid #ffb24a; }
+.gm-hint { margin: .25em 0 0; padding-top: .3em; border-top: 1px solid #46e6ff22; color: #5fa9b8; font-size: .66em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gm-toast { position: absolute; left: .6em; right: .6em; bottom: .6em; padding: .4em .6em; border-radius: .4em; background: #0b1a2ae8; border: 1px solid #ffb24a88; color: #ffe2b8; font-size: .78em; text-align: center; pointer-events: none; }
+.gm-toast[hidden] { display: none; }
+:focus-visible { outline: 2px solid #ffb24a; outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .device.is-playing .gm-reel { animation: none; } }

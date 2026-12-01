@@ -4,7 +4,7 @@
   "description": "Play the game themes from Press Start to Kyoto Dusk. Keep the music playing from the shelf or the in-game HUD.",
   "kind": "music",
   "status": "playable",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "controls": [
     "gamepad",
     "keyboard",

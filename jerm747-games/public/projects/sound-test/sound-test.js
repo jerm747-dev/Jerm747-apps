@@ -35,15 +35,17 @@
   }
   let hostAway = false;
   let pageAway = false;
-  function outsideArcade() { return document.hidden || hostAway || pageAway; }
+  // Leaving the tab, switching apps or locking the phone keeps the music going in the system
+  // media player (lock screen / notification). Only the Android host (setHostAway) or a real
+  // page unload stops it.
+  function outsideArcade() { return hostAway || pageAway; }
   function setHostAway(away) {
     hostAway = Boolean(away);
     if (outsideArcade()) audio.pause();
   }
   // Used synchronously by the Android activity before its WebView suspends.
   window.GameMusicLifecycle = {setHostAway};
-  document.addEventListener('visibilitychange', () => { if (document.hidden) audio.pause(); });
-  window.addEventListener('pagehide', () => { pageAway = true; audio.pause(); });
+  window.addEventListener('pagehide', (e) => { if (e.persisted) return; pageAway = true; audio.pause(); });
   window.addEventListener('pageshow', () => { pageAway = false; });
 
   function playAudio() {
@@ -470,7 +472,15 @@
     const len = list.children[cur]?.querySelector('[data-len]');
     if (len) len.textContent = fmt(audio.duration);
   });
-  audio.addEventListener('timeupdate', () => { if (!dragging) setSeek(audio.currentTime, audio.duration); });
+  let lastPosition = 0;
+  audio.addEventListener('timeupdate', () => {
+    if (!dragging) setSeek(audio.currentTime, audio.duration);
+    const now = performance.now();
+    if (now - lastPosition > 4000 && 'mediaSession' in navigator && isFinite(audio.duration) && audio.duration > 0) {
+      lastPosition = now;
+      try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: audio.playbackRate || 1 }); } catch { /* optional */ }
+    }
+  });
 
   function syncPlaying() {
     const on = !audio.paused;
@@ -548,6 +558,8 @@
       ms.setActionHandler('previoustrack', () => step(-1));
       ms.setActionHandler('nexttrack', () => step(1));
       ms.setActionHandler('seekto', (e) => { audio.currentTime = e.seekTime; });
+      ms.setActionHandler('seekbackward', (e) => seekBy(-(e.seekOffset || 10)));
+      ms.setActionHandler('seekforward', (e) => seekBy(e.seekOffset || 10));
     } catch { /* not all actions supported */ }
   }
 
@@ -566,6 +578,7 @@
 
   // ---------------------------------------------------------------- keyboard
   addEventListener('keydown', (e) => {
+    if (window.GameMusicPocket?.key?.(e)) return;
     if (!ready || !active || loadDialog.open || eqDialog.open) return;
     if (splash.isConnected) { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); start(); } return; }
     if (e.target.closest?.('input[type=range]') && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
@@ -612,6 +625,7 @@
   // ---------------------------------------------------------------- controller (shared cabinet input)
   window.Jerm747Pad?.listen((action) => {
     if (!ready || !active) return;
+    if (window.GameMusicPocket?.pad?.(action)) return;
     if(eqDialog.open){
       if(action==='back'){eqDialog.close();return}
       const controls=[...eqDialog.querySelectorAll('input'),$('eqDone')],current=document.activeElement;
@@ -689,6 +703,19 @@
       if (Object.hasOwn(actions,event.data.action)) actions[event.data.action]();
     }
     if (event.data?.type === 'sound-test-request') report();
+  });
+
+  // ---------------------------------------------------------------- Pocket view bridge
+  // game-music-pocket.js draws the 747 Pocket around the player and drives it through this.
+  window.GameMusicAPI = Object.freeze({
+    audio, toggle, step, seekBy, playIndex, setVol, toggleMute, togglePunch, setShuffle: (on) => setShuffle(on), cycleRepeat,
+    setTab: (t) => setTab(t), requestClose, ensureAudio,
+    get ready() { return ready; }, get active() { return active; }, get tracks() { return tracks; }, get cur() { return cur; },
+    get rows() { return visibleRows(); }, get tab() { return tab; }, get shuffle() { return shuffle; }, get repeat() { return repeat; },
+    get started() { return started; }, get punch() { return punchButton.getAttribute('aria-pressed') === 'true'; },
+    get inGame() { return !$('resumeGame').hidden; }, fmt,
+    openLoad: () => $('loadMusic').click(), openEq: () => $('eq').click(),
+    get dialogOpen() { return loadDialog.open || eqDialog.open; },
   });
 
   // ---------------------------------------------------------------- boot

@@ -1,7 +1,9 @@
-.arcade-music-layer { position: fixed; inset: 0; z-index: 11000; display: grid; place-items: center; padding: max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); }
+.arcade-music-layer { position: fixed; inset: 0; z-index: 11000; display: block; }
 .arcade-music-layer[hidden] { display: none; }
-.arcade-music-scrim { position: absolute; inset: 0; width: 100%; border: 0; background: #030811ad; backdrop-filter: blur(3px); cursor: pointer; }
-.arcade-music-window { z-index: 1; width: min(440px,100%); height: min(690px,100%); overflow: hidden; border: 1px solid #72716b88; border-radius: 19px; box-shadow: 0 30px 100px #000b; background: #13151b; }
+.arcade-music-scrim { position: absolute; inset: 0; width: 100%; border: 0; background: #060a14; cursor: pointer; }
+/* Game Music plays on a full-size 747 Pocket, edge to edge like the Pocket around a game
+   (the player inside adds the Pocket's own 4 px / safe-area margin). */
+.arcade-music-window { position: fixed; z-index: 1; inset: max(0px,calc(env(safe-area-inset-top) - 4px)) max(0px,calc(env(safe-area-inset-right) - 4px)) max(0px,calc(env(safe-area-inset-bottom) - 4px)) max(0px,calc(env(safe-area-inset-left) - 4px)); overflow: hidden; background: #060a14; }
 .arcade-music-window iframe { border: 0; width: 100%; height: 100%; display: block; background: transparent; }
 .arcade-music-dock { position: fixed; bottom: max(14px,env(safe-area-inset-bottom)); right: max(14px,env(safe-area-inset-right)); z-index: 9000; display: flex; align-items: center; padding: 7px; gap: 10px; background: #161a22f5; border: 1px solid #a88e615e; border-radius: 12px; color: #fff0d7; box-shadow: 0 8px 30px #0007; }
 .arcade-music-dock button { cursor: pointer; font: inherit; color: inherit; border: 0; background: none; }
@@ -13,8 +15,6 @@
 .arcade-music-toggle { width: 40px; height: 40px; border-radius: 50%; }
 .arcade-music-toggle:hover { background: #ffffff16; }
 .arcade-music-dock button:focus-visible { outline: 2px solid #f2b35e; outline-offset: 3px; }
-@media (orientation: landscape) and (max-height: 520px) { .arcade-music-window { width: min(680px,100%); height: 100%; } }
-@media (min-height: 521px) { .arcade-music-window { height: min(576px,100%); } }
 /* Keep the selected detail and cover aligned in cabinet builds that only ship the original tile styles. */
 .sb-slider { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0,1fr) auto; }
 .sb-slides { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; min-height: 0; }
