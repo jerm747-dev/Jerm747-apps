@@ -6,6 +6,24 @@ const coarse=matchMedia('(pointer:coarse)').matches;
 const controller=new AbortController();
 let closed=false;
 const params=new URLSearchParams(location.search);
+// Secret switches (only Jeremy knows the links). They stick in this browser once used:
+//   ?rider=skim   Mara "Skim" Bennett rides (?rider=riptide switches back)
+//   ?mode=story   adds the Story mode button (?mode=off hides it)
+// The game page's own URL works, and so does the arcade's (jerm747.games/?rider=skim#/play/wave-run-747).
+// When Story mode ships, finishing it can set the same rider switch for everyone.
+const SECRET=(()=>{
+  const key=k=>'waverun747-secret-'+k;
+  const read=k=>{ try{ return localStorage.getItem(key(k)); }catch{ return null; } };
+  const write=(k,v)=>{ try{ if(v==null) localStorage.removeItem(key(k)); else localStorage.setItem(key(k),v); }catch{} };
+  const sources=[location.search];
+  try{ if(parent!==window){ sources.push(parent.location.search); const h=parent.location.hash, q=h.indexOf('?'); if(q>=0) sources.push(h.slice(q)); } }catch{}
+  for (const src of sources){
+    const q=new URLSearchParams(src), r=(q.get('rider')||'').toLowerCase(), m=(q.get('mode')||'').toLowerCase();
+    if (r==='skim'||r==='mara') write('rider','skim'); else if (r==='riptide'||r==='reese') write('rider',null);
+    if (m==='story') write('story','on'); else if (m==='off') write('story',null);
+  }
+  return {mara:read('rider')==='skim', story:read('story')==='on'};
+})();
 function flatView(why,forceFlat=false) {
   if(closed || document.documentElement.dataset.renderer==='top-down')return;
   if(drawFlat && !forceFlat)return;
@@ -713,18 +731,22 @@ async function initRenderer(device, signal) {
   const mkBuf=(data,usage)=>{const b=device.createBuffer({size:data.byteLength,usage:usage|GPUBufferUsage.COPY_DST});device.queue.writeBuffer(b,0,data);return b;};
   const buoyData=buoyMesh();
   // Neon Wave 747 hull: int16 local positions, int8 normals. Rider: posed in ski space, with UVs and braid coords.
-  async function bufferFile(name,bytes) {
-    const response=await fetch('./v014/'+name,{signal});
+  async function bufferFile(name,bytes,dir='./v014/') {
+    const response=await fetch(dir+name,{signal});
     if (!response.ok) throw Error('Could not load '+name+' ('+response.status+').');
     const data=new Uint8Array(await response.arrayBuffer());
     if (data.length!==bytes) throw Error('Incomplete model file: '+name);
     return data;
   }
+  // Secret rider: Mara "Skim" Bennett on her Aqua Surge (one textured model, rider and ski together,
+  // already in game space). Riptide stays the default and loads exactly as before.
+  const MARA=SECRET.mara;
+  const CHAR_COUNT=MARA?124500:85137;
   const [skiVertices,skiIndices,riderVertices,riderIndices]=await Promise.all([
     bufferFile('ski-vb.bin',164040),
     bufferFile('ski-ib.bin',106224),
-    bufferFile('rider-vb.bin',652896),
-    bufferFile('rider-ib.bin',170274)
+    MARA?bufferFile('mara-vb.bin',1223256,'./rider-mara/'):bufferFile('rider-vb.bin',652896),
+    MARA?bufferFile('mara-ib.bin',249000,'./rider-mara/'):bufferFile('rider-ib.bin',170274)
   ]);
   const idxBuf=u8=>{const pad=new Uint8Array(Math.ceil(u8.byteLength/4)*4);pad.set(u8);return mkBuf(pad,GPUBufferUsage.INDEX);};
   const skiVB2=mkBuf(skiVertices,GPUBufferUsage.VERTEX),skiIB2=idxBuf(skiIndices);
@@ -839,7 +861,7 @@ async function initRenderer(device, signal) {
   const sceneBG=device.createBindGroup({layout:sceneBGL,entries:[{binding:0,resource:{buffer:sceneBuf}}]});
   const skiBuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
   const skiBG=device.createBindGroup({layout:objBGL,entries:[{binding:0,resource:{buffer:skiBuf}}]});
-  const charImg=new Image(); charImg.src='./v014/rider.jpg'; await charImg.decode();
+  const charImg=new Image(); charImg.src=MARA?'./rider-mara/mara.jpg?v=1':'./v014/rider.jpg'; await charImg.decode();
   const TEX=2048, MIPS=Math.floor(Math.log2(TEX))+1;
   const charTex=device.createTexture({size:[TEX,TEX],format:'rgba8unorm',mipLevelCount:MIPS,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT});
   for(let l=0,sz=TEX;l<MIPS;l++,sz=Math.max(1,sz>>1)){
@@ -973,8 +995,8 @@ async function initRenderer(device, signal) {
     });
     pass.setBindGroup(0,sceneBG);
     pass.setPipeline(skyPipe); pass.draw(3);
-    pass.setPipeline(skiPipe); pass.setBindGroup(1,skiBG); pass.setVertexBuffer(0,skiVB2); pass.setIndexBuffer(skiIB2,(false)?'uint32':'uint16'); pass.drawIndexed((53112));
-    pass.setPipeline(charPipe); pass.setBindGroup(1,charBG); pass.setVertexBuffer(0,charVB); pass.setIndexBuffer(charIB,(false)?'uint32':'uint16'); pass.drawIndexed((85137)); pass.setBindGroup(1,skiBG);
+    if (!MARA){ pass.setPipeline(skiPipe); pass.setBindGroup(1,skiBG); pass.setVertexBuffer(0,skiVB2); pass.setIndexBuffer(skiIB2,(false)?'uint32':'uint16'); pass.drawIndexed((53112)); }
+    pass.setPipeline(charPipe); pass.setBindGroup(1,charBG); pass.setVertexBuffer(0,charVB); pass.setIndexBuffer(charIB,(false)?'uint32':'uint16'); pass.drawIndexed(CHAR_COUNT); pass.setBindGroup(1,skiBG);
     pass.setPipeline(buoyPipe); pass.setVertexBuffer(0,buoyVB); pass.setVertexBuffer(1,buoyInst); pass.draw(buoyData.length/9,GATES*2);
     pass.setPipeline(propPipe);
     if (ramps.length){ pass.setVertexBuffer(0,rampVB); pass.setVertexBuffer(1,rampInst); pass.draw(rampData.length/9,ramps.length); }
@@ -986,8 +1008,8 @@ async function initRenderer(device, signal) {
     pass.setPipeline(waterPipe); pass.setVertexBuffer(0,gridVB); pass.setIndexBuffer(gridIB,'uint32'); pass.drawIndexed(gridI.length);
     if (gAtt){
       device.queue.writeBuffer(ghostSkiBuf,0,M.mul(gAtt,MODEL_FIX)); device.queue.writeBuffer(ghostCharBuf,0,gAtt);
-      pass.setPipeline(skiGhostPipe); pass.setBindGroup(1,ghostSkiBG); pass.setVertexBuffer(0,skiVB2); pass.setIndexBuffer(skiIB2,(false)?'uint32':'uint16'); pass.drawIndexed((53112));
-      pass.setPipeline(charGhostPipe); pass.setBindGroup(1,ghostCharBG); pass.setVertexBuffer(0,charVB); pass.setIndexBuffer(charIB,(false)?'uint32':'uint16'); pass.drawIndexed((85137));
+      if (!MARA){ pass.setPipeline(skiGhostPipe); pass.setBindGroup(1,ghostSkiBG); pass.setVertexBuffer(0,skiVB2); pass.setIndexBuffer(skiIB2,(false)?'uint32':'uint16'); pass.drawIndexed((53112)); }
+      pass.setPipeline(charGhostPipe); pass.setBindGroup(1,ghostCharBG); pass.setVertexBuffer(0,charVB); pass.setIndexBuffer(charIB,(false)?'uint32':'uint16'); pass.drawIndexed(CHAR_COUNT);
     }
     if (spray.length){ pass.setPipeline(sprayPipe); pass.setVertexBuffer(0,sprayInst); pass.draw(6,spray.length); }
     pass.end();
@@ -1008,13 +1030,16 @@ const sfx=(()=>{
   const hush=new Set();
   function applyHush(){ if (!ac||ac.state==='closed') return; if (hush.size) ac.suspend().catch(()=>{}); else ac.resume().catch(()=>{}); }
   const level=()=>muted?0:0.8;
+  // Story mode ducks the engine channel: 0 while a dialogue line holds the moment, low between lines,
+  // 1 (the player's own Engine volume) once the dialogue is over.
+  let duck=1;
   function init(){
     if (ac){ if (ac.state==='suspended'&&!hush.size) ac.resume(); return; }
     const AC=window.AudioContext||window.webkitAudioContext; if (!AC) return;
     try{ ac=new AC(); }catch{ return; }
     master=ac.createGain(); master.gain.value=level();
     const comp=ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
-    engBus=ac.createGain(); engBus.gain.value=mix.engine; engBus.connect(master);
+    engBus=ac.createGain(); engBus.gain.value=mix.engine*duck; engBus.connect(master);
     fxBus=ac.createGain(); fxBus.gain.value=mix.fx; fxBus.connect(master);
     noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
     // engine: saw + sub square, an amplitude wobble for the two-stroke burble, through a resonant low-pass
@@ -1054,7 +1079,8 @@ const sfx=(()=>{
     get muted(){ return muted; },
     toggle(){ muted=!muted; try{ localStorage.setItem('waverun747-mute',muted?'1':'0'); }catch{} if (master) master.gain.setTargetAtTime(level(),ac.currentTime,0.05); return muted; },
     level(k){ return mix[k]; },
-    setLevel(k,v){ mix[k]=Math.max(0,Math.min(1,v)); try{ localStorage.setItem('waverun747-vol-'+k,String(mix[k])); }catch{} const bus=k==='engine'?engBus:fxBus; if (bus) bus.gain.setTargetAtTime(mix[k],ac.currentTime,0.05); },
+    setLevel(k,v){ mix[k]=Math.max(0,Math.min(1,v)); try{ localStorage.setItem('waverun747-vol-'+k,String(mix[k])); }catch{} const bus=k==='engine'?engBus:fxBus; if (bus) bus.gain.setTargetAtTime(mix[k]*(k==='engine'?duck:1),ac.currentTime,0.05); },
+    duck(v,fade=0.12){ duck=Math.max(0,Math.min(1,v)); if (engBus) engBus.gain.setTargetAtTime(mix.engine*duck,ac.currentTime,fade); },
     hold(reason,on){ if(on) hush.add(reason); else hush.delete(reason); applyHush(); },
     rehold: applyHush,
     splash(k){ k=Math.min(1,Math.max(0.2,k)); noise(0.5+k*0.5,'lowpass',2500,300,0.8,0.25+0.35*k); noise(0.25,'highpass',3000,6000,0.5,0.12*k,0.03); tone(90,0.25,'sine',0.25*k,0,0.5); },
@@ -1267,7 +1293,7 @@ function readInput(){
       const rst=!!gp.buttons[3]?.pressed; if (rst&&!padSelPrev) resetToTrack(); padSelPrev=rst;
       const vw=!!gp.buttons[8]?.pressed; if (vw&&!padViewPrev&&(state==='race'||state==='countdown')) cycleView(); padViewPrev=vw;
       const st=!!gp.buttons[9]?.pressed;
-      if (st && !padStartPrev){ if(state==='race'||state==='countdown') pause(); else if(state==='paused') resume(); else if(state==='finish'&&settle) settleDone(); else if(state==='menu'||state==='finish') startRace(); }
+      if (st && !padStartPrev){ if(state==='race'||state==='countdown') pause(); else if(state==='paused') resume(); else if(state==='finish'&&settle) settleDone(); else if(state==='menu'||state==='finish') startRace(state==='menu'); else if(state==='story'||state==='intro') storyAdvance(); }
       padStartPrev=st;
     }
   } catch {}
@@ -1287,8 +1313,9 @@ const bestKey=()=>'waverun747-'+(mode===1?'clover-':'best-')+seaIdx;
 const getBest=()=>{ try{ const v=parseFloat(localStorage.getItem(bestKey())); return isFinite(v)?v:null; }catch{ return null; } };
 const setBest=v=>{ try{ localStorage.setItem(bestKey(),String(v)); }catch{} };
 const fmt=s=>{ const m=Math.floor(s/60), r=s-m*60; return m+':'+(r<10?'0':'')+r.toFixed(1); };
-const TAGS=["3 laps. Let's ride.","Three leaves. One run.","Hot laps. Chase your ghost.",""];
-const START=['Start race','Start clover','Start time trial',''];
+const TAGS=["3 laps. Let's ride.","Three leaves. One run.","Hot laps. Chase your ghost.","","Chapter 1 · Pelican Bay."];
+const START=['Start race','Start clover','Start time trial','','Start story'];
+const STORY_MODE=4;
 function loadGhost(){ try{ ghost=JSON.parse(store.get('ghost-'+seaIdx)); }catch{ ghost=null; } if (ghost&&!ghost.s) ghost=null; }
 function refreshBest(){
   let b='--';
@@ -1326,7 +1353,9 @@ const msgEl=$('msg'); let msgTimer=0;
 function flash(text,ms=900,warn=false){ msgEl.textContent=text; msgEl.classList.toggle('warn',warn); msgEl.classList.remove('show'); void msgEl.offsetWidth; msgEl.classList.add('show'); clearTimeout(msgTimer); msgTimer=setTimeout(()=>msgEl.classList.remove('show'),ms); }
 function show(id){ for (const o of ['menu','pauseMenu','finishMenu']) $(o).hidden = o!==id; }
 
-function startRace(){ if($('startBtn').disabled)return; settle=null; sfx.hold('pause',false); defaultView(); resetSki(); rec=[]; curSplits=[]; ghostPos=null; if (mode===2) loadGhost(); else ghost=null; orbit.yaw=0; orbit.pitch=view().pitch; orbit.dist=view().dist; camSnap=true; state='countdown'; cdT=3.0; show(null); $('arrow').hidden=false; flash('3',800); sfx.init(); sfx.beep(false); camSnap=true; }
+function startRace(fromMenu){ if($('startBtn').disabled)return;
+  if (fromMenu===true && mode===STORY_MODE && SECRET.story){ startStory(); return; }
+  settle=null; sfx.hold('pause',false); defaultView(); resetSki(); rec=[]; curSplits=[]; ghostPos=null; if (mode===2) loadGhost(); else ghost=null; orbit.yaw=0; orbit.pitch=view().pitch; orbit.dist=view().dist; camSnap=true; state='countdown'; cdT=3.0; show(null); $('arrow').hidden=false; flash('3',800); sfx.init(); sfx.beep(false); camSnap=true; }
 // drop back onto the racing line on the stretch leading to the next gate, facing along it
 let lastReset=-1e9;
 function resetToTrack(){
@@ -1367,7 +1396,7 @@ function settleDone(){ if(!settle) return; settle=null; show('finishMenu'); requ
 function settleCheck(){ if(!settle||state!=='finish') return; const t=simT-settle.t0;
   const splashing=spray.some(p=>!p.kind&&p.age<p.life);
   if (t>=6 || (t>=2 && !ski.air && ski.speed<3.5 && !splashing)) settleDone(); }
-$('startBtn').onclick=startRace; $('againBtn').onclick=()=>{ if (mode===3){ courseForMode(); } startRace(); };
+$('startBtn').onclick=()=>startRace(true); $('againBtn').onclick=()=>{ if (mode===3){ courseForMode(); } startRace(); };
 $('resetBtn').onclick=()=>resetToTrack();
 const paintMute=()=>document.querySelectorAll('.soundSeg button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.v==='1')!==sfx.muted)));
 document.querySelectorAll('.soundSeg button').forEach(b=>b.onclick=()=>{ sfx.init(); if ((b.dataset.v==='1')===sfx.muted) sfx.toggle(); paintMute(); });
@@ -1389,7 +1418,8 @@ $('viewBtn').onclick=cycleView;
 window.PocketTitleStart=()=>{
   if(state==='race'||state==='countdown'){ pause(); return true; }
   if(state==='paused'){ resume(); return true; }
-  if(state==='menu'){ startRace(); return true; }
+  if(state==='menu'){ startRace(true); return true; }
+  if(state==='story'||state==='intro'){ storyAdvance(); return true; }
   if(state==='finish'&&settle){ settleDone(); return true; }
   if(state==='finish'){ $('againBtn').click(); return true; }
   return false;
@@ -1402,16 +1432,190 @@ for (const [id,k] of mixSliders){ const el=$(id); if(!el) continue;
   // Preview the effects channel so the level can be judged while paused.
   if (k==='fx') el.onchange=()=>{ const held=state==='paused'; if(held) sfx.hold('pause',false); sfx.gate(); if(held) setTimeout(()=>{ if(state==='paused') sfx.hold('pause',true); },420); };
 }
-$('resumeBtn').onclick=resume; $('restartBtn').onclick=startRace; $('quitBtn').onclick=toMenu; $('menuBtn').onclick=toMenu;
+$('resumeBtn').onclick=resume; $('restartBtn').onclick=()=>startRace(); $('quitBtn').onclick=toMenu; $('menuBtn').onclick=toMenu;
 const segPick=(segId,cb)=>{ const seg=$(segId); seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{ seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); cb(+b.dataset.v); }); };
 let gateStyle=1;
 const setGateStyle=v=>{ gateStyle=v; document.querySelectorAll('.gateSeg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===v))); try{ localStorage.setItem('waverun747-gates',String(v)); }catch{} };
 document.querySelectorAll('.gateSeg button').forEach(b=>b.onclick=()=>setGateStyle(+b.dataset.v));
 try{ const g=parseInt(localStorage.getItem('waverun747-gates')); if(g>=0&&g<=2) setGateStyle(g); }catch{}
+// Secret rider card: Mara on her Aqua Surge.
+if (SECRET.mara){ const img=$('portrait'), card=img?.closest('.rider'); if (img){ img.src='./story/art/mara-portrait.webp'; img.alt='Mara Skim Bennett portrait'; }
+  if (card){ card.querySelector('b').textContent='Mara “Skim” Bennett'; card.querySelector('span').textContent='on the Aqua Surge'; } }
+if (SECRET.story){ const b=document.createElement('button'); b.dataset.v=String(STORY_MODE); b.setAttribute('aria-pressed','false'); b.textContent='Story'; b.title='Story mode (secret preview)'; $('modeSeg').append(b); }
 segPick('modeSeg',v=>{ mode=v; store.set('mode',v); courseForMode(); resetSki(); camSnap=true; refreshBest(); });
-{ const m=parseInt(store.get('mode')); if (m>=0&&m<=3){ mode=m; $('modeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===m))); } }
+{ const m=parseInt(store.get('mode')); if (m>=0&&(m<=3||(m===STORY_MODE&&SECRET.story))){ mode=m; $('modeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===m))); } }
 courseForMode(); resetSki(); refreshBest();
 segPick('seaSeg',v=>{seaIdx=v;refreshBest();}); segPick('skySeg',v=>{skyIdx=v;});
+
+/* ================= story mode (secret preview: ?mode=story) =================
+   Cutscene → fade to black → WAVE RUN / GET READY swoosh → the course fades up behind the rider with
+   the engine idling → pre-race dialogue → 3 · 2 · 1 · GO.
+   Pre-race dialogue rhythm: each line freezes the whole scene (water, spray, ski, camera) and the
+   engine goes silent; pressing A lets the world breathe for a beat (gentle rocking, a quiet idle)
+   before the next line freezes it again. After the last line, A brings the engine back to the
+   player's own Engine volume and the countdown starts.
+   Writing lives in STORY below: add scenes and pre-race lines as the season grows. */
+const CAST={
+  riptide:{name:'Riptide',face:'./v014/portrait.jpg'},
+  mara:{name:'Mara',face:'./story/art/mara-portrait.webp',tone:'mara'},
+  bartender:{name:'Bartender'},
+  mechanic:{name:'Chief mechanic'},
+  coach:{name:'Coach'}
+};
+const STORY={
+  chapter:{no:'Chapter 1',title:'Pelican Bay',sub:'Before the first heat'},
+  art:'./story/art/pelican-bay-smoothie-bar.webp',
+  scene:[
+    {t:'Riptide takes off his cap and sets it beside his mango-pineapple smoothie. He made it to Pelican Bay. Every rider comes to this smoothie bar before a heat.'},
+    {t:'Across the bar, Mara catches him looking. She smiles, carries her guava-pineapple smoothie over and takes the seat beside him. Then she puts his cap back on his head and straightens the brim. He holds still for her.'},
+    {who:'mara',t:'You always gonna take that red buoy that wide?'},
+    {who:'riptide',t:'That’s my cut. I already know when the other riders’ wakes are gonna cross. Soon as they do, I’m cutting in.'},
+    {who:'mara',t:'So that’s what you’re waiting for.'},
+    {who:'riptide',t:'You been watching me that close?'},
+    {who:'mara',t:'Close enough to know where you’ll be.'},
+    {who:'bartender',t:'See that water getting shiny off the point? Wind’s wrapping around it. Gonna be a clean pocket inside that buoy.'},
+    {t:'They both turn to look at him. He drops a pineapple wedge onto a glass and goes back to work like somebody asked him.'},
+    {who:'riptide',t:'You gonna have to turn pretty sharp to get in there.'},
+    {who:'mara',t:'I already backed my trim down a click. I can get the nose around without scrubbing as much speed.'},
+    {who:'mara',t:'You can keep your cut. I only need half a ski.'},
+    {who:'mechanic',t:'Skim! Finish that mango. It’s time to tango. Let’s go, let’s go!'},
+    {who:'mara',t:'It’s guava.'},
+    {who:'mechanic',t:'Guava’s got two test laps.'},
+    {who:'mara',t:'You can’t rip the water, baby. You gotta skim it.'},
+    {t:'By the time he thinks of a comeback, she’s halfway down the dock. Riptide sits there with his mango, staring at the red buoy. She got him.'}
+  ],
+  preRace:[
+    {who:'mara',t:'See you at the red buoy.'},
+    {who:'riptide',t:'Half a ski, huh? Let’s get ready to race.'}
+  ]
+};
+const storyUI=(()=>{
+  let root=null, talk=null;
+  const el=(tag,cls,text)=>{ const n=document.createElement(tag); if(cls) n.className=cls; if(text!=null) n.textContent=text; return n; };
+  function face(who,cls){
+    const c=CAST[who]||{name:who};
+    if (c.face){ const img=el('img',cls); img.src=c.face; img.alt=''; img.decoding='async'; return img; }
+    const d=el('span',cls+' initial',(c.name||'?').slice(0,1)); d.setAttribute('aria-hidden','true'); return d;
+  }
+  function ensure(){
+    if (root) return;
+    root=el('div','story'); root.id='story'; root.hidden=true; root.setAttribute('role','dialog'); root.setAttribute('aria-label','Story');
+    root.innerHTML='<div class="story-art"><img alt=""></div><div class="story-chapter"><small></small><b></b><i></i><span></span></div>'
+      +'<div class="story-box" aria-live="polite"><span class="story-face-slot"></span><div><b class="story-who"></b><p class="story-text"></p></div><span class="story-next">A ▸</span></div>'
+      +'<button type="button" class="story-skip">Skip ▸▸</button><div class="story-fade"></div>'
+      +'<div class="story-title" hidden><span class="t1">Wave Run</span><span class="t2">Get Ready</span></div>';
+    document.body.append(root);
+    root.querySelector('.story-skip').addEventListener('click',e=>{ e.stopPropagation(); storySkip(); });
+    root.addEventListener('click',()=>storyAdvance());
+    talk=el('div','talk'); talk.id='talk'; talk.setAttribute('role','status');
+    talk.innerHTML='<span class="talk-face-slot"></span><div><b class="talk-who"></b><p class="talk-line"></p></div><span class="talk-next">A ▸</span>';
+    talk.addEventListener('click',()=>storyAdvance());
+    document.body.append(talk);
+  }
+  return {
+    open(){ ensure(); const ch=STORY.chapter;
+      root.querySelector('.story-art img').src=STORY.art; root.style.setProperty('--art','url("'+new URL(STORY.art,location.href).href+'")');
+      root.querySelector('.story-chapter small').textContent=ch.no; root.querySelector('.story-chapter b').textContent=ch.title; root.querySelector('.story-chapter span').textContent=ch.sub;
+      root.querySelector('.story-box').classList.remove('show'); root.querySelector('.story-fade').classList.remove('on');
+      const title=root.querySelector('.story-title'); title.hidden=true; title.classList.remove('swoosh-on','out');
+      root.querySelector('.story-skip').hidden=false;
+      root.hidden=false; root.classList.remove('on'); void root.offsetWidth; root.classList.add('on');
+      requestAnimationFrame(()=>root.querySelector('.story-chapter').classList.add('show')); },
+    hideChapter(){ root.querySelector('.story-chapter').classList.remove('show'); },
+    line(item){ const box=root.querySelector('.story-box'), c=CAST[item.who];
+      box.classList.toggle('narration',!item.who);
+      box.querySelector('.story-face-slot').replaceChildren(item.who?face(item.who,'story-face'):'');
+      box.querySelector('.story-who').textContent=c?.name||'';
+      box.querySelector('.story-text').textContent=item.t;
+      box.classList.remove('show'); void box.offsetWidth; box.classList.add('show'); },
+    fadeOut(){ root.querySelector('.story-box').classList.remove('show'); root.querySelector('.story-skip').hidden=true; root.querySelector('.story-fade').classList.add('on'); },
+    swoosh(){ const t=root.querySelector('.story-title'); t.hidden=false; t.classList.remove('swoosh-on','out'); void t.offsetWidth; t.classList.add('swoosh-on'); },
+    reveal(){ root.querySelector('.story-title').classList.add('out'); root.querySelector('.story-art img').style.opacity='0';
+      root.style.transition='opacity .7s ease'; root.style.opacity='0';
+      setTimeout(()=>{ root.hidden=true; root.style.opacity=''; root.style.transition=''; root.querySelector('.story-art img').style.opacity=''; },720); },
+    close(){ if(root){ root.hidden=true; root.style.opacity=''; } this.talkHide(); document.documentElement.classList.remove('story-freeze'); },
+    talkShow(item){ ensure(); const c=CAST[item.who]||{name:item.who};
+      talk.classList.toggle('mara',c.tone==='mara');
+      talk.querySelector('.talk-face-slot').replaceChildren(face(item.who,'talk-face'));
+      talk.querySelector('.talk-who').textContent=c.name; talk.querySelector('.talk-line').textContent=item.t;
+      talk.classList.remove('show'); void talk.offsetWidth; talk.classList.add('show'); },
+    talkHide(){ talk?.classList.remove('show'); }
+  };
+})();
+// story.phase: chapter → scene → fade → swoosh → reveal (cutscene, state 'story')
+//              idle → line ⇄ breathe (on the course, state 'intro')
+const story={phase:'', i:0, t:0, aPrev:true};
+const storyFrozen=()=>state==='story'||(state==='intro'&&story.phase==='line');
+function startStory(){
+  settle=null; sfx.hold('pause',false); sfx.init(); sfx.duck(0,0.05);
+  defaultView(); resetSki(); rec=[]; curSplits=[]; ghostPos=null; ghost=null;
+  orbit.yaw=0; orbit.pitch=view().pitch; orbit.dist=view().dist; camSnap=true;
+  show(null); $('arrow').hidden=true; $('gatedist').textContent='';
+  state='story'; Object.assign(story,{phase:'chapter',i:-1,t:2.6,aPrev:true});
+  storyUI.open();
+}
+function storyNextScene(){
+  story.i++;
+  if (story.i<STORY.scene.length){ story.phase='scene'; storyUI.line(STORY.scene[story.i]); return; }
+  storyToRace();
+}
+function storyToRace(){
+  story.phase='fade'; story.t=0.85; storyUI.fadeOut();
+}
+function storyTick(dt){
+  if (state==='story'){
+    if (story.phase==='chapter'){ story.t-=dt; if (story.t<=0){ storyUI.hideChapter(); story.phase='scene-wait'; story.t=0.45; } }
+    else if (story.phase==='scene-wait'){ story.t-=dt; if (story.t<=0) storyNextScene(); }
+    else if (story.phase==='fade'){ story.t-=dt; if (story.t<=0){ story.phase='swoosh'; story.t=2.5; storyUI.swoosh(); sfx.splash(0.5); } }
+    else if (story.phase==='swoosh'){ story.t-=dt; if (story.t<=0){
+      // Behind the start line: the course fades up with the engine idling.
+      story.phase='idle'; story.t=1.5; state='intro'; storyUI.reveal(); sfx.duck(1,0.3); camSnap=true; } }
+    return;
+  }
+  if (state!=='intro') return;
+  if (story.phase==='idle'||story.phase==='breathe'){ story.t-=dt; if (story.t<=0){ story.i=story.phase==='idle'?0:story.i+1; storyLine(); } }
+}
+function storyLine(){
+  const item=STORY.preRace[story.i];
+  if (!item){ storyGo(); return; }
+  story.phase='line'; story.aPrev=true;
+  sfx.duck(0,0.06); document.documentElement.classList.add('story-freeze');
+  storyUI.talkShow(item);
+}
+function storyGo(){
+  storyUI.talkHide(); document.documentElement.classList.remove('story-freeze');
+  story.phase='';
+  sfx.duck(1,0.25);
+  // 3 · 2 · 1 · GO, same as a regular race start.
+  state='countdown'; cdT=3.0; $('arrow').hidden=false; flash('3',800); sfx.beep(false); camSnap=true;
+}
+function storyAdvance(){
+  if (state==='story'){
+    if (story.phase==='chapter'){ storyUI.hideChapter(); story.phase='scene-wait'; story.t=0.25; return; }
+    if (story.phase==='scene') storyNextScene();
+    return;
+  }
+  if (state==='intro'){
+    if (story.phase==='idle'){ story.i=0; storyLine(); return; }
+    if (story.phase!=='line') return;
+    if (story.i>=STORY.preRace.length-1){ storyGo(); return; }
+    // Let the world breathe for a beat: rocking water and a quiet idle, then the next line.
+    storyUI.talkHide(); document.documentElement.classList.remove('story-freeze');
+    sfx.duck(0.28,0.15); story.phase='breathe'; story.t=1.0;
+  }
+}
+function storySkip(){
+  if (state==='story'){ if (story.phase==='chapter'||story.phase==='scene'||story.phase==='scene-wait') storyToRace(); return; }
+  if (state==='intro') storyGo();
+}
+// A (touch, keyboard Space/J/Up, controller A or RT) advances; it must be released between presses.
+function storyInput(){
+  const a=input.gas;
+  if (a && !story.aPrev) storyAdvance();
+  story.aPrev=a;
+}
+addEventListener('keydown',e=>{ if ((state==='story'||state==='intro') && e.key==='Enter' && !e.repeat){ e.preventDefault(); storyAdvance(); }
+  if ((state==='story'||state==='intro') && e.key==='Escape' && !e.repeat){ e.preventDefault(); storySkip(); } });
 
 /* ================= physics ================= */
 const rnd=(a,b)=>a+Math.random()*(b-a);
@@ -1781,12 +1985,14 @@ function makeChaseView(surface) {
      const cs=Math.cos(ski.heading),sn=Math.sin(ski.heading),roll=ski.roll,pitch=ski.pitch;
      return [ski.x+x*cs+z*sn-y*Math.sin(roll)*cs,ski.y+y+x*Math.sin(roll)+z*Math.sin(pitch),ski.z-x*sn+z*cs+y*Math.sin(roll)*sn];
    }
-   body(rider,0,.27,0,.64,.38,1.74,dark);body(rider,0,.47,.15,.60,.30,1.48,aqua);
-   body(rider,0,.69,-.14,.35,.19,.83,dark);body(rider,0,.91,.64,.37,.30,.45,coral);
+   // Secret rider Mara rides an aqua and white Aqua Surge in this view.
+   const hull=SECRET.mara?[.92,.95,.97]:aqua, tone=SECRET.mara?[.1,.78,.82]:coral;
+   body(rider,0,.27,0,.64,.38,1.74,dark);body(rider,0,.47,.15,.60,.30,1.48,hull);
+   body(rider,0,.69,-.14,.35,.19,.83,dark);body(rider,0,.91,.64,.37,.30,.45,tone);
    for(const side of [-1,1]){
-     body(rider,side*.25,.79,-.36,.17,.34,.27,dark);body(rider,side*.25,1.18,.19,.13,.18,.33,coral);
+     body(rider,side*.25,.79,-.36,.17,.34,.27,dark);body(rider,side*.25,1.18,.19,.13,.18,.33,tone);
    }
-   body(rider,0,1.22,-.08,.33,.43,.27,coral);body(rider,0,1.72,.04,.22,.25,.21,[.48,.30,.21]);body(rider,0,1.85,.02,.23,.15,.21,dark);
+   body(rider,0,1.22,-.08,.33,.43,.27,tone);body(rider,0,1.72,.04,.22,.25,.21,[.48,.30,.21]);body(rider,0,1.85,.02,.23,.15,.21,dark);
    if(ski.speed>1){const tail=1.5+Math.min(3,ski.speed*.11);
      for(const side of [-1,1])tri(rider(side*.42,.12,-.9),rider(side*1.18,.05,-tail),rider(side*.76,.05,-tail+.4),cream)}
    if(ghostPos)body(world,ghostPos[0],.5,ghostPos[1],.55,.52,1.25,aqua);
@@ -1899,14 +2105,19 @@ function updateOffCourse(now){
   offEl.classList.add('show');
 }
 function frame(now){
+  // Story timings follow the wall clock (up to 1 s a frame), so slow frames don't stretch them.
+  const realDt=Math.min(1,Math.max(0,(now-last)/1000));
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   readInput();
   const paused=state==='paused'||state==='finish';
-  if (state!=='paused') simT+=dt;
+  // Story mode: a dialogue line holds the whole moment still (no sea time, no ski, no spray).
+  const frozen=storyFrozen();
+  if (state==='story'||state==='intro'){ storyInput(); storyTick(realDt); }
+  if (state!=='paused' && !frozen) simT+=dt;
 
   const ease=1-Math.exp(-dt*1.5);
   const ST=SEAS[seaIdx], KT=SKIES[skyIdx];
-  for (const k of ['scale','chop','storm']) sea[k]+=(ST[k]-sea[k])*ease;
+  if (!frozen) for (const k of ['scale','chop','storm']) sea[k]+=(ST[k]-sea[k])*ease;
   for (let i=0;i<3;i++) skyS.sun[i]+=(KT.sun[i]-skyS.sun[i])*ease;
   skyS.day+=(KT.day-skyS.day)*ease;
 
@@ -1915,11 +2126,11 @@ function frame(now){
     if (cur!==prev && cur>0){ flash(String(cur),800); sfx.beep(false); }
     if (cdT<=0){ cdT=0; state='race'; flash('GO!',700); sfx.beep(true); }
   }
-  if (state!=='paused'){
+  if (state!=='paused' && !frozen){
     const [ox,oz]=stepSki(dt);
     if (state==='race'){ raceT+=dt; crossGate(ox,oz); if (mode===2&&!firstCross) recordTrial(); }
   }
-  if (state!=='paused') for (const p of spray){
+  if (state!=='paused' && !frozen) for (const p of spray){
     p.age+=dt;
     if (p.kind){ p.v[1]-=1.2*dt; const dr=1-1.4*dt; p.v[0]*=dr; p.v[1]*=dr; p.v[2]*=dr; }
     else { p.v[1]-=11*dt; const dr=1-0.3*dt; p.v[0]*=dr; p.v[2]*=dr; }
@@ -1930,8 +2141,8 @@ function frame(now){
   for (let i=spray.length-1;i>=0;i--) if (spray[i].age>spray[i].life) spray.splice(i,1);
   settleCheck();
   updateOffCourse(now);
-  updateCam(dt,now);
-  sfx.update(state==='race'||state==='countdown', ski.speed, input.gas&&(state==='race'||state==='countdown')?1:0, ski.air, ski.boostT>0, input.brake&&state==='race');
+  if (!frozen) updateCam(dt,now);
+  sfx.update(state==='race'||state==='countdown'||state==='intro', ski.speed, input.gas&&(state==='race'||state==='countdown')?1:0, ski.air, ski.boostT>0, input.brake&&state==='race');
 
   // HUD
   if (mode===2){

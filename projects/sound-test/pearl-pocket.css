@@ -1,0 +1,194 @@
+/* Game Music — Pearl White Pocket. A 747 Pocket-shaped music player built from the approved
+   Pearl White render: plain pearl shoulders (volume), chrome rim, the glowing cassette and the
+   track info on the screen, the Pocket's own D-pad, face buttons and Select/Start pills, and
+   PSP-style grilles that pulse with the music.
+   Controls: A ▶▶ next · B ◀◀ previous · Y repeat · X song list · Start play/pause · Select shuffle
+             D-pad up/down browse songs, left/right skip 10 s · L/R volume. */
+#app .st-banner{display:none}
+#app .st-deck{display:flex;flex-direction:column;gap:10px;padding:0;border:0;background:none;box-shadow:none}
+#app .st-deck .st-art,#app .st-deck .st-controls{display:none}
+/* Track info and the seek bar live on the Pocket's screen now. */
+#app .st-deck .st-now,#app .st-deck .st-seek{display:none}
+
+.pp{--ink:#14223a;--amber:#ffb24a;--cyan:#46e6ff;--lv:0;position:relative;width:100%;max-width:420px;margin:10px auto 0;padding-top:20px;container-type:inline-size;color:var(--ink);user-select:none;-webkit-tap-highlight-color:transparent}
+.pp button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+
+/* Shoulders: plain pearl bumpers tucked behind the top edge, like the 747 Pocket's own. */
+.pp .pp-sh{position:absolute;z-index:0;top:0;width:30%;height:30px;border:1px solid #a89c8b;padding:5px 16px 0;display:flex;align-items:flex-start;justify-content:space-between;gap:6px;
+  font:600 9.5px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#7b6f60;
+  background:linear-gradient(#f6f3ee,#dcd6cc 60%,#c9c2b6);box-shadow:inset 0 2px 1px #ffffffc0,0 2px 3px #0005;transition:transform .06s}
+.pp .pp-sh b{font:900 12px/1 Arial,sans-serif;color:#4a4036;letter-spacing:0}
+.pp-sh-l{left:8%;border-radius:22px 9px 0 0}.pp-sh-r{right:8%;border-radius:9px 22px 0 0}
+.pp .pp-sh:active{transform:translateY(3px);background:linear-gradient(#e9e3d9,#cfc7ba 60%)}
+
+/* Pearl body inside a polished chrome rim. */
+.pp-body{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;grid-template-areas:"screen screen" "logo tower" "dpad faces" "pills pills" "grille grille";
+  gap:10px 8px;padding:30px 16px 16px;border:6px solid transparent;border-radius:34px 34px 58px 58px;
+  background:
+    radial-gradient(ellipse at 22% 0,#fffef9 0,transparent 58%) padding-box,
+    linear-gradient(118deg,#74819a22,transparent 30%,#ffffffa6 56%,transparent 74%,#6876952e) padding-box,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h96v96H0z' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E") padding-box,
+    linear-gradient(164deg,#efebe4,#f4f2ed 45%,#d6d9df) padding-box,
+    linear-gradient(135deg,#fff 0%,#9ea4ad 12%,#f7f1e6 24%,#c79a68 33%,#fff6e6 42%,#8d939d 55%,#e9e3d8 68%,#b98a5a 80%,#f9f4ec 90%,#7d838d 100%) border-box;
+  background-blend-mode:normal,normal,soft-light,normal,normal;
+  box-shadow:inset 0 0 0 1px #fff,inset 0 0 0 2px #b9a58a80,inset 0 6px 10px #fff,inset 0 -10px 16px #5f4a3a2e,0 0 0 1px #3a3026,0 16px 28px #02040ab8,0 0 22px #ffb24a1f}
+.pp-jet{position:absolute;right:7%;top:5px;width:44%;pointer-events:none;z-index:2}
+
+/* Screen with a lit, textured bezel. A status row on the bezel (like the other Pockets), then the
+   now-playing screen: cassette, track info, seek bar and status bar. It never scrolls; only the
+   song list does, inside the screen. */
+.pp-screen{grid-area:screen;position:relative;padding:4px 11px 0;border-radius:18px;
+  background:radial-gradient(ellipse at 50% 0,#1b2b46 0,transparent 70%),linear-gradient(#0d1729,#07101c);
+  box-shadow:0 0 0 2px #0f1c33,0 0 0 3px #d7ad7a,0 0 0 4px #7a5634,0 0 0 6px #fffaf2,0 0 0 7px #b9a58a,inset 0 2px 8px #000,0 5px 12px #1d26387a}
+.pp-screen::before{content:"";position:absolute;inset:4px;border-radius:15px;pointer-events:none;border:1px solid #ffb24a40;box-shadow:inset 0 1px 0 #ffffff1c}
+.pp-head{display:flex;align-items:center;gap:6px;height:22px;padding:0 4px;font:500 9px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.14em;color:#6f7f98}
+.pp-head b{font-weight:500;margin-right:6px}
+.pp-led{flex:none;width:6px;height:6px;border-radius:50%;background:#85ffd0;box-shadow:0 0 6px #45f0b0;opacity:calc(.6 + var(--lv) * .4)}
+.pp-head-title{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-style:italic;font-weight:700;letter-spacing:.2em;color:#8a96aa}
+.pp-count{flex:none;color:#ffcf8f;letter-spacing:.06em}
+.pp-lcd{position:relative;border-radius:10px;overflow:hidden;padding:9px 9px 0;
+  background:repeating-linear-gradient(#0000 0 2px,#46e6ff06 2px 3px),radial-gradient(ellipse at 30% 0,#16294a,transparent 70%),linear-gradient(#081322,#050d18);
+  box-shadow:inset 0 0 0 1px #46e6ff26,inset 0 0 22px #000}
+.pp-now{display:grid;grid-template-columns:47% 1fr;gap:11px;align-items:center}
+.pp-info{min-width:0;display:flex;flex-direction:column;gap:4px;font-family:"IBM Plex Mono",ui-monospace,monospace}
+.pp-no{font-size:10px;letter-spacing:.14em;color:#ffb24a;text-transform:uppercase;text-shadow:0 0 6px #ff9f2f66}
+.pp-title{font:700 15px/1.18 "DM Sans",system-ui,sans-serif;color:#e8fbff;letter-spacing:.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 0 10px #46e6ff55}
+.pp-sub{font-size:10.5px;color:#8fd6e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-meta{font-size:9.5px;color:#5fa9b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-meta:empty{display:none}
+.pp-seek{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;margin-top:9px;font:500 10px/1 "IBM Plex Mono",ui-monospace,monospace;color:#8fd6e6;font-variant-numeric:tabular-nums}
+.pp .pp-prog{position:relative;height:14px;padding:0;border:0;background:none;cursor:pointer}
+.pp-prog::before{content:"";position:absolute;left:0;right:0;top:5px;height:4px;border-radius:4px;background:#46e6ff22;box-shadow:inset 0 0 0 1px #46e6ff33}
+.pp-prog i{position:absolute;left:0;top:5px;height:4px;width:var(--p,0%);border-radius:4px;background:linear-gradient(90deg,#ff9a2a,#ffcf8f);box-shadow:0 0 8px #ff9f2f99}
+.pp-prog i::after{content:"";position:absolute;right:-5px;top:-3px;width:10px;height:10px;border-radius:50%;background:#ffe2b8;box-shadow:0 0 6px #ffb24a}
+.pp-cassette{position:relative;width:100%;aspect-ratio:664/311;border-radius:7px;overflow:hidden;background:url("./pearl-white/cassette.webp") center/100% 100%;box-shadow:0 0 calc(10px + var(--lv) * 14px) #ff9a2a77}
+.pp-reel{position:absolute;top:23.6%;width:18.8%;aspect-ratio:1;border-radius:50%;background:url("./pearl-white/cassette.webp") no-repeat;background-size:531.2% 248.8%}
+.pp-reel.l{left:18.45%;background-position:22.7% 39.5%}
+.pp-reel.r{left:63.8%;background-position:78.6% 39.5%}
+.pp.is-playing .pp-reel{animation:pp-spin 2.4s linear infinite}
+@keyframes pp-spin{to{transform:rotate(360deg)}}
+.pp-bar{display:flex;align-items:center;gap:9px;height:34px;padding:0 1px;color:var(--cyan);font:600 12px/1 "IBM Plex Mono",ui-monospace,monospace}
+.pp-state{flex:none;width:16px;text-align:center;font-size:13px;text-shadow:0 0 8px var(--cyan)}
+.pp-flags{flex:1;min-width:0;display:flex;gap:6px}
+.pp-flags i{font:600 9px/1 "IBM Plex Mono",ui-monospace,monospace;font-style:normal;letter-spacing:.08em;padding:3px 5px;border-radius:4px;color:#3d6470;border:1px solid #2a4a55}
+.pp-flags i.on{color:#06232b;background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 6px #46e6ff66}
+.pp-toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);padding:8px 14px;border-radius:8px;background:#050d18ee;border:1px solid #46e6ff66;box-shadow:0 0 16px #46e6ff44;
+  font:700 12px/1 "IBM Plex Mono",ui-monospace,monospace;color:#bff6ff;letter-spacing:.06em;white-space:nowrap;pointer-events:none}
+.pp-toast[hidden]{display:none}
+.pp-toast b{display:inline-block;margin-left:8px;letter-spacing:-1px;color:#ffcf8f}
+#pearlPocket #meter{position:static!important;inset:auto!important;flex:none;width:64px!important;height:18px!important;margin:0!important;opacity:1!important;image-rendering:pixelated;filter:drop-shadow(0 0 4px #46e6ff99)}
+.pp-logo{grid-area:logo;align-self:center;justify-self:start;width:100%;max-width:160px}
+.pp-tower{grid-area:tower;align-self:center;justify-self:end;width:100%;max-width:150px;pointer-events:none}
+
+/* The 747 Pocket D-pad (same caps as the Pocket Player) on an amber-lit ring. */
+.pp-dpad{grid-area:dpad;justify-self:center;position:relative;width:min(100%,148px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 40% 25%,#383c44 25%,#262a32 68%,#141820 72%,#2b3038 74%,#20242c 77%,#1d2129 91%,#262a32 94%,#151923 98%);
+  box-shadow:0 0 0 2px #3a2a1b,0 0 0 4px #e0a868,0 0 0 5px #fff6e8,0 0 calc(10px + var(--lv) * 14px) #ffa33a8c,inset 0 2px 5px #050911e0}
+.pp-dpad .pad-well{position:absolute;inset:11%;border-radius:28%;background:#080c12;filter:drop-shadow(0 3px 3px #000);
+  clip-path:polygon(30% 0,70% 0,70% 30%,100% 30%,100% 70%,70% 70%,70% 100%,30% 100%,30% 70%,0 70%,0 30%,30% 30%)}
+.pp .pp-dpad button{position:absolute;left:32%;top:7%;width:36%;height:40%;padding:0;border:0;background:none;transform-origin:50% 107.5%;border-radius:10px;z-index:2}
+.pp-dpad .u{transform:rotate(0)}.pp-dpad .r{transform:rotate(90deg)}.pp-dpad .d{transform:rotate(180deg)}.pp-dpad .l{transform:rotate(270deg)}
+.pp-dpad button svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 2px #000c);transition:translate .06s}
+.pp-dpad .cap-edge{fill:url(#ppBevel);stroke:#070b10;stroke-width:1.6}
+.pp-dpad .cap-face{fill:url(#ppFace)}
+.pp-dpad .cap-sheen{stroke:#bec5cb;opacity:.32;stroke-width:1.6;fill:none}
+.pp-dpad .cap-foot{stroke:#000;opacity:.75;stroke-width:3.4;fill:none}
+.pp-dpad .cap-arrow{fill:#d9a46a;opacity:.85}
+.pp-dpad button:active svg{translate:0 1.5px;filter:drop-shadow(0 1px 1px #000)}
+.pp-dpad button:active .cap-face{fill:url(#ppLit)}
+.pp-dpad button:active .cap-sheen{stroke:#ffe0b0;opacity:1;filter:drop-shadow(0 0 2px #ffb24a)}
+.pp-dpad .pad-center{position:absolute;width:9%;height:9%;left:45.5%;top:45.5%;border-radius:50%;background:radial-gradient(circle at 35% 20%,#323740,#171b23 70%);box-shadow:inset 0 1px 2px #000a;pointer-events:none}
+
+/* Face buttons: the Pocket's chrome-ringed convex caps. Y Repeat, X List, B ◀◀ previous, A ▶▶ next. */
+.pp-faces{grid-area:faces;justify-self:center;position:relative;width:min(100%,156px);aspect-ratio:1}
+.pp .pp-face{position:absolute;width:37%;aspect-ratio:1;padding:2.6%;border-radius:50%;border:1px solid #060a11;color:#ffcf8f;
+  background:conic-gradient(from 125deg,#131922,#070b12 15%,#02050a 36%,#e6c8a0 49%,#5a4632 63%,#c9a57a 75%,#0a0e15 88%,#131922);
+  box-shadow:0 2px 2px #000c,0 4px 7px #0007;transition:transform .06s,box-shadow .06s}
+.pp-face .cap{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;width:100%;height:100%;border-radius:50%;isolation:isolate;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 82%,#39454d 0%,#242e35 42%,#192128 74%,#121a22);border:1px solid #7f8c9466;
+  box-shadow:inset 0 2px 2px #edf3f588,inset 2px 0 3px #a7bec52e,inset 0 -3px 3px #050d11cf}
+.pp-face .cap::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(176deg,transparent 2%,#f3f5f5a6 3%,#d2d5d56b 28%,#d5d6d45c 44%,#929fa630 46%,transparent 47%)}
+.pp-face .cap::after{content:"";position:absolute;inset:2px;border-radius:50%;pointer-events:none;background:radial-gradient(ellipse at 24% 12%,#ffffffe0 0,#ffffff44 3%,transparent 14%);border:1px solid transparent;border-top-color:#e1e9ed70}
+.pp-face b{font:800 14px/1 Arial,sans-serif;text-shadow:0 1px 2px #000e}
+.pp-face small{font:800 9px/1 Arial,sans-serif;letter-spacing:-.01em;color:#eef3f7;text-shadow:0 1px 2px #000e}
+.pp-face small.pp-ico{font-size:10px;letter-spacing:-2px;color:#ffd9a6;padding-right:2px}
+.pp .pp-face:active{transform:translateY(2px);box-shadow:0 1px 1px #000e,0 2px 4px #0009,0 0 0 2px #ffb24a}
+.pp .pp-face.on{color:var(--cyan);box-shadow:0 3px 2px #000c,0 6px 9px #0007,0 0 12px #46e6ffa0}
+.pp-face.on small{color:#bff8ff}
+.pp-face.y{left:31.5%;top:2%}.pp-face.x{left:2%;top:31.5%}.pp-face.b{right:2%;top:31.5%}.pp-face.a{left:31.5%;bottom:2%}
+
+/* Select / Start: the Pocket's system pills, in pearl. Select shuffles, Start plays or pauses. */
+.pp-pills{grid-area:pills;display:flex;gap:28px;justify-content:center;align-items:flex-start}
+.pp .pp-sys{display:grid;justify-items:center;gap:4px;padding:2px 4px;border:0;background:none}
+.pp-sys i{display:block;width:52px;height:17px;border-radius:999px;border:1px solid #2a2118;background:linear-gradient(#4a5260,#1d222b);box-shadow:inset 0 1px 1px #ffffff40,0 2px 2px #3a2a1b66,0 0 0 2px #e0c39c88;transition:transform .06s}
+.pp-sys span{font:600 9px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.1em;color:#6a5a48}
+.pp-sys small{font:700 8.5px/1 system-ui,sans-serif;letter-spacing:.04em;color:#a4865f;text-transform:uppercase}
+.pp .pp-sys:active i{transform:translateY(2px);box-shadow:inset 0 2px 3px #0008,0 0 0 2px #ffb24a}
+.pp .pp-sys.on small{color:#1b8fa6}
+
+/* PSP-style speaker wings: each grille follows the body's rounded bottom corner, mirrored,
+   with a chrome-gold trim. The holes glow amber and swell with the music. */
+.pp-grille{grid-area:grille;display:grid;grid-template-columns:1fr 1.05fr 1fr;align-items:end;gap:12px;margin:2px 2px 0}
+.pp-grille span{position:relative;height:30px;padding:2px;border-radius:8px;
+  background:linear-gradient(135deg,#fff6e6,#c79a68 30%,#8d939d 55%,#e9d3b2 80%,#b98a5a)}
+.pp-grille span::before{content:"";position:absolute;inset:2px;border-radius:inherit;
+  background:radial-gradient(circle,rgb(255 176 70 / calc(var(--lv) * .95)) 0 calc(var(--lv) * 1.05px),#05070c calc(var(--lv) * 1.05px + .25px) 1.35px,transparent 1.7px) 0 0/4.6px 4.6px,linear-gradient(#3a4256,#232a3d);
+  box-shadow:inset 0 2px 4px #000,inset 0 -1px 0 #ffffff1a}
+.pp-grille .gl{border-radius:7px 16px 7px 40px / 7px 16px 7px 28px}
+.pp-grille .gr{border-radius:16px 7px 40px 7px / 16px 7px 28px 7px}
+.pp-grille img{width:100%;border-radius:50% 50% 6px 6px/80% 80% 6px 6px;box-shadow:0 0 0 2px #9df6ff,0 0 calc(10px + var(--lv) * 20px) #46e6ffbb;filter:brightness(calc(.9 + var(--lv) * .35))}
+
+/* Wide containers: landscape handheld, like the render. */
+@container (min-width:430px){
+  .pp-body{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr);grid-template-areas:"logo screen tower" "dpad screen faces" "dpad pills faces" "grille grille grille";border-radius:64px}
+  .pp-jet{right:7%;top:-6px;width:30%}
+}
+@media (prefers-reduced-motion:reduce){.pp.is-playing .pp-reel{animation:none}}
+/* Browsing songs from the D-pad: amber text on the screen and a lit row in the list. */
+.pp.is-browsing .pp-title,.pp.is-browsing .pp-state{color:#ffcf8f;text-shadow:0 0 8px #ff9f2f99}
+#app .st-row.pp-cursor{outline:2px solid #ffb24a;outline-offset:2px;box-shadow:0 0 14px #ffb24a55;border-radius:14px}
+
+/* Songs on the screen: tap the cassette, ☰ or X to flip the screen into a scrolling song list.
+   It covers the whole screen (fixed size) and scrolls inside it. */
+.pp-cassette{cursor:pointer}
+.pp .pp-listbtn{flex:none;width:30px;height:24px;border-radius:6px;border:1px solid #46e6ff66;background:#0b1a2a;color:var(--cyan);font-size:14px;line-height:1;box-shadow:0 0 6px #46e6ff33}
+.pp .pp-listbtn[aria-pressed=true]{background:#46e6ff;color:#06232b}
+.pp-songs{position:absolute;inset:0 0 34px;margin:0;padding:4px 0;list-style:none;overflow-y:auto;overscroll-behavior:contain;border-radius:10px 10px 0 0;
+  background:repeating-linear-gradient(#0000 0 2px,#46e6ff08 2px 3px),linear-gradient(#081322,#050d18);box-shadow:inset 0 0 0 1px #46e6ff33,inset 0 0 20px #000;scrollbar-width:thin;scrollbar-color:#46e6ff55 transparent}
+.pp-songs[hidden]{display:none}
+.pp .pp-songs button{display:grid;grid-template-columns:2.6em 1fr auto;gap:6px;align-items:center;width:100%;padding:6px 10px;border:0;background:none;text-align:left;
+  font:600 12px/1.2 "IBM Plex Mono",ui-monospace,monospace;color:#9fdcea}
+.pp-songs button span:nth-child(2){overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#d8f8ff}
+.pp-songs button span:last-child{color:#5fa9b8}
+.pp-songs li.now button{color:#ffcf8f}.pp-songs li.now button span:nth-child(2){color:#ffe2b8}
+.pp-songs li.cur button{background:#46e6ff22;box-shadow:inset 3px 0 0 #46e6ff}
+.pp.screen-list :is(.pp-now,.pp-seek){visibility:hidden}
+
+/* Keep the Pocket steady: the full song list is a sheet that slides up on purpose, in every
+   orientation (the song list also lives on the Pocket's screen: X or ☰). */
+.pp-handle,.pp-sheet-head{display:none}
+@media all{
+  .pp-handle{display:flex;align-items:center;justify-content:center;gap:8px;width:min(100%,260px);min-height:40px;margin:6px auto 0;border-radius:999px;border:1px solid #ffb24a66;
+    background:#1a1d24;color:#ffd9a6;font:700 13px/1 system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;box-shadow:0 0 12px #ffb24a22}
+  .pp-handle span{font-size:10px;color:#ffb24a}
+  #app .st-side#ppSheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:78dvh;display:flex;flex-direction:column;padding:6px 14px max(14px,env(safe-area-inset-bottom));
+    border-radius:22px 22px 0 0;background:#14161c;border-top:1px solid #ffb24a55;box-shadow:0 -12px 30px #000c;transform:translateY(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);visibility:hidden}
+  #app .st-side#ppSheet.open{transform:none;visibility:visible}
+  #app #ppSheet .st-list{max-height:none;flex:1;min-height:0}
+  .pp-sheet-head{display:flex;align-items:center;justify-content:center;position:relative;height:30px;flex:none}
+  .pp-grab{width:46px;height:5px;border-radius:5px;background:#ffffff40}
+  .pp-sheet-close{position:absolute;right:0;top:0;width:36px;height:30px;border:0;border-radius:8px;background:#ffffff12;color:#fff;font-size:15px;cursor:pointer}
+}
+
+/* Phone landscape: the Pocket turns sideways (the wide layout) and fits the screen height, so
+   nothing scrolls. */
+@media (orientation:landscape) and (max-height:520px){
+  #app .st-main{display:flex!important;flex-direction:column;align-items:center;gap:6px}
+  #app .st-deck{width:100%;gap:4px}
+  #app .st-deck .st-vol{padding-block:0;min-height:0}
+  .pp{max-width:min(100%,720px);margin-top:0}
+  .pp-handle{margin-top:2px;min-height:34px}
+  #app .st-top{padding-block:0;min-height:0}
+  #app .st-top .st-eyebrow{display:none}
+}
+/* Height fitting (scaling the whole handheld to the screen) is done in pearl-pocket.js. */

@@ -1,0 +1,114 @@
+:root{color-scheme:light;--ink:#103347;--sky:#e6f4f7;--line:#b5d2da;--muted:#48626e;font-family:"Barlow","Arial",sans-serif;color:var(--ink);background:#f6f9f9}*{box-sizing:border-box}body{margin:0}a{color:inherit}button,select{font:inherit}button,a,select{-webkit-tap-highlight-color:transparent}button{cursor:pointer}a:focus-visible,button:focus-visible,select:focus-visible,#cartridges:focus-visible{outline:3px solid #086b94;outline-offset:4px}.wrap{width:min(1240px,calc(100% - clamp(32px,8vw,128px)));margin-inline:auto}.mast{background:#eff8fa;border-bottom:1px solid #c9dfe5}.mast-inner{min-height:60px;display:flex;align-items:center;justify-content:space-between}.site-brand,.back,.cta,.workshop,footer a{text-decoration:none}.site-brand{font:italic 900 22px/1 Arial,sans-serif;letter-spacing:-1.6px}.site-brand span{color:#187da2}.site-brand b{font:700 12px/1 ui-monospace,monospace;letter-spacing:.02em}.back,.workshop{display:inline-flex;align-items:center;gap:9px;min-height:44px;font-size:14px;font-weight:700}.back span,.workshop span{color:#237694;font-size:19px}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-bottom:1px solid #a6cbd6;background:linear-gradient(111deg,#edf8fa 4%,#e1f3f6 39%,#bce4ef 75%,#95cee2)}.hero:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(133deg,transparent 0 35px,#fff4 35px 36px,transparent 36px 54px),radial-gradient(ellipse at 76% 37%,#e8fbff 0%,transparent 51%);mask-image:linear-gradient(to right,transparent 25%,#000 86%)}.stage{min-height:435px;display:grid;grid-template-columns:minmax(260px,.76fr) minmax(0,1.48fr);gap:clamp(15px,3vw,44px);align-items:center;padding-block:clamp(34px,4.5vw,72px)}.pitch{position:relative;z-index:1}.pitch h1{margin:0}.pitch h1 img{width:min(100%,345px);display:block}.pitch p{max-width:32ch;font-size:clamp(15px,1.35vw,19px);line-height:1.5;color:#345464;margin:19px 0 23px}.cta,#picker button{display:inline-flex;align-items:center;justify-content:center;gap:20px;min-height:46px;padding:11px 18px;border:1px solid #134253;border-radius:7px;background:#153f51;color:#f5fcff;font-weight:700;font-size:14px;box-shadow:0 2px 0 #0a2b3b}.cta:hover,#picker button:hover{background:#21566a}.cta span,#picker button span{font-size:18px}
+.showcase{justify-self:stretch;display:flex;flex-direction:column;align-items:center;min-width:0}.product{width:100%;perspective:1300px;position:relative;padding:6px 0 10px;isolation:isolate}.product:before{content:"";position:absolute;inset:66% 8% 0%;background:#28556d4f;transform:rotate(-5deg);filter:blur(17px);border-radius:50%;z-index:-1}.product img{display:block;width:100%;height:auto;transform:rotate(-4deg) rotateY(-7deg);filter:drop-shadow(0 4px 3px #20465a30)}.finishes{display:inline-flex;gap:3px;padding:3px;margin:clamp(18px,2vw,34px) 0 0;border:1px solid #91b6c0;border-radius:25px;background:#e5f3f6d9}.finishes button{min-height:37px;padding:6px 13px;display:flex;align-items:center;gap:7px;border:1px solid transparent;border-radius:20px;background:transparent;color:#46606c;font-size:13px;font-weight:700}.finishes button[aria-pressed=true]{color:#123a4e;border-color:#a8cbd6;background:#fff;box-shadow:0 1px 3px #27495919}.swatch{width:15px;height:15px;border:1px solid #84aabb;border-radius:50%;box-shadow:inset 0 1px 2px #fff9}.swatch.ice{background:linear-gradient(145deg,#d8f4ff,#68b6d6)}.swatch.classic{background:linear-gradient(145deg,#545e68,#23272f);border-color:#34424b}.visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.library{padding-block:clamp(25px,3.4vw,48px);scroll-margin-top:15px}.section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.section-heading h2{font-size:clamp(24px,3.0vw,38px);letter-spacing:-.06em;line-height:1.1;margin:0}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.game-card{background:white;border:1px solid #c9d8db;border-radius:11px;overflow:hidden;display:block;color:var(--ink);text-decoration:none;box-shadow:0 2px 3px #1f485308}.game-card:hover{border-color:#689bae}.game-card img{width:100%;aspect-ratio:2.18;object-fit:cover;display:block;height:auto}.game-card>div{position:relative;padding:13px 50px 14px 15px}.game-card small{color:#44616c;font-size:12px}.game-card h3{font-size:clamp(18px,1.65vw,23px);margin:3px 0 0;line-height:1.2;letter-spacing:-.035em}.play{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:31px;height:31px;border-radius:50%;display:grid;place-items:center;background:#e4f2f4;color:#1c6077;font-size:12px}#picker{margin-top:22px;border-top:1px solid #cadcdf;padding-top:20px;display:flex;gap:10px;align-items:center}#picker label{font-weight:700;margin-right:8px}#picker select{height:43px;max-width:100%;min-width:180px;background:#fff;color:var(--ink);padding:0 12px;border:1px solid #a4bbc2;border-radius:6px}#picker button{min-height:42px;gap:9px}#catalog-status{font-size:14px;color:var(--muted)}footer{border-top:1px solid #cadcdf;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 0 35px;font-size:12px;color:#526a75}footer a{font-weight:700}
+@media(max-width:720px){.mast-inner{min-height:46px}.stage{grid-template-columns:1fr;padding-block:25px 24px;gap:4px;min-height:0}.pitch{display:contents}.pitch h1{grid-row:1;justify-self:center}.pitch h1 img{width:174px}.pitch p{grid-row:3;margin:12px auto 8px;text-align:center;max-width:36ch;font-size:15px}.pitch .cta{grid-row:4;justify-self:center;margin:0}.showcase{grid-row:2;width:min(100%,515px);margin:6px auto 0}.product{padding:6px 0 2px}.finishes{margin-top:13px}.cards{gap:10px}.game-card>div{padding:10px}.game-card h3{font-size:17px}.play{display:none}.section-heading h2{font-size:26px}.workshop{font-size:12px}.library{padding-block:21px}.section-heading{margin-bottom:12px}}
+@media(max-width:510px){.cards{grid-template-columns:1fr}.game-card{display:grid;grid-template-columns:clamp(94px,29vw,140px) 1fr;align-items:center}.game-card img{height:100%;aspect-ratio:1.65;min-height:67px}.game-card>div{padding:9px 36px 9px 13px}.game-card small{font-size:11px}.play{display:grid;right:10px;width:23px;height:23px;font-size:9px}#picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#picker label{grid-column:1/-1}#picker select{min-width:0}#picker button{font-size:13px}.game-card img{object-position:center}.wrap{width:calc(100% - 32px)}.section-heading{align-items:center}}
+
+.play::after{content:"";border-left:8px solid currentColor;border-block:5px solid transparent;transform:translateX(1px)}.out-arrow::after{content:"";display:inline-block;width:7px;height:7px;border-top:2px solid currentColor;border-right:2px solid currentColor}
+
+.finishes{flex-wrap:wrap;justify-content:center;max-width:100%}
+.swatch.amber{background:linear-gradient(145deg,#f2a25c,#a8481a);border-color:#783b22}
+.swatch.violet{background:linear-gradient(145deg,#d6cdfb,#5e48b8);border-color:#5a4aa0}
+.new-sticker{display:inline-block;margin-left:2px;padding:2px 6px 1px;border-radius:5px;transform:rotate(-5deg);background:linear-gradient(#ffd77d,#e8a463);color:#2a1606;font:800 9px/1.3 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;box-shadow:0 1px 3px #0005}
+.game-card.is-new{position:relative}
+.game-card.is-new::before{content:"New";position:absolute;z-index:2;top:10px;left:10px;padding:3px 8px 2px;border-radius:6px;transform:rotate(-4deg);background:linear-gradient(#ffd77d,#e8a463);color:#2a1606;font:800 11px/1.3 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;box-shadow:0 2px 6px #0006}
+.cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.swatch.arc { background:linear-gradient(145deg,#736ab1,#14192b 58%,#38709c);flex:none; }
+.arc-play { display:none; margin-top:10px; color:#352877; font-size:14px; font-weight:750; }
+.showcase[data-preview="nova-arc"] .arc-play { display:inline-block; }
+
+.swatch.red{background:linear-gradient(145deg,#ff5a55,#b3141f 58%,#5a070d);border-color:#5a070d;flex:none}
+.red-play{display:none;margin-top:10px;color:#9a0f19;font-size:14px;font-weight:750}
+.showcase[data-preview="candy-red"] .red-play{display:inline-block}
+
+/* 18-finish picker: a grid of small Pocket previews under the hero. */
+.finishes{display:block;width:min(100%,780px);margin:clamp(14px,1.8vw,28px) 0 0;padding:12px 12px 10px;border:1px solid #91b6c0;border-radius:18px;background:#e5f3f6d9}
+.finishes legend{float:left;width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 4px 9px;font-size:13px;font-weight:800;color:#123a4e}
+.finishes legend small{font-size:12px;font-weight:600;color:#557280}
+.finish-grid{clear:both;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.finishes .finish-grid button{position:relative;min-height:0;padding:6px 3px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid transparent;border-radius:11px;background:transparent;color:#46606c;font-size:11px;font-weight:700;line-height:1.15;text-align:center}
+.finish-grid img{display:block;width:100%;max-width:62px;height:auto;filter:drop-shadow(0 3px 3px #20465a40);transition:transform .15s}
+.finish-grid button:hover img{transform:translateY(-2px)}
+.finish-grid span{display:block;width:100%;overflow-wrap:anywhere}
+.finishes .finish-grid button[aria-pressed=true]{color:#123a4e;border-color:#a8cbd6;background:#fff;box-shadow:0 1px 3px #27495919}
+.finish-grid .new-sticker{position:absolute;top:1px;right:1px;margin:0;padding:1px 4px 0;font-size:8px}
+.finish-play{margin-top:10px;color:#153f51;font-size:14px;font-weight:750}
+.finish-play[hidden]{display:none}
+@media(max-width:720px){.finishes{padding:10px 8px 8px}.finish-grid{grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.finishes .finish-grid button{font-size:10px;padding:5px 2px 4px}}
+.finish-grid span{overflow-wrap:normal;word-break:normal;hyphens:manual}
+@media(max-width:720px){.finishes .finish-grid button{font-size:9.5px;letter-spacing:-.01em}}
+
+/* Arcade crew: character cutout + comic word bubble. */
+.crew{position:relative;overflow:hidden;border-top:1px solid #a6cbd6;background:radial-gradient(circle,#1a4c6312 1.4px,transparent 1.6px) 0 0/14px 14px,linear-gradient(160deg,#e9f6f9,#cfeaf2)}
+.crew[hidden]{display:none}
+.crew-inner{padding-block:clamp(22px,3vw,40px) clamp(14px,2vw,24px)}
+.crew-stage{display:grid;grid-template-columns:minmax(120px,300px) minmax(0,1fr);align-items:end;gap:clamp(4px,2vw,28px);max-width:900px;margin-inline:auto}
+.crew-char{display:block;width:100%;height:auto;max-height:420px;object-fit:contain;object-position:bottom;filter:drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(0 12px 14px #10334766)}
+.crew-bubble{position:relative;align-self:center;margin:0 0 clamp(30px,6vw,90px);padding:clamp(16px,2.4vw,26px) clamp(18px,2.6vw,30px) clamp(14px,2vw,20px);background:#fff;border:4px solid #0b1a22;border-radius:30px;box-shadow:8px 8px 0 #0b1a22}
+.crew-bubble::before,.crew-bubble::after{content:"";position:absolute;left:-30px;bottom:26px;border-style:solid;border-width:14px 34px 14px 0;border-color:transparent #0b1a22 transparent transparent}
+.crew-bubble::after{left:-22px;bottom:29px;border-width:11px 27px 11px 0;border-color:transparent #fff transparent transparent}
+.crew-bubble blockquote{margin:0}
+.crew-line{margin:0;font:italic 900 clamp(21px,3vw,38px)/1.08 Impact,"Arial Black","Barlow",sans-serif;letter-spacing:.01em;text-transform:uppercase;color:#0b1a22}
+.crew-bubble figcaption{margin-top:10px;font-size:13px;color:#46606c}
+.crew-name{color:#123a4e}
+.crew-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.crew-actions button{min-height:40px;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:800}
+.crew-try{border:2px solid #0b1a22;background:#ffd166;color:#0b1a22;box-shadow:3px 3px 0 #0b1a22}
+.crew-next{border:2px solid #9bbac4;background:#fff;color:#123a4e}
+.crew-try[hidden],.crew-next[hidden]{display:none}
+.crew-pick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.crew-pick button{width:48px;height:48px;padding:0;border-radius:50%;overflow:hidden;border:2px solid #9bbac4;background:#dcecf1}
+.crew-pick button[aria-pressed=true]{border-color:#0b1a22;box-shadow:0 0 0 3px #ffd166}
+.crew-pick img{width:100%;height:100%;object-fit:cover}
+@media(max-width:720px){.crew-stage{grid-template-columns:38% minmax(0,1fr)}.crew-bubble{border-width:3px;border-radius:22px;box-shadow:5px 5px 0 #0b1a22;margin-bottom:24px}.crew-bubble::before{left:-24px;border-width:11px 26px 11px 0}.crew-bubble::after{left:-17px;bottom:29px;border-width:8px 20px 8px 0}.crew-pick{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:6px}.crew-pick button{flex:none;width:44px;height:44px}}
+
+/* Cartridge covers are 16:9: show them whole at every size (no cropped titles). */
+.game-card img{aspect-ratio:16/9;object-fit:cover;object-position:center}
+/* Landscape / desktop: one consistent card shape, tight spacing. */
+.game-card>div{min-height:64px}
+.game-card small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game-card h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Phone portrait: two columns of stacked cards (cover on top, title underneath), smaller type,
+   so every cover shows in full and nothing is clipped. */
+@media (max-width:720px) and (orientation:portrait),(max-width:560px){
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .game-card{display:block}
+  .game-card img{width:100%;height:auto;min-height:0;aspect-ratio:16/9}
+  .game-card>div{min-height:0;padding:8px 10px 10px}
+  .game-card small{font-size:10.5px;line-height:1.3}
+  .game-card h3{font-size:15px;margin-top:2px;letter-spacing:-.02em}
+  .play{display:none}
+  .game-card.is-new::before{top:6px;left:6px;padding:2px 6px 1px;font-size:9px}
+  .section-heading h2{font-size:22px}
+  .crew-line{font-size:clamp(16px,5vw,22px)}
+  .crew-bubble figcaption{font-size:12px}
+  .crew-actions button{min-height:36px;padding:7px 11px;font-size:12px}
+  #picker label{font-size:15px}
+  #catalog-status{font-size:12.5px}
+}
+@media (max-width:340px){.cards{grid-template-columns:1fr}}
+/* Phone portrait hero: a calmer wordmark and finish grid that fit one screen. */
+@media (max-width:720px) and (orientation:portrait){
+  .pitch h1 img{width:150px}
+  .product img{transform:rotate(-3deg) rotateY(-5deg)}
+  .showcase{width:min(100%,470px)}
+  .finishes legend{font-size:12px;padding-bottom:6px}
+  .finishes legend small{font-size:10.5px}
+  .finish-grid img{max-width:46px}
+  .pitch p{font-size:14px}
+}
+/* Phone landscape: keep the hero side-by-side but sized to the short screen. */
+@media (orientation:landscape) and (max-height:520px){
+  .stage{min-height:0;padding-block:18px;grid-template-columns:minmax(200px,.6fr) minmax(0,1.4fr)}
+  .pitch h1 img{width:min(100%,240px)}
+  .pitch p{font-size:14px;margin:10px 0 14px}
+  .product img{max-height:52vh;width:auto;max-width:100%;margin-inline:auto}
+  .finish-grid{grid-template-columns:repeat(9,minmax(0,1fr))}
+  .finish-grid img{max-width:40px}
+  .finishes .finish-grid button{font-size:9.5px}
+  .crew-char{max-height:70vh}
+  .crew-line{font-size:clamp(18px,3vw,28px)}
+}

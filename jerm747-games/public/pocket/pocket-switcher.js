@@ -14,7 +14,6 @@
     -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#eef6fa;font:15px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;
     opacity:0;transform:translateY(24px);transition:opacity .22s ease,transform .26s cubic-bezier(.2,.8,.2,1);touch-action:pan-x}
   .j747-switch.open{opacity:1;transform:none}
-  .j747-switch,.j747-switch *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
   .j747-switch[hidden]{display:none}
   .j747-switch header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:0 18px}
   .j747-switch h2{margin:0;font-size:20px;font-weight:800;letter-spacing:.01em}
@@ -54,7 +53,17 @@
   .j747-switch .off .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
   .j747-switch .off button{min-height:44px;padding:0 18px;border-radius:12px;font:700 15px system-ui,sans-serif;cursor:pointer;border:1px solid #ffffff33;background:#ffffff12;color:#fff}
   .j747-switch .off button.primary{background:#6fdcff;border-color:#6fdcff;color:#06232b}
-  @media (prefers-reduced-motion:reduce){.j747-switch,.j747-switch .card{transition:none}}`;
+  .j747-switch .theme{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 18px 2px}
+  .j747-switch .theme-seg{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(100%,420px);padding:4px;border-radius:999px;background:#0b1219;border:1px solid #ffffff26}
+  .j747-switch .theme-seg::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:#6fdcff;box-shadow:0 0 14px #6fdcff66;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+  .j747-switch .theme-seg[data-mode=keep]::before{transform:translateX(100%)}
+  .j747-switch .theme-seg button{position:relative;z-index:1;min-height:40px;padding:4px 10px;border:0;border-radius:999px;background:none;color:#cfe6f0;font:700 13px/1.15 system-ui,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+  .j747-switch .theme-seg button small{display:block;padding:0;border:0;background:none;font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:none;color:inherit;opacity:.8}
+  .j747-switch .theme-seg button[aria-pressed=true]{color:#06232b}
+  .j747-switch .theme-seg button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .j747-switch .theme p{margin:0;font-size:12px;color:#8fb0be;text-align:center}
+  .j747-switch .lib .pocket img.body{transition:opacity .18s}
+  @media (prefers-reduced-motion:reduce){.j747-switch,.j747-switch .card,.j747-switch .theme-seg::before{transition:none}}`;
 
   let root = null, state = null, raf = 0, pads = {};
 
@@ -75,7 +84,6 @@
     document.body.append(root);
     root.addEventListener('click', e => { if (e.target === root || e.target.classList.contains('track')) close(); });
     root.addEventListener('keydown', onKey);
-    for (const type of ['contextmenu', 'dragstart', 'selectstart']) root.addEventListener(type, e => e.preventDefault());
     // Swipe down on the background closes it.
     let down = null;
     root.addEventListener('pointerdown', e => { if (!e.target.closest('.card,nav,button')) down = {x: e.clientX, y: e.clientY}; });
@@ -85,6 +93,7 @@
     });
     return root;
   }
+  const blank = id => base + 'themes/blank/' + (id || 'classic') + '.webp?v=1';
   function cards() { return [...root.querySelectorAll('.card')]; }
   function dots() { return [...root.querySelectorAll('nav button')]; }
   function setOn(index, scroll) {
@@ -112,7 +121,7 @@
     // A card with its own art (Game Music's Pearl White player) shows that art as-is.
     const pocket = el('div', 'pocket' + (game.card ? ' art-card' : ''));
     const body = el('img', 'body'); body.alt = '';
-    body.src = game.card || base + 'themes/blank/' + (state.finishFor(game.id) || 'classic') + '.webp?v=1';
+    body.src = game.card || blank(game.finish || state.finishFor(game.id));
     pocket.append(body);
     if (game.cover && !game.card) { const art = el('img', 'art'); art.alt = ''; art.src = game.cover; art.decoding = 'async'; pocket.append(art); }
     card.append(pocket, el('b', '', game.title), el('small', '', label));
@@ -136,23 +145,64 @@
       off.append(el('p', '', 'Turn on Preserve game state to keep your games paused in memory, so you can swipe between them and pick up right where you left off.'));
       const row = el('div', 'row');
       const on = el('button', 'primary', 'Turn it on'); on.type = 'button';
-      on.onclick = () => { state.games = state.onEnable() || state.games; state.enabled = true; render(); };
+      on.onclick = () => { state.games = withMusic(state.onEnable() || state.games); state.enabled = true; render(); };
       const later = el('button', '', 'Not now'); later.type = 'button'; later.onclick = close;
-      row.append(on, later); off.append(row); root.append(off);
+      const music = el('button', '', '♫ Game Music'); music.type = 'button'; music.onclick = () => pick('__music');
+      row.append(on, later, music); off.append(row); root.append(off);
       requestAnimationFrame(() => on.focus({preventScroll: true}));
       return;
     }
     renderCards(state.games, true);
   }
   // New game: every game as a scrolling list of small Pockets; one tap plays.
+  // A switch at the top picks the finish the next game opens in: each game's own default, or
+  // the finish you're playing in now. The previews follow the switch. The choice is saved as your
+  // Pocket theme (the same setting as the HUD's theme picker) only when you open a game, and it
+  // never repaints the games you already have open.
+  const P = () => window.Jerm747Pocket;
+  function libFinish(id) {
+    if (state.themeMode === 'keep') return state.keepFinish;
+    return P()?.gameDefault?.(id) || state.finishFor(id) || 'classic';
+  }
+  function setThemeMode(mode) {
+    if (!state || state.mode !== 'library' || !state.keepFinish) return;
+    state.themeMode = mode;
+    const seg = root.querySelector('.theme-seg');
+    if (seg) {
+      seg.dataset.mode = mode;
+      seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    }
+    root.querySelectorAll('.lib .card').forEach(card => {
+      const img = card.querySelector('img.body'), next = blank(libFinish(card.dataset.id));
+      if (img && img.getAttribute('src') !== next) img.src = next;
+    });
+  }
+  function themeSwitch() {
+    const wrap = el('div', 'theme');
+    const seg = el('div', 'theme-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Theme for the next game');
+    const label = P()?.finishLabel?.(state.keepFinish) || 'current theme';
+    const opts = [['default', 'Game default', 'Each game\'s own finish'], ['keep', 'Keep ' + label, 'Current theme']];
+    for (const [mode, text, sub] of opts) {
+      const b = el('button'); b.type = 'button'; b.dataset.mode = mode;
+      b.append(document.createTextNode(text), el('small', '', sub));
+      b.onclick = () => setThemeMode(mode);
+      seg.append(b);
+    }
+    seg.dataset.mode = state.themeMode;
+    seg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === state.themeMode)));
+    wrap.append(seg, el('p', '', 'Applies to the game you open next. Open games keep their look.'));
+    return wrap;
+  }
   function renderLibrary() {
+    if (state.keepFinish) root.append(themeSwitch());
     const grid = el('div', 'lib');
     state.library.forEach(game => {
-      const card = pocketCard({...game, lib: true});
+      const card = pocketCard({...game, lib: true, finish: libFinish(game.id)});
+      card.dataset.id = game.id;
       card.classList.add('on');
       grid.append(card);
     });
-    root.append(grid, el('p', 'hint', 'Tap a Pocket to play · Controller: arrows to move · A to play · B to go back'));
+    root.append(grid, el('p', 'hint', 'Tap a Pocket to play · Controller: arrows to move · A to play · LB/RB theme · B to go back'));
     requestAnimationFrame(() => grid.querySelector('.card')?.focus({preventScroll: true}));
   }
   function renderCards(games, withAdd) {
@@ -186,6 +236,7 @@
     if (!state) return;
     if (e.key === 'Escape') { e.preventDefault(); if (state.mode === 'library') { state.mode = 'open'; render(); } else close(); }
     else if (state.mode === 'library' && /^Arrow/.test(e.key)) { e.preventDefault(); libMove(e.key); }
+    else if (state.mode === 'library' && (e.key === '[' || e.key === ']')) { e.preventDefault(); setThemeMode(e.key === '[' ? 'default' : 'keep'); }
     else if (state.enabled && e.key === 'ArrowRight') { e.preventDefault(); setOn(state.index + 1, true); cards()[state.index]?.focus({preventScroll: true}); }
     else if (state.enabled && e.key === 'ArrowLeft') { e.preventDefault(); setOn(state.index - 1, true); cards()[state.index]?.focus({preventScroll: true}); }
   }
@@ -222,6 +273,9 @@
           const up = !!pad.buttons[12]?.pressed || pad.axes[1] < -.6, dn = !!pad.buttons[13]?.pressed || pad.axes[1] > .6;
           if (up && !prev.up) libMove('ArrowUp'); if (dn && !prev.dn) libMove('ArrowDown');
           now.up = up; now.dn = dn;
+          now.lb = !!pad.buttons[4]?.pressed; now.rb = !!pad.buttons[5]?.pressed;
+          if (now.lb && !prev.lb) setThemeMode('default');
+          if (now.rb && !prev.rb) setThemeMode('keep');
           if (now.a && !prev.a) document.activeElement?.closest('.lib .card')?.click();
         } else {
         if (now.left && !prev.left) setOn(state.index - 1, true);
@@ -241,22 +295,40 @@
     setTimeout(() => { if (!state) { root.hidden = true; root.replaceChildren(); } }, 230);
     cb?.(s);
   }
-  function pick(id) { finish(s => s.onPick?.(id)); }
+  function pick(id) {
+    if (state?.mode === 'library' && state.keepFinish && P()?.setFinish) {
+      P().setFinish(state.themeMode === 'keep' ? state.keepFinish : 'auto', {keepOpen: true});
+    }
+    finish(s => s.onPick?.(id));
+  }
   function browse() {
     if (state.library?.length) { state.mode = 'library'; render(); return; }
     finish(s => s.onBrowse?.());
   }
   function close() { if (state) finish(s => s.onClose?.()); }
+  // Game Music always has a card, even before it has been started: tap it to open the
+  // Pearl White player (the game you're in pauses while it's open).
+  function withMusic(list) {
+    const games = [...(list || [])];
+    if (!games.some(g => g.id === '__music')) games.unshift({id: '__music', title: 'Game Music', card: '/projects/sound-test/pearl-white/switcher-card.webp?v=4',
+      icon: '/projects/sound-test/cover.jpg', state: 'Tap to open'});
+    return games;
+  }
   function open(options) {
     ensure();
     if (state) return;
+    const games = withMusic(options.games);
+    const finishFor = options.finishFor || (() => 'classic');
+    const current = games.find(g => g.current && g.id !== '__music');
+    const keepFinish = current ? (finishFor(current.id) || 'classic') : '';
     state = {
-      games: options.games || [], library: options.library || [], mode: 'open', enabled: !!options.enabled, index: 0, ready: false,
-      finishFor: options.finishFor || (() => 'classic'),
+      games, library: options.library || [], mode: 'open', enabled: !!options.enabled, index: 0, ready: false,
+      keepFinish, themeMode: P()?.getFinish?.() === 'auto' || !P()?.getFinish ? 'default' : 'keep',
+      finishFor,
       onPick: options.onPick, onBrowse: options.onBrowse, onClose: options.onClose, onEnable: options.onEnable
     };
     // Buttons already held when it opens (A from the HUD, say) are ignored until released.
-    for (const pad of (navigator.getGamepads?.() || [])) if (pad) pads[pad.index] = {left: true, right: true, a: true, b: true};
+    for (const pad of (navigator.getGamepads?.() || [])) if (pad) pads[pad.index] = {left: true, right: true, a: true, b: true, lb: true, rb: true};
     setTimeout(() => { if (state) state.ready = true; }, 250);
     root.hidden = false;
     render();

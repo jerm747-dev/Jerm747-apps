@@ -63,3 +63,52 @@
 .crew-pick button[aria-pressed=true]{border-color:#0b1a22;box-shadow:0 0 0 3px #ffd166}
 .crew-pick img{width:100%;height:100%;object-fit:cover}
 @media(max-width:720px){.crew-stage{grid-template-columns:38% minmax(0,1fr)}.crew-bubble{border-width:3px;border-radius:22px;box-shadow:5px 5px 0 #0b1a22;margin-bottom:24px}.crew-bubble::before{left:-24px;border-width:11px 26px 11px 0}.crew-bubble::after{left:-17px;bottom:29px;border-width:8px 20px 8px 0}.crew-pick{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:6px}.crew-pick button{flex:none;width:44px;height:44px}}
+
+/* Cartridge covers are 16:9: show them whole at every size (no cropped titles). */
+.game-card img{aspect-ratio:16/9;object-fit:cover;object-position:center}
+/* Landscape / desktop: one consistent card shape, tight spacing. */
+.game-card>div{min-height:64px}
+.game-card small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game-card h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Phone portrait: two columns of stacked cards (cover on top, title underneath), smaller type,
+   so every cover shows in full and nothing is clipped. */
+@media (max-width:720px) and (orientation:portrait),(max-width:560px){
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .game-card{display:block}
+  .game-card img{width:100%;height:auto;min-height:0;aspect-ratio:16/9}
+  .game-card>div{min-height:0;padding:8px 10px 10px}
+  .game-card small{font-size:10.5px;line-height:1.3}
+  .game-card h3{font-size:15px;margin-top:2px;letter-spacing:-.02em}
+  .play{display:none}
+  .game-card.is-new::before{top:6px;left:6px;padding:2px 6px 1px;font-size:9px}
+  .section-heading h2{font-size:22px}
+  .crew-line{font-size:clamp(16px,5vw,22px)}
+  .crew-bubble figcaption{font-size:12px}
+  .crew-actions button{min-height:36px;padding:7px 11px;font-size:12px}
+  #picker label{font-size:15px}
+  #catalog-status{font-size:12.5px}
+}
+@media (max-width:340px){.cards{grid-template-columns:1fr}}
+/* Phone portrait hero: a calmer wordmark and finish grid that fit one screen. */
+@media (max-width:720px) and (orientation:portrait){
+  .pitch h1 img{width:150px}
+  .product img{transform:rotate(-3deg) rotateY(-5deg)}
+  .showcase{width:min(100%,470px)}
+  .finishes legend{font-size:12px;padding-bottom:6px}
+  .finishes legend small{font-size:10.5px}
+  .finish-grid img{max-width:46px}
+  .pitch p{font-size:14px}
+}
+/* Phone landscape: keep the hero side-by-side but sized to the short screen. */
+@media (orientation:landscape) and (max-height:520px){
+  .stage{min-height:0;padding-block:18px;grid-template-columns:minmax(200px,.6fr) minmax(0,1.4fr)}
+  .pitch h1 img{width:min(100%,240px)}
+  .pitch p{font-size:14px;margin:10px 0 14px}
+  .product img{max-height:52vh;width:auto;max-width:100%;margin-inline:auto}
+  .finish-grid{grid-template-columns:repeat(9,minmax(0,1fr))}
+  .finish-grid img{max-width:40px}
+  .finishes .finish-grid button{font-size:9.5px}
+  .crew-char{max-height:70vh}
+  .crew-line{font-size:clamp(18px,3vw,28px)}
+}

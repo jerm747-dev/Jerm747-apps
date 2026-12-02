@@ -346,20 +346,45 @@ window.createPocketGameMenu=function(host,api){
     launchSkins[gameId] = value;
     window.dispatchEvent(new Event('pocket-finish-change'));
   }
-  function setFinish(value) {
+  // Open games keep the finish they opened in. Each game frame is pinned to the finish it first
+  // showed; a resumed game (same frame) gets its pin back, a fresh launch is pinned anew.
+  // Changing the theme from the HUD repaints only the game you're in.
+  const openPins = {}, framePins = new WeakMap();
+  let activeGame = '', activeFrame = null;
+  function resolved(gameId) {
+    if (finish === 'auto') return site.skins?.[gameId] || skins[gameId] || site.defaultFinish || '';
+    return finish === 'classic' ? '' : finish;
+  }
+  function bindGame(gameId, frame) {
+    activeGame = gameId || ''; activeFrame = frame || null;
+    if (!activeGame || !activeFrame) return;
+    if (framePins.has(activeFrame)) openPins[activeGame] = framePins.get(activeFrame);
+    else { const v = resolved(activeGame); openPins[activeGame] = v; framePins.set(activeFrame, v); }
+  }
+  function repinActive() {
+    if (!activeGame || !activeFrame) return false;
+    const v = resolved(activeGame), was = openPins[activeGame];
+    openPins[activeGame] = v; framePins.set(activeFrame, v);
+    return was !== v;
+  }
+  // options.keepOpen: save the choice for games opened from now on, without repainting open ones
+  // (the game switcher's Open new picker uses this).
+  function setFinish(value, options = {}) {
     if (!valid(value)) return;
-    const hadLaunch = Object.keys(launchSkins).length > 0;
-    for (const id of Object.keys(launchSkins)) delete launchSkins[id];
-    if (finish === value) { if (hadLaunch) window.dispatchEvent(new Event('pocket-finish-change')); return; }
+    const keepOpen = !!options.keepOpen;
+    const hadLaunch = !keepOpen && Object.keys(launchSkins).length > 0;
+    if (!keepOpen) for (const id of Object.keys(launchSkins)) delete launchSkins[id];
+    const changed = finish !== value;
     finish = value;
-    try { localStorage.setItem(finishKey, value); } catch {}
-    window.dispatchEvent(new Event('pocket-finish-change'));
+    if (changed) { try { localStorage.setItem(finishKey, value); } catch {} }
+    const repainted = !keepOpen && repinActive();
+    if (changed || hadLaunch || repainted) window.dispatchEvent(new Event('pocket-finish-change'));
   }
   function skinFor(gameId) {
     const shown = launchSkins[gameId];
     if (shown) return shown === 'classic' ? '' : shown;
-    if (finish === 'auto') return site.skins?.[gameId] || skins[gameId] || site.defaultFinish || '';
-    return finish === 'classic' ? '' : finish;
+    if (gameId && Object.prototype.hasOwnProperty.call(openPins, gameId)) return openPins[gameId];
+    return resolved(gameId);
   }
   const actions = ['up', 'down', 'left', 'right', 'a', 'b', 'x', 'y', 'l', 'r', 'select'];
   const sectors = [['right'], ['up','right'], ['up'], ['up','left'],
@@ -527,7 +552,7 @@ window.createPocketGameMenu=function(host,api){
     }
     // Hold the Pocket's body (not a control) to open the game switcher.
     const holdStyle = document.createElement('style');
-    holdStyle.textContent = '.safe,.safe *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}.shell-body{pointer-events:auto;touch-action:manipulation}.device.holding .shell-body{filter:brightness(1.14) saturate(1.05);transition:filter .5s ease-out}';
+    holdStyle.textContent = '.shell-body{pointer-events:auto;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}.device.holding .shell-body{filter:brightness(1.14) saturate(1.05);transition:filter .5s ease-out}';
     shadow.append(holdStyle);
     let holdTimer = 0, holdAt = null;
     const endHold = () => { clearTimeout(holdTimer); holdTimer = 0; holdAt = null; device.classList.remove('holding'); };
@@ -547,10 +572,7 @@ window.createPocketGameMenu=function(host,api){
       if (holdAt && event.pointerId === holdAt.id && Math.hypot(event.clientX - holdAt.x, event.clientY - holdAt.y) > 16) endHold();
     });
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) shell.addEventListener(type, event => { if (holdAt && event.pointerId === holdAt.id) endHold(); });
-    // No browser long-press menus (open in new tab, save image) or text selection on the Pocket.
-    shell.addEventListener('contextmenu', event => event.preventDefault());
-    shell.addEventListener('dragstart', event => event.preventDefault());
-    shell.addEventListener('selectstart', event => event.preventDefault());
+    shell.addEventListener('contextmenu', event => { if (event.target.closest('.shell-body')) event.preventDefault(); });
     const dragging = new Set(), touchIds=new Set();
     shell.addEventListener('pointerdown', event => {
       if (!mayInput() || (event.pointerType === 'mouse' && event.button !== 0)) return;
@@ -762,7 +784,7 @@ window.createPocketGameMenu=function(host,api){
   // Finishes to mark "New" in theme pickers.
   const newFinishes = Object.freeze(['candy-red', 'nova-arc', 'returnity-amber', 'returnity-violet', ...Object.keys(packFinishes)]);
   const gameDefault = gameId => site.skins?.[gameId] || skins[gameId] || site.defaultFinish || 'classic';
-  window.Jerm747Pocket = {mount, finishes, newFinishes, finishLabel, configure, getFinish: () => finish, setFinish, showFinishFor, skinFor, gameDefault, thumbnail: id => base + 'themes/' + (id || 'classic') + '.webp?v=2', getControls:()=>({...controls}),saveControls,refreshControls};
+  window.Jerm747Pocket = {mount, finishes, newFinishes, finishLabel, configure, getFinish: () => finish, setFinish, showFinishFor, skinFor, gameDefault, bindGame, thumbnail: id => base + 'themes/' + (id || 'classic') + '.webp?v=2', getControls:()=>({...controls}),saveControls,refreshControls};
 })();
 
 /* 747 Pocket controls. Attach only inside the currently playing, same-origin game. */
@@ -1247,6 +1269,7 @@ window.createPocketGameMenu=function(host,api){
       if (next === frame && id === gameId) {menu.sync(frame,gameId,active);sync(); return;}
       setActive(false,false);
       frame = next; gameId = next ? id : ''; held = false;menu.sync(frame,gameId,false);
+      window.Jerm747Pocket.bindGame?.(gameId, frame);
       if (!frame) return;
       if (cartridge) shell.setCartridge({
         id:gameId, title:cartridge.title || (frame.title || gameId),

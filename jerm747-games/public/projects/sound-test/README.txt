@@ -1,4 +1,4 @@
-GAME MUSIC 1.4.0 — game music player for jerm747.games
+GAME MUSIC 1.5.0 — game music player for jerm747.games
 ================================================
 
 The Jerm747.games shelf discovers this project in the Music category.
@@ -28,8 +28,12 @@ ADD OR SWAP A BUNDLED SONG
 CONTROLS
   Keyboard: Space play/pause · Left/Right track · Shift+Left/Right seek 10s
             Up/Down pick a song · Enter play it · S shuffle · R repeat · M mute · I song page
-  Controller: A play the picked song · X play/pause · Y song page · B back
-              LB/RB previous/next track · D-pad left/right seek · up/down pick
+  Pearl White Pocket (on screen): A ▶▶ next (plays the highlighted song while browsing)
+              B ◀◀ previous · Y repeat · X song list on the screen · Start play/pause
+              Select shuffle · L/R volume · D-pad up/down pick a song, left/right seek 10s
+  Controller: A next track (or the picked song) · B previous track · X play/pause
+              Y song page · LB/RB volume · Select close the player
+              D-pad left/right seek · up/down pick · B goes back inside dialogs and song pages
   Touch: tap a song to play it, tap "i" for its song page.
 
 Punch adds a light blend of soft saturation and a bass boost at 125 Hz.

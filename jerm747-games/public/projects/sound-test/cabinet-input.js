@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const actions = new Map([[0,'accept'],[1,'back'],[2,'alternate'],[3,'tools'],
-    [4,'previous'],[5,'next'],[12,'up'],[13,'down'],[14,'left'],[15,'right']]);
+    [4,'previous'],[5,'next'],[8,'select'],[12,'up'],[13,'down'],[14,'left'],[15,'right']]);
   const directions = ['up','down','left','right'];
   const isDirection = action => directions.includes(action);
   function listen(handle) {
