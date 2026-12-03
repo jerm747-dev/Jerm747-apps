@@ -270,3 +270,12 @@
   background-position:center,center 105%,1% 54%,99% 54%,center;
   background-size:100% 100%,100% 57%,21% 67%,21% 67%,100% 100%;
 }
+
+/* Center the flag across the pedals when the race has no shift buttons. */
+.device.gp-race-controls:not(.wide)[data-skin=gp-747] .faces::after {
+  top:19%;
+  left:50%;
+}
+.device.gp-race-controls:not(.wide)[data-skin=gp-747]:has(.face[data-key=x]:enabled) .faces::after {
+  display:none;
+}

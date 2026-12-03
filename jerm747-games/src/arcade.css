@@ -217,3 +217,23 @@ body.is-admin { overflow: auto; }
 .report-email-row { display: flex; gap: 10px; }
 .report-email-row input { flex: 1; min-width: 0; }
 @media (max-width: 480px) { .report-email-row { flex-direction: column; } }
+
+/* Packs (DLC-style add-ons) under a game's buttons: a quiet side-scrolling strip, secondary to the game. */
+.sb-packs { margin: 16px 0 4px; }
+.sb-packs h2 { margin: 0 0 8px; font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+.sb-packs-row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; scrollbar-width: thin; }
+.sb-pack { flex: 0 0 min(340px, 82%); scroll-snap-align: start; display: grid; grid-template-columns: 132px 1fr; gap: 12px; align-items: center;
+  padding: 8px; border-radius: 12px; border: 1px solid #ffffff1f; background: #ffffff0a; }
+.sb-pack img { width: 132px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; display: block; }
+.sb-pack-body { min-width: 0; }
+.sb-pack-label { display: inline-block; font-size: .64rem; letter-spacing: .12em; text-transform: uppercase; color: #ffc83d; font-weight: 700; }
+.sb-pack strong { display: block; font-size: 1rem; margin: 2px 0 2px; }
+.sb-pack p { margin: 0 0 8px; font-size: .78rem; color: var(--dim); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sb-pack .sb-btn { font-size: .78rem; padding: 6px 12px; }
+.sb-pack .sb-btn:disabled { opacity: .75; cursor: default; }
+.sb-pack.is-coming_soon img { filter: saturate(.9); }
+@media (max-width: 520px) { .sb-pack { grid-template-columns: 96px 1fr; } .sb-pack img { width: 96px; } }
+.sb-info > .sb-actions { margin: 12px 0 6px; }   /* Play right under the title (above the description) */
+.sb-pack .sb-btn[aria-disabled="true"] { opacity: .55; cursor: default; }
+.sb-pack .sb-btn + .sb-btn { margin-left: 6px; }
+.sb-pack .sb-btn-quiet { background: transparent; border: 1px solid rgba(255,255,255,.18); color: var(--dim); }

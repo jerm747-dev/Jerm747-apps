@@ -96,6 +96,22 @@ Files
   veg/ tex/ scene/  trackside art
   hazards/       contact physics, hazard sounds, full-field results
 
+1.3.24
+  Pocket Player: picking it in Controls (or Start Pocket Player) now turns the Pocket on in the
+  jerm747.games cabinet. Before, the race went full screen with no controls at all. Played outside
+  the cabinet, the touch pedals stay on screen instead of vanishing.
+  Pocket opens with the analog joystick for 747 GP (the D-pad is still one tap away in the HUD).
+  Steering: calmer. Analog turns in at 8/s (was 14), keys / D-pad at 3/s and recentre at 7/s, and a
+  held digital turn asks for less lock at speed. Full lock now sits at 1.2x the grip limit (was 1.45x),
+  throttle-on power slides are about half as strong, and there's a bit more yaw weight (karts most:
+  Chili Pup). The Pocket D-pad now counts as a D-pad; it used to read as a slammed stick.
+  Brakes: an even pedal. Force follows the pedal in a straight line (full = 1.1x, was soft then a
+  1.4x grab) and a button / key press fades the brake on over ~0.5 s.
+  Speed: top speed about 9% lower, pick-up a little softer.
+  Rival liveries: no more cyan, yellow or magenta paint in races. The nine rivals are now Azure, Verde,
+  Ember, Pearl, Gunmetal, Bordeaux, Onyx, Violet and Steel (each with an accent and pinstripe), and the
+  race-setup grid chips match. New screenshots on the site page.
+
 1.3.23
   Brakes: progressive pedal (feather the top, dig in for 1.4x the old full brake); the brake
   presses in faster again. Steering: the last 40% of stick turns in more, and braking into a

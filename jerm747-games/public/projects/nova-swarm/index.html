@@ -160,7 +160,9 @@ html:has(#flightLog[open]),body:has(#flightLog[open]){touch-action:pan-y;user-se
 @keyframes ore-rise{0%,24%{opacity:0}32%{opacity:1}60%{opacity:1;top:var(--beam-top,28%)}65%,100%{opacity:0;top:var(--beam-top,28%)}}
 #openingMark{align-self:start;justify-self:start;margin:calc(env(safe-area-inset-top) + 21px) 22px;color:#ffd8a4;letter-spacing:.21em;font-weight:700;font-size:clamp(10px,2vw,13px);text-shadow:0 2px 9px #000}
 .opening-controls{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:max(12px,env(safe-area-inset-right));display:flex;gap:6px}
-.opening-controls button,.opening-next{font:700 13px "Chakra Petch",system-ui,sans-serif;color:#ffdfa9;background:#141922ee;border:1px solid #826746;border-radius:8px;min-height:42px;padding:6px 11px;cursor:pointer}
+.opening-nav{display:flex;gap:8px}
+.opening-back:disabled{opacity:.35;cursor:default}
+.opening-controls button,.opening-next,.opening-back{font:700 13px "Chakra Petch",system-ui,sans-serif;color:#ffdfa9;background:#141922ee;border:1px solid #826746;border-radius:8px;min-height:42px;padding:6px 11px;cursor:pointer}
 .opening-controls button:focus-visible,.opening-next:focus-visible{outline:2px solid #ffe1ad;outline-offset:3px}
 #openingCopy{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + clamp(10px,4dvh,34px));transform:translateX(-50%);width:min(720px,93vw);background:linear-gradient(145deg,#1b2330f7,#0d1420fa);border:1px solid #a17f56;border-left:4px solid var(--speaker,#ffbe70);border-radius:11px;box-shadow:0 12px 38px #0009;padding:12px 15px 10px}
 .opening-dialogue{display:grid;grid-template-columns:clamp(47px,11vw,76px) minmax(0,1fr);gap:clamp(8px,2vw,15px)}
@@ -206,7 +208,7 @@ html:has(#flightLog[open]),body:has(#flightLog[open]){touch-action:pan-y;user-se
 .brk-saved{margin:0 0 12px;font-size:11px;color:#9fe8b0}
 .brk-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 @media (max-height:420px){.brk-stats{gap:4px}.brk-saved{margin-bottom:8px}#brkTitle{margin-bottom:6px}}
-.modes .mode-button small{display:block;font-size:10px;font-weight:500;opacity:.75;letter-spacing:.04em}
+.modes .mode-button small,#brkQuit small{display:block;font-size:10px;font-weight:500;opacity:.75;letter-spacing:.04em}
 #comms2-old{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 44px);width:min(560px,92vw);display:grid;grid-template-columns:clamp(40px,9vw,56px) minmax(0,1fr);gap:10px;align-items:center;padding:8px 12px;background:linear-gradient(145deg,#1b2330f2,#0d1420f5);border:1px solid #a17f56;border-left:4px solid var(--speaker,#ffbe70);border-radius:10px;box-shadow:0 8px 26px #0009;cursor:pointer}
 #comms2[hidden]{display:none}
 #cmFace{width:100%;aspect-ratio:1;border-radius:7px;border:1px solid var(--speaker,#ffbe70);background:#223 no-repeat;background-size:200% auto}
@@ -376,6 +378,28 @@ html:has(#flightLog[open]),body:has(#flightLog[open]){touch-action:pan-y;user-se
 
 /* Controls and top bar always sit above the 3D corridor layer */
 .hud,.pad{z-index:4}
+
+/* ---------- r19 top bar: one row, nothing stacked on top of it ----------
+   Stats sit left, icons right, every icon the same 32px square. Corridor, route, dogfight and level
+   readouts drop in BELOW the bar (--bar) instead of sliding over the score. Inside the cabinet the
+   cabinet HUD already has full screen and the shelf, so those two icons hide, and the bar keeps clear
+   of the HUD icon wherever it is parked (--j747-hud-* from the cabinet). */
+:root{--bar:66px}
+@media(max-width:560px),(max-height:450px){:root{--bar:62px}}
+.in-pocket{--bar:60px}
+.hud{min-height:var(--bar);box-sizing:border-box}
+.tools{gap:6px;flex-wrap:nowrap}
+.tools .btn{width:32px;height:32px;border-radius:9px;flex:0 0 32px}
+.tools .btn svg{width:16px;height:16px}
+.tools #logButton,.tools #cameraView{width:auto;flex:0 0 auto;padding:0 10px;font:600 12px/1 "Chakra Petch",system-ui}
+html.in-cabinet #fullBtn,html.in-cabinet #shelfBtn{display:none!important}
+html[data-j747-hud=top-right] .hud{padding-right:calc(var(--j747-hud-right,0px) + 6px)}
+html[data-j747-hud=top-left] .hud{padding-left:calc(var(--j747-hud-left,0px) + 6px)}
+#fly3dHUD{top:calc(env(safe-area-inset-top) + var(--bar) + 4px)!important;width:min(440px,calc(100vw - 28px))!important}
+#routeHUD,#duelHUD{top:calc(env(safe-area-inset-top) + var(--bar) + 4px)!important}
+#levelTrack,.in-pocket #levelTrack{top:calc(env(safe-area-inset-top) + var(--bar) + 2px)!important}
+@media(min-width:760px){#levelTrack{top:calc(env(safe-area-inset-top) + 10px)!important}}   /* wide screens: room between the stats and the icons */
+#game.fly3d .ore-stat{display:none}   /* the corridor bar already shows Ore n/need: no second Ore count */
 </style></head><body>
 <div id="game">
   <canvas id="bg"></canvas>
@@ -459,7 +483,7 @@ html:has(#flightLog[open]),body:has(#flightLog[open]){touch-action:pan-y;user-se
   </div>
 </div>
 <dialog id="flightLog" aria-labelledby="logTitle">
-  <header class="log-head"><h2 id="logTitle">Flight log <span class="log-ver">v0.5.1</span></h2><button class="btn" id="closeLog" type="button" aria-label="Close flight log">×</button></header>
+  <header class="log-head"><h2 id="logTitle">Flight log <span class="log-ver">v0.5.3</span></h2><button class="btn" id="closeLog" type="button" aria-label="Close flight log">×</button></header>
   <div class="log-body">
     <img class="log-art" id="logArt" src="assets/d6f6e3f7ded1.webp" alt="Captain Rourke holds the helmet log as Officer Vale answers him on the mining hauler bridge.">
     <p class="log-cast">Captain Rourke and Officer Vale · Mox, chief engineer · Tern, navigator</p>
@@ -494,7 +518,7 @@ html:has(#flightLog[open]),body:has(#flightLog[open]){touch-action:pan-y;user-se
       <div><dt>Ships</dt><dd id="brkLives">3</dd></div>
     </dl>
     <p class="brk-saved">Progress saved · pick it up anytime with Continue</p>
-    <div class="brk-actions"><button type="button" class="go" id="brkGo"><span id="brkNext">Next</span></button><button type="button" class="mode-button" id="brkQuit">Save &amp; quit</button></div>
+    <div class="brk-actions"><button type="button" class="go" id="brkGo"><span id="brkNext">Next</span></button><button type="button" class="mode-button" id="brkQuit">Save &amp; quit<small>To the title · Continue resumes here</small></button></div>
   </div>
 </section>
 <section id="opening" hidden aria-label="Opening scene">
@@ -515,7 +539,7 @@ html:has(#flightLog[open]),body:has(#flightLog[open]){touch-action:pan-y;user-se
   </div>
   <div id="openingCopy" hidden>
     <div class="opening-dialogue"><div id="openingPortrait" aria-hidden="true"></div><div aria-live="polite" aria-atomic="true"><h2 class="opening-speaker" id="openingSpeaker"></h2><p class="opening-line" id="openingLine"></p></div></div>
-    <div class="opening-foot"><span class="opening-step" id="openingStep"></span><button type="button" class="opening-next" id="openingNext">Continue <span class="opening-arrow" aria-hidden="true">▼</span></button></div>
+    <div class="opening-foot"><span class="opening-step" id="openingStep"></span><span class="opening-nav"><button type="button" class="opening-back" id="openingBack" disabled><span class="opening-arrow" aria-hidden="true">◀</span> Back</button><button type="button" class="opening-next" id="openingNext">Continue <span class="opening-arrow" aria-hidden="true">▼</span></button></span></div>
   </div>
 </section>
 <section id="ending" hidden aria-label="Landing on G-47">
@@ -523,13 +547,13 @@ html:has(#flightLog[open]),body:has(#flightLog[open]){touch-action:pan-y;user-se
     <img id="endingRiver" src="assets/531071ce8bd5.webp" alt="Flight 747 descends over the rivers of G-47.">
     <img id="endingFalls" src="assets/6f89af768783.webp" alt="A waterfall pours into the valley below." hidden>
     <div class="ending-rays" aria-hidden="true"></div><div class="ending-motes" aria-hidden="true"></div>
-    <img id="endingShip" class="ending-ship" alt="">
+    <img id="endingShip" class="ending-ship" alt="" hidden><!-- both landing paintings already show Flight 747; the sprite overlay made two ships -->
   </div>
   <div class="ending-title" id="endingTitle"><small>Ash Run Corridor · end of the line</small>G-47</div>
   <div class="opening-controls"><button type="button" id="endingSkip">Skip</button></div>
   <div id="endingCopy" hidden>
     <div class="opening-dialogue"><div id="endingPortrait" aria-hidden="true"></div><div aria-live="polite" aria-atomic="true"><h2 class="opening-speaker" id="endingSpeaker"></h2><p class="opening-line" id="endingLine"></p></div></div>
-    <div class="opening-foot"><span class="opening-step" id="endingStep"></span><button type="button" class="opening-next" id="endingNext">Continue <span class="opening-arrow" aria-hidden="true">▼</span></button></div>
+    <div class="opening-foot"><span class="opening-step" id="endingStep"></span><span class="opening-nav"><button type="button" class="opening-back" id="endingBack" disabled><span class="opening-arrow" aria-hidden="true">◀</span> Back</button><button type="button" class="opening-next" id="endingNext">Continue <span class="opening-arrow" aria-hidden="true">▼</span></button></span></div>
   </div>
 </section>
 <script type="text/x-three" id="threeLib" data-src="assets/three-7a7802bf4f08.js"></script>
@@ -723,6 +747,7 @@ function build2D(){
 }
 function resize(){
   DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;
+  try{hudBar=document.querySelector('.hud').getBoundingClientRect().bottom||0}catch(_){hudBar=0}   // r19: formation starts under the stats bar
   fg.width=W*DPR;fg.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);
   const q=gpu?.8:.6;bg.width=Math.max(1,Math.round(W*DPR*q));bg.height=Math.max(1,Math.round(H*DPR*q));
   if(bg2)build2D();
@@ -1294,7 +1319,7 @@ const CAMPAIGN=[
   {t:'run',level:2,leg:1,sky:1,name:'Sombrero drift',length:950,rocks:1,foes:['bee'],need:2,
     radio:[['Tern','Stripe Drone on the scope. Just the one. Probably.'],['Vale','Probably is my favorite word.']]},
   {t:'wave',level:3,sky:1},
-  {t:'run',level:3,leg:1,sky:1,chapter:'bay',name:'Refinery relay',length:1100,rocks:.95,foes:['bee','butterfly','flagship'],need:3,
+  {t:'run',level:3,leg:1,sky:1,chapter:'bay',name:'Refinery relay',length:1100,rocks:.95,foes:['bee','butterfly','flagship','wasp'],need:3,
     radio:[['Tern','Contacts in the corridor. One of each, like they’re sampling us.'],['Rourke','Then don’t be tasty.']]},
   {t:'wave',level:4,sky:2},
   {t:'run',level:4,leg:2,sky:2,name:'Quiet stretch',length:950,rocks:.65,foes:[],need:2,
@@ -1412,7 +1437,6 @@ function startEnding(){
   if(ending)return;
   clearComms();clearTouch();S.state='cutscene';
   ending={age:0,index:-1,falls:false};
-  $('endingShip').src=fighterFrames[4].src;
   $('ending').classList.remove('falls','talking');$('endingRiver').hidden=false;$('endingFalls').hidden=true;
   $('endingCopy').hidden=true;$('ending').hidden=false;$('game').inert=true;
   tone(60,140,1.2,'triangle',.12);
@@ -1427,6 +1451,7 @@ function showEndingLine(){
   $('endingCopy').style.setProperty('--speaker',speakingColors[speaker]||'#ffd38b');
   $('endingStep').textContent='G-47 · '+(ending.index+1)+' / '+endingLines.length;
   $('endingNext').firstChild.nodeValue=ending.index===endingLines.length-1?'Wheels down ':'Continue ';
+  $('endingBack').disabled=ending.index<=0;
 }
 function advanceEnding(){
   if(!ending)return;
@@ -1448,6 +1473,9 @@ function finishEnding(){
   S.state='play';landOnG47();fg.focus();
 }
 $('endingNext').addEventListener('click',advanceEnding);
+// Back: one line back in the conversation (read something you tapped past)
+function backEnding(){if(!ending||ending.index<=0)return;ending.index--;showEndingLine();$('endingNext').focus()}
+$('endingBack').addEventListener('click',backEnding);
 $('endingSkip').addEventListener('click',finishEnding);
 /* ---------- Game state ---------- */
 /* Guns: unlocked one at a time from weapon caches in the corridor, kept for the rest of the run. */
@@ -1477,9 +1505,11 @@ function pollGamepad(){
     if(opening){
       if(startPressed&&!lastStart)finishOpening();
       else if(aPressed&&!lastA)advanceOpening();
+      else if(button(1)&&!lastB)backOpening();
     }else if(ending){
       if(startPressed&&!lastStart)finishEnding();
       else if(aPressed&&!lastA)advanceEnding();
+      else if(button(1)&&!lastB)backEnding();
     }else if(startPressed&&!lastStart){
       if(S.state==='play')setPause(!S.paused);
       else mainAction();
@@ -1745,6 +1775,7 @@ function showOpeningLine(){
   $('openingPortrait').style.backgroundPosition=(speaker==='Vale'||speaker==='Tern'?'right':'left')+' center';
   $('openingCopy').style.setProperty('--speaker',speakingColors[speaker]);
   $('openingStep').textContent='Bridge comms · '+(opening.index+1)+' / '+openingLines.length;
+  $('openingBack').disabled=opening.index<=0;
   const finalLine=opening.index===openingLines.length-1;
   $('openingNext').firstChild.nodeValue=finalLine?'Take control ':'Continue ';
   if(opening.index===9&&ac&&!muted){
@@ -1793,6 +1824,8 @@ function finishOpening(){
   fg.focus();
 }
 $('openingNext').addEventListener('click',advanceOpening);
+function backOpening(){if(!opening||opening.index<=0)return;opening.index--;showOpeningLine();$('openingNext').focus()}
+$('openingBack').addEventListener('click',backOpening);
 $('openingSkip').addEventListener('click',finishOpening);
 $('opening').addEventListener('pointerup',e=>{if(opening&&!e.target.closest('.opening-controls,button'))advanceOpening()});
 $('openingSound').addEventListener('click',()=>{toggleSnd();$('openingSound').textContent=muted?'Sound: off':'Sound: on'});
@@ -2008,15 +2041,16 @@ function drawDuel(){
   }
 }
 
+var hudBar=0;   // var: resize() can run before this line
 function slot(e){const sx=U*2.9,amp=Math.max(0,(W-7*sx)/2-U*1.8),br=1+.07*Math.sin(S.t*1.3);
-  return[W/2+(e.c-3.5)*sx*br+Math.sin(S.t*.7)*amp,H*.13+U*2+e.r*sx*.82]}
+  return[W/2+(e.c-3.5)*sx*br+Math.sin(S.t*.7)*amp,Math.max(H*.13+U*2,hudBar+U*1.4)+e.r*sx*.82]}
 function newWave(){
   S.wave++;E=[];EB=[];
   const plan=S.mode==='story'?stageInfo():null;
   const sector=plan&&plan.t==='wave'&&plan.sky!=null?plan.sky:(S.wave-1)%skies.length;
   setSky(sector);
   if(plan&&plan.t==='wave'?plan.boss:sector===2){
-    const hp=18+Math.floor(S.wave/3)*4;
+    const hp=Math.round((18+Math.floor(S.wave/3)*4)*2.6);   // r19: about 2.6x the health, plus the three phases below
     [2,3,4,5].forEach((c,i)=>E.push({c,r:3,kind:2,hp:1,mode:'wait',d:i*.35,side:i%2?1:-1,x:-99,y:-99,k:0,yaw:Math.PI,fl:Math.random()*6,hit:0,sx:0,sy:0,tx:0}));
     [1,6].forEach((c,i)=>E.push({c,r:1,kind:1,hp:1,mode:'wait',d:1.6+i*.35,side:i?1:-1,x:-99,y:-99,k:0,yaw:Math.PI,fl:Math.random()*6,hit:0,sx:0,sy:0,tx:0}));
     E.push({kind:0,boss:true,hold:true,hp,maxHp:hp,mode:'wait',d:1e9,x:W/2,y:-U*4,yaw:Math.PI,fl:0,hit:0,k:0,shot:.9});
@@ -2087,14 +2121,28 @@ function update(dt){
     if(inp.dragY!==null&&inp.drag!==null)ay=Math.max(-1,Math.min(1,(inp.dragY-P.y)/(U*1.5)));
     const top=Math.max(H*.4,homeY()-U*18);
     P.vy=(P.vy||0)+(ay*U*20-(P.vy||0))*Math.min(1,dt*10);P.y=Math.max(top,Math.min(homeY(),P.y+P.vy*dt));
-    if(F&&P.cd<=0&&B.length<18){const g=S.gun,y=P.y-U*1.6,pl=g>=1;
-      if(g>=3){for(const a of [-1,0,1])B.push({x:P.x+a*U*.6,y,vx:a*U*9,p:pl,d:2})}
+    // Every gun from the corridor caches fires here too: spiral (two orbs corkscrewing), zigzag hose,
+    // and missile pods (dual plasma plus a pair of homing missiles every 0.75 s).
+    if(F&&P.cd<=0&&B.length<30){const g=S.gun,y=P.y-U*1.6,pl=g>=1;let cd=(laserPower?.075:.105)*(pl?1.35:1);
+      if(g===4){P.spin=(P.spin||0)+1.1;for(const k of [0,Math.PI])B.push({x:P.x,bx:P.x,y,p:true,d:2,spiral:true,ph:P.spin+k,age:0})}
+      else if(g===5){P.zig=(P.zig||0)+.9;B.push({x:P.x,bx:P.x,y,p:true,d:1,zig:true,ph:P.zig,age:0,small:true});cd=laserPower?.045:.06}
+      else if(g===6){for(const a of [-1,1])B.push({x:P.x+a*U*.75,y,p:true,d:2});
+        P.missileCd=(P.missileCd||0)-cd;if(P.missileCd<=0){P.missileCd=.75;for(const a of [-1,1])B.push({x:P.x+a*U*1.4,y:y+U*.4,vx:a*U*10,vy:-U*20,p:false,d:4,missile:true,age:0})}}
+      else if(g>=3){for(const a of [-1,0,1])B.push({x:P.x+a*U*.6,y,vx:a*U*9,p:pl,d:2})}
       else if(g>=2){for(const a of [-1,1])B.push({x:P.x+a*U*.75,y,p:pl,d:2})}
       else B.push({x:P.x,y,p:pl,d:pl?2:1});
-      P.cd=(laserPower?.075:.105)*(pl?1.35:1);chew()}}
+      P.cd=cd;chew()}}
   else if(P.state==='dead'){P.timer-=dt;if(P.timer<=0){if(S.lives>0)launch();else gameOver()}}
   // bullets
-  for(const b of B){b.y-=U*(b.p?50:60)*dt;b.x+=(b.vx||0)*dt}B=B.filter(b=>b.y>-30&&b.x>-30&&b.x<W+30);
+  for(const b of B){
+    if(b.missile){b.age+=dt;let t=null,best=1e9;for(const e of E){if(e.mode==='wait'||e.dead)continue;const d=Math.hypot(e.x-b.x,e.y-b.y);if(d<best){best=d;t=e}}
+      const sp=U*42,tx=t?t.x-b.x:0,ty=t?t.y-b.y:-1,tl=Math.hypot(tx,ty)||1,turn=Math.min(1,dt*(b.age<.18?1:5));
+      b.vx+=(tx/tl*sp-b.vx)*turn;b.vy+=(ty/tl*sp-b.vy)*turn;b.x+=b.vx*dt;b.y+=b.vy*dt;
+      if(Math.random()<dt*40)FX.push({x:b.x,y:b.y,vx:0,vy:U*4,l:.25,m:.25,col:'255,170,90',r:1.6});continue}
+    b.y-=U*(b.p?50:60)*dt;
+    if(b.spiral||b.zig){b.age+=dt;b.bx+=(b.vx||0)*dt;b.x=b.bx+(b.spiral?Math.cos(b.ph+b.age*16)*U*.9:Math.sin(b.ph+b.age*14)*U*1.3)}
+    else b.x+=(b.vx||0)*dt}
+  B=B.filter(b=>b.y>-30&&b.y<H+30&&b.x>-30&&b.x<W+30&&!(b.missile&&b.age>2.6));
   for(const b of EB){b.x+=b.vx*dt;b.y+=b.vy*dt}EB=EB.filter(b=>b.y<H+30&&b.x>-30&&b.x<W+30);
   // enemies
   let inForm=0;
@@ -2105,17 +2153,29 @@ function update(dt){
       queueComms([['Tern','Big signature. That’s the Ash Wasp.'],['Rourke','Stay off its nose, Vale.']]);
     }
     if(e.boss){
-      e.k+=dt;
-      e.x=W/2+Math.sin(e.k*1.35)*W*.29;
-      e.y=Math.min(H*.26,-U*4+e.k*U*13)+Math.sin(e.k*2)*U*.65;
+      // Ash Wasp, three phases (r19): 1 = aimed triple; 2 (under 2/3) = faster weave, 5-way spread, escorts
+      // join once; 3 (under 1/3) = adds a spinning ring burst and a swoop down at the fighter.
+      const ph=e.hp>e.maxHp*2/3?1:e.hp>e.maxHp/3?2:3;
+      if(ph>(e.ph||1)){e.ph=ph;banner(ph===2?'Ash Wasp · enraged':'Ash Wasp · last stand');tone(260,90,.6,'sawtooth',.12);S.shake=Math.max(S.shake,calm?1:6);
+        queueComms(ph===2?[['Tern','It’s calling friends.'],['Vale','I didn’t bring enough snacks.']]:[['Rourke','It’s coming down at you, Vale.'],['Vale','Then it can come down in pieces.']]);
+        if(ph===2)[1,2,5,6].forEach((c,i)=>E.push({c,r:2,kind:2,hp:1,mode:'wait',d:i*.3,side:i%2?1:-1,x:-99,y:-99,k:0,yaw:Math.PI,fl:Math.random()*6,hit:0,sx:0,sy:0,tx:0}));
+        if(ph===3)e.swoop=2.5;}
+      e.k+=dt*(ph===1?1:ph===2?1.3:1.55);
+      let bx=W/2+Math.sin(e.k*1.35)*W*.31,by=Math.min(H*.26,-U*4+e.k*U*13)+Math.sin(e.k*2)*U*.65;
+      if(ph===3){e.swoop-=dt;if(e.swoop<=0&&!e.dive&&P.state==='play'){e.dive={t:0,tx:P.x};e.swoop=5.5}
+        if(e.dive){e.dive.t+=dt/1.8;const k=e.dive.t,dip=Math.sin(Math.min(1,k)*Math.PI);
+          bx+=(e.dive.tx-bx)*dip*.8;by+=(H*.58-by)*dip;if(k>=1)e.dive=null}}
+      e.x=bx;e.y=by;
       e.shot-=dt;
       if(e.k>1.4&&e.shot<=0&&P.state==='play'){
-        const angle=Math.atan2(P.x-e.x,Math.max(U,P.y-e.y));
-        for(const spread of [-.23,0,.23]){
-          EB.push({x:e.x,y:e.y+U,vx:Math.sin(angle+spread)*U*17,vy:Math.cos(angle+spread)*U*17});
+        const angle=Math.atan2(P.x-e.x,Math.max(U,P.y-e.y)),v=U*(ph===1?17:19);
+        for(const spread of ph===1?[-.23,0,.23]:[-.44,-.22,0,.22,.44]){
+          EB.push({x:e.x,y:e.y+U,vx:Math.sin(angle+spread)*v,vy:Math.cos(angle+spread)*v});
         }
-        e.shot=e.hp>e.maxHp/2 ? .95 : .63;
+        e.shot=ph===1?.85:ph===2?.62:.5;
       }
+      if(ph===3&&e.k>1.4){e.ring=(e.ring??1.2)-dt;if(e.ring<=0&&P.state==='play'){e.ring=2.4;e.spin=(e.spin||0)+.33;
+        for(let i=0;i<14;i++){const a=e.spin+i*Math.PI*2/14;EB.push({x:e.x,y:e.y,vx:Math.cos(a)*U*12,vy:Math.sin(a)*U*12})}tone(500,160,.3,'triangle',.08)}}
       continue;
     }
     if(e.mode==='wait'){e.d-=dt;if(e.d<=0){e.mode='enter';e.k=0;e.sx=e.side<0?-U*3:W+U*3;e.sy=H*.3}}
@@ -2139,7 +2199,7 @@ function update(dt){
     S.diveT=Math.max(.7,2.3-S.wave*.2)+Math.random()*.6}
   // hits
   for(const b of B)for(const e of E){if(e.mode==='wait'||b.dead||e.dead)continue;
-    if(Math.hypot(b.x-e.x,b.y-e.y)<U*(e.boss?2.65:e.kind===0?1.5:1.2)){b.dead=1;e.hp-=(b.d||1)*(laserPower?2:1)/(b.d>1&&laserPower?2:1);e.hit=.12;
+    if(Math.hypot(b.x-e.x,b.y-e.y)<U*(e.boss?2.65:e.kind===0?1.5:1.2)+(b.missile?U*.4:0)){b.dead=1;if(b.missile){burst(b.x,b.y,'255,176,96',22,U*7);boom(false)}e.hp-=(b.d||1)*(laserPower?2:1)/(b.d>1&&laserPower?2:1);e.hit=.12;
       if(e.hp<=0){e.dead=1;const pts=e.boss?1600:(e.mode==='form'?50:100)*(e.kind===0?3:1);S.score+=pts;burst(e.x,e.y,PAL[e.kind][0].join(','),26,U*10);boom(false);S.shake=Math.max(S.shake,calm?1:4);S.flash=Math.max(S.flash,.25);hud()}
       else tone(1200,600,.06,'square',.06)}}
   B=B.filter(b=>!b.dead);
@@ -2187,7 +2247,9 @@ function render(){
       for(const i of[7,8])glow(pts[i][0],pts[i][1]+U*.35,U*(.85+S.warp*.8)*fl,'rgba(255,150,60,.9)');
       glow(pts[1][0],pts[1][1],U*.55,'rgba(120,220,255,.8)');g.globalCompositeOperation='source-over'}}
   g.globalCompositeOperation='lighter';
-  for(const b of B){if(b.p){glow(b.x,b.y,U*1.6,'rgba(170,100,255,.7)');g.fillStyle='#f1e2ff';g.beginPath();g.arc(b.x,b.y,U*.34,0,7);g.fill()}else{glow(b.x,b.y,U*1.1,'rgba(80,220,255,.55)');g.fillStyle='#e8fdff';g.fillRect(b.x-U*.12,b.y-U*.75,U*.24,U*1.5)}}
+  for(const b of B){if(b.missile){const a=Math.atan2(b.vy,b.vx);glow(b.x,b.y,U*1.3,'rgba(255,150,70,.75)');g.save();g.translate(b.x,b.y);g.rotate(a);
+      g.fillStyle='#ffd6a0';g.beginPath();g.moveTo(U*.75,0);g.lineTo(-U*.45,U*.24);g.lineTo(-U*.45,-U*.24);g.closePath();g.fill();g.restore()}
+    else if(b.p){const r=b.small?.22:b.spiral?.28:.34;glow(b.x,b.y,U*(b.small?1.1:1.6),'rgba(170,100,255,.7)');g.fillStyle='#f1e2ff';g.beginPath();g.arc(b.x,b.y,U*r,0,7);g.fill()}else{glow(b.x,b.y,U*1.1,'rgba(80,220,255,.55)');g.fillStyle='#e8fdff';g.fillRect(b.x-U*.12,b.y-U*.75,U*.24,U*1.5)}}
   for(const b of EB){glow(b.x,b.y,U*.8,'rgba(255,70,140,.8)');g.fillStyle='#ffd0e6';g.beginPath();g.arc(b.x,b.y,U*.22,0,7);g.fill()}
   for(const p of FX){const a=Math.max(0,p.l/p.m);
     if(p.ring){g.strokeStyle=`rgba(${p.col},${a*.8})`;g.lineWidth=2;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.stroke()}
@@ -2208,11 +2270,13 @@ addEventListener('keydown',e=>{
   if(opening){
     if(!e.repeat&&e.code==='Escape'){e.preventDefault();finishOpening()}
     else if(!e.repeat&&(e.code==='Enter'||e.code==='Space')&&(e.target?.tagName!=='BUTTON'||e.target.id==='openingSkip'&&opening.index<0)){e.preventDefault();advanceOpening()}
+    else if(!e.repeat&&(e.code==='ArrowLeft'||e.code==='Backspace')){e.preventDefault();backOpening()}
     return;
   }
   if(ending){
     if(!e.repeat&&e.code==='Escape'){e.preventDefault();finishEnding()}
     else if(!e.repeat&&(e.code==='Enter'||e.code==='Space')&&e.target?.tagName!=='BUTTON'){e.preventDefault();advanceEnding()}
+    else if(!e.repeat&&(e.code==='ArrowLeft'||e.code==='Backspace')){e.preventDefault();backEnding()}
     return;
   }
   if(activeLog){if(!e.repeat&&['Escape','KeyL','Enter','Space','KeyB'].includes(e.code)){e.preventDefault();$('flightLog').close()}return;}
@@ -2248,6 +2312,9 @@ $('faceX').addEventListener('pointerdown',e=>{e.preventDefault();audio();allocat
 $('faceY').addEventListener('pointerdown',e=>{e.preventDefault();audio();allocateOre('lasers')});
 /* Full screen and the cabinet shelf, from any screen. */
 function toggleFull(){let d=document;try{if(window.parent!==window&&window.parent.document)d=window.parent.document}catch(_){d=document}try{if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const el=d.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen).call(el,{navigationUI:'hide'})?.catch?.(()=>{});}}catch(_){}}
+// Lays itself out around the cabinet HUD icon (see .hud padding); in the cabinet, full screen and shelf live in its HUD.
+document.documentElement.setAttribute('data-j747-hud-aware','');
+try{if(window.parent!==window&&window.top.Arcade)document.documentElement.classList.add('in-cabinet')}catch(_){}
 $('fullBtn').addEventListener('click',toggleFull);
 $('shelfBtn').addEventListener('click',()=>{let host=null;try{host=window.top.Arcade}catch(_){}if(host&&host.returnToCabinet)host.returnToCabinet();else location.href='/';});
 $('lasers').addEventListener('click',()=>allocateOre('lasers'));
@@ -2298,7 +2365,7 @@ $('go').addEventListener('click',()=>{mainAction()});
 $('startGame').addEventListener('click',()=>{audio();tone(440,880,.12,'triangle',.1);S.mode='story';clearProgress();$('resumeGame').hidden=true;startOpening()});
 $('resumeGame').addEventListener('click',()=>{const d=loadProgress();if(!d)return;audio();tone(440,880,.12,'triangle',.1);start.resume=d;start('story');fg.focus()});
 $('brkGo').addEventListener('click',()=>levelBreak.done?.());
-$('brkQuit').addEventListener('click',()=>{$('levelBreak').hidden=true;$('game').inert=false;S.brk=false;returnToTitle()});
+$('brkQuit').addEventListener('click',()=>{$('levelBreak').hidden=true;$('game').inert=false;S.brk=false;returnToTitle();setTimeout(()=>banner('Saved · Continue picks up at the next level'),250)});
 $('pause').addEventListener('click',()=>setPause(!S.paused));
 $('dogfight').addEventListener('click',startDuel);
 $('arcade').addEventListener('click',()=>startMode('arcade'));

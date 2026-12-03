@@ -43,6 +43,7 @@
    if(pocketRules)pocketRules.disabled=board||hidden;
    guestStyle.textContent=(hidden?selectors+'{display:none!important}':'')+(hidden&&game==='pulse-runner'?'.immersive .bezel{bottom:24px!important}.immersive .bezel-full{top:100%!important}':'')+(board?boards[game]||'':'')+'[data-input-lit]{filter:brightness(1.6)!important;outline:2px solid #ffda83!important}';
    host.classList.toggle('j747-clear-deck',hidden||board);frame.classList.toggle('j747-clear-frame',hidden||board);
+   clearTimeout(tipCheck.h);tipCheck.h=setTimeout(tipCheck,1500);   // after the Pocket settles on or off
    if(button){button.hidden=!board||!eligible();button.textContent='Controls';button.setAttribute('aria-pressed',String(show()))}
    clear();startPoll();
  }
@@ -72,6 +73,27 @@
    const stick=(shadow?.querySelector('.pocket-stick:not([hidden]) span')?.getClientRects().length&&shadow.querySelector('.pocket-stick span'))||doc?.getElementById('knob');
    if(stick&&!(doc?.querySelector('#stick:active')||shadow?.querySelector('.pocket-stick:active'))){stick.style.translate=x*38+'% '+y*38+'%';lastStick=stick}
  }
+ /* Once per site: a game is showing its own touch buttons while a controller is connected and the Pocket is
+    off. A small note says where to hide them (HUD > Controls), then fades. Never shown again after that. */
+ const tipKey='jerm747.tip.hide-controls.v1';let tipEl=null,tipTimer=0;
+ function tipSeen(){try{return localStorage.getItem(tipKey)==='1'}catch{return true}}
+ function tipCheck(){
+   if(tipEl||tipSeen()||!frame||!host||!eligible()||!show()||board)return;
+   if(host.classList.contains('j747-pocket-active'))return;
+   let pad=false;try{pad=Array.from(navigator.getGamepads?.()||[]).some(p=>p&&p.connected!==false)}catch{}
+   if(!pad)return;
+   try{localStorage.setItem(tipKey,'1')}catch{}
+   tipEl=document.createElement('div');tipEl.className='j747-controls-tip';tipEl.setAttribute('role','status');
+   tipEl.innerHTML='<b>Controller connected</b> &middot; Hide the touch buttons in <b>HUD &rsaquo; Controls</b>';
+   if(!document.getElementById('j747-tip-style')){const st=document.createElement('style');st.id='j747-tip-style';st.textContent=
+     '.j747-controls-tip{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translate(-50%,-6px);z-index:8;max-width:min(92%,460px);padding:7px 14px;border-radius:999px;background:#141a1fe8;border:1px solid #ffffff38;color:#eef3f5;font:500 13px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 4px 14px #0008;opacity:0;transition:opacity .35s,transform .35s;pointer-events:auto;cursor:pointer}'+
+     '.j747-controls-tip.show{opacity:1;transform:translate(-50%,0)}.j747-controls-tip b{font-weight:700;color:#ffd99a}@media(max-width:420px){.j747-controls-tip{font-size:12px}}';
+     document.head.append(st)}
+   host.append(tipEl);requestAnimationFrame(()=>tipEl?.classList.add('show'));
+   const hide=()=>{clearTimeout(tipTimer);const el=tipEl;if(!el)return;el.classList.remove('show');setTimeout(()=>el.remove(),400);tipEl=null;};
+   tipEl.addEventListener('click',hide);tipTimer=setTimeout(hide,7000);
+ }
+ window.addEventListener('gamepadconnected',()=>setTimeout(tipCheck,600));
  function cycle(){if(!eligible())return false;board=!board;override=null;apply();return true}
  function attach(next,id,container){
    if(frame===next&&game===id){apply();return}
@@ -106,7 +128,7 @@ window.createPocketGameMenu=function(host,api){
     'pulse-runner':'#launch,#primary',
     'cyborg-coliseum':'#poster:not([hidden]) #start','flight-control-deck':'#mission-start',
     'gs-fighter-2':'#gs-boot button,#lobby #start','gs-fighter-3':'#press-start','groove-squad-get-down':'#lobby #start',
-    'encore':'#press-start,#selector button[data-mode]','sumi-sudoku':'#titleResume','big-bowl-smash':'#go',
+    'encore':'#press-start','sumi-sudoku':'#titleResume','big-bowl-smash':'#go',
     'catalog-clash':'.chapter-text button',
     'cd-man':'#game[data-panel="title"] #primary',
     'nova-swarm':'#ov:not([hidden]) #startGame,#ov:not([hidden]) #go','redleaf':'#title-screen:not([hidden]) #title-menu','destination-chess':'#cover:not([hidden]) #bStart,#sheet:not([hidden]) #bPlay'
@@ -193,7 +215,7 @@ window.createPocketGameMenu=function(host,api){
   function gameSelect(){const d=doc();try{return !!d?.defaultView?.PocketSelect?.()}catch{return false}}
   // Games whose own Start logic already does the right thing in every screen:
   // menus advance, play pauses with the game's pause screen. The Pocket hands Start to them.
-  const startToGame=new Set(['747GP','747gp','gs-fighter-3','redleaf']);
+  const startToGame=new Set(['747GP','747gp','gs-fighter-3','redleaf','encore','cd-man']);  /* Encore + CD Man: Start picks the focused menu item, pauses and resumes */
   function tapStart(w){try{w.__pocketStartUntil=w.performance.now()+140}catch{}}
   function start(){
     if(state){close();return}
@@ -277,8 +299,8 @@ window.createPocketGameMenu=function(host,api){
       const v=JSON.parse(localStorage.getItem(controlsKey)||'{}');
       const legacy=localStorage.getItem('747.pocket.workshop.v1.level');
       const games={};for(const [k,m] of Object.entries(v.games||{}))if(m==='stick'||m==='pad')games[k]=m;
-      return {mode:v.mode==='stick'?'stick':'pad',games,level:['off','light','firm'].includes(v.level)?v.level:['off','light','firm'].includes(legacy)?legacy:'light'};
-    }catch{return {mode:'pad',games:{},level:'light'};}
+      return {mode:v.mode==='stick'?'stick':'pad',games,level:['off','light','firm'].includes(v.level)?v.level:['off','light','firm'].includes(legacy)?legacy:'light',shoulders:v.shoulders==='low'?'low':'top'};
+    }catch{return {mode:'pad',games:{},level:'light',shoulders:'top'};}
   }
   let controls=readControls();
   function refreshControls(){
@@ -286,7 +308,9 @@ window.createPocketGameMenu=function(host,api){
     window.dispatchEvent(new Event('pocket-controls-change'));
   }
   function saveControls(next){
-    const value={mode:next.mode==='stick'?'stick':'pad',games:next.games||controls?.games||{},level:['off','light','firm'].includes(next.level)?next.level:'light'};
+    // shoulders: 'top' (behind the top edge) or 'low' (L / R in a band under the screen); kept unless the caller changes it.
+    const shoulders=next.shoulders==='low'||next.shoulders==='top'?next.shoulders:(controls?.shoulders||'top');
+    const value={mode:next.mode==='stick'?'stick':'pad',games:next.games||controls?.games||{},level:['off','light','firm'].includes(next.level)?next.level:'light',shoulders};
     try{localStorage.setItem(controlsKey,JSON.stringify(value));}catch{}
     controls=value;
     window.dispatchEvent(new Event('pocket-controls-change'));
@@ -424,7 +448,7 @@ window.createPocketGameMenu=function(host,api){
     const redSheet = link.cloneNode();
     redSheet.href = stylesheet.replace('pocket-shell.css', 'pocket-red.css');
     const packSheet = link.cloneNode();
-    packSheet.href = new URL('pocket-theme-pack.css?v=7', base).href;
+    packSheet.href = new URL('pocket-theme-pack.css?v=8', base).href;
     shadow.append(link, finishSheet, amberSheet, violetSheet, arcSheet, redSheet, packSheet);
 
     const shell = document.createElement('div');
@@ -451,7 +475,7 @@ window.createPocketGameMenu=function(host,api){
         <div class="wordmark" aria-hidden="true"><img src="${base}wordmark.svg?v=200" alt=""></div>
         <div class="direction-control">${padMarkup}<div class="pocket-stick" role="group" aria-label="Analog joystick" hidden><span></span></div></div>
         <div class="faces">
-          ${faces.map(([key,position,color])=>`<button type="button" class="face face-${position}" data-key="${key}" style="--c:${color}"><span class="button-face"><span class="face-letter">${key.toUpperCase()}</span><span class="action-name"></span></span></button>`).join('')}
+          ${faces.map(([key,position,color])=>`<button type="button" class="face face-${position}" data-key="${key}" style="--c:${color}"><span class="button-face"><span class="face-letter">${key.toUpperCase()}</span><span class="action-name"></span>${key==='a'||key==='b'?'<span class="pedal-pressure" aria-hidden="true">0%</span>':''}</span></button>`).join('')}
         </div>
         <div class="system-row"><button class="system-btn" type="button" data-command="eject" aria-label="Return to cabinet"><i></i><span>CABINET</span></button>
           <button class="system-btn" type="button" data-key="select"><i></i><span>SELECT</span></button>
@@ -475,27 +499,58 @@ window.createPocketGameMenu=function(host,api){
     let labels = {}, hint = '', cartridge = {title: '', cover: '', id: ''};
     let restorePosition = null, guideOpen = false;
 
-    let flightMode=null;
+    let flightMode=null, raceControls=false;
     // Games that steer best with the joystick open with it; switching there is remembered for that game only.
-    const stickFirst=new Set(['wave-run-747','flight-control-deck']);
-    const currentMode=()=>{const id=cartridge.id;if(id==='flight-control-deck'&&flightMode)return flightMode;
+    const stickFirst=new Set(['wave-run-747','flight-control-deck','747gp','747GP','redleaf']);
+    const currentMode=()=>{if(raceControls)return 'stick';const id=cartridge.id;if(id==='flight-control-deck'&&flightMode)return flightMode;
       return controls.games?.[id]||(stickFirst.has(id)?'stick':controls.mode);};
-    const cycleMode=()=>{const mode=currentMode()==='stick'?'pad':'stick';
+    const cycleMode=()=>{if(raceControls)return;const mode=currentMode()==='stick'?'pad':'stick';
       if(stickFirst.has(cartridge.id))saveControls({...controls,games:{...(controls.games||{}),[cartridge.id]:mode}});
       else saveControls({...controls,mode});};
     const stick=$('.pocket-stick');
-    let stickPointer=null,stickSector='';
+    let stickPointer=null,stickSector='',raceSteer=null;
+    const pedalPointers=new Map();
+    const racePedals={gas:buttonMap.get('a'),brake:buttonMap.get('b')};
+    function sendRaceDrive(){
+      const levels={gas:0,brake:0};
+      for(const {pedal,level} of pedalPointers.values())levels[pedal]=Math.max(levels[pedal],level);
+      for(const [pedal,button] of Object.entries(racePedals)){
+        const level=levels[pedal];
+        button.style.setProperty('--pressure',level*100+'%');
+        button.style.setProperty('--travel',level*.65+'em');
+        button.querySelector('.pedal-pressure').textContent=Math.round(level*100)+'%';
+      }
+      options.onDrive?.(raceSteer,levels.gas,levels.brake);
+    }
+    function sampleRacePedal(event,pedal){
+      const rect=racePedals[pedal].getBoundingClientRect();
+      const travel=Math.max(0,Math.min(1,(rect.bottom-event.clientY)/rect.height));
+      const level=Math.ceil((.25+.75*travel)*10-1e-6)/10;
+      pedalPointers.set(event.pointerId,{pedal,level});
+      sendRaceDrive();
+    }
     function resetStick(){
       stickPointer=null;stickSector='';stick.style.setProperty('--x','0%');stick.style.setProperty('--y','0%');
       options.onAxes?.(0,0);
     }
     function showControl(){
-      dragging.clear();releaseInput();
+      dragging.clear();sliders?.clear();releaseInput();
+      const low=controls.shoulders==='low';
+      if(device.classList.contains('low-shoulders')!==low){device.classList.toggle('low-shoulders',low);latestSize='';measure();}
       pad.hidden=currentMode()==='stick';stick.hidden=!pad.hidden;updateGuide();
     }
     function steerStick(e){
       const r=stick.getBoundingClientRect(), dx=(e.clientX-r.left-r.width/2)/(r.width*.36),dy=(e.clientY-r.top-r.height/2)/(r.height*.36);
-      const length=Math.hypot(dx,dy),gain=length>.14?Math.min(1,(length-.14)/.86)/length:0;
+      const length=Math.hypot(dx,dy);
+      if(raceControls&&options.canDrive?.()){
+        const scale=Math.max(1,length);
+        raceSteer=dx/scale;
+        stick.style.setProperty('--x',(raceSteer*72)+'%');
+        stick.style.setProperty('--y',(dy/scale*72)+'%');
+        sendRaceDrive();
+        return;
+      }
+      const gain=length>.14?Math.min(1,(length-.14)/.86)/length:0;
       const x=dx*gain,y=dy*gain;
       stick.style.setProperty('--x',(x*48)+'%');stick.style.setProperty('--y',(y*48)+'%');
       const keys=length>.29?sectors[(Math.round(Math.atan2(-dy,dx)/(Math.PI/4))+8)%8]:[];
@@ -530,6 +585,7 @@ window.createPocketGameMenu=function(host,api){
     function releaseInput() {
       for (const t of pulseTimers) clearTimeout(t);
       pulseTimers.clear();
+      if(raceControls){raceSteer=null;pedalPointers.clear();sendRaceDrive();}
       resetStick();owners.clear();
       reconcile(null);
     }
@@ -558,7 +614,7 @@ window.createPocketGameMenu=function(host,api){
     const endHold = () => { clearTimeout(holdTimer); holdTimer = 0; holdAt = null; device.classList.remove('holding'); };
     shell.addEventListener('pointerdown', event => {
       if (!active || destroyed || !options.onHold || (event.pointerType === 'mouse' && event.button !== 0)) return;
-      if (event.target.closest('button,.dpad,.pocket-stick,dialog,[data-key]')) return;
+      if (event.target.closest('button,.dpad,.pocket-stick,dialog,[data-key],.faces,.shoulders')) return;
       endHold();
       holdAt = {x: event.clientX, y: event.clientY, id: event.pointerId};
       device.classList.add('holding');
@@ -574,27 +630,86 @@ window.createPocketGameMenu=function(host,api){
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) shell.addEventListener(type, event => { if (holdAt && event.pointerId === holdAt.id) endHold(); });
     shell.addEventListener('contextmenu', event => { if (event.target.closest('.shell-body')) event.preventDefault(); });
     const dragging = new Set(), touchIds=new Set();
+    // Slide-on buttons: a finger can land on a face or shoulder button (or in the gaps around them) and
+    // slide across to another one, e.g. from A (gas) to B (brake) without lifting. Whatever button sits
+    // under the finger is held; between buttons the last one stays held for a few px so a slide never stutters.
+    const sliders = new Map();   // pointerId -> last key
+    const slideButtons = () => [...shell.querySelectorAll('.faces [data-key],.shoulders [data-key]')].filter(b=>!b.disabled&&b.getClientRects().length);
+    function slideKey(event, last) {
+      let best = null, bestD = Infinity;
+      for (const b of slideButtons()) {
+        const r = b.getBoundingClientRect(), round = b.classList.contains('face');
+        const cx = r.left + r.width/2, cy = r.top + r.height/2;
+        // distance outside the button (0 = on it); faces are round, shoulders are rounded rectangles
+        const d = round ? Math.max(0, Math.hypot(event.clientX-cx, event.clientY-cy) - r.width/2)
+          : Math.hypot(Math.max(0, Math.abs(event.clientX-cx) - r.width/2), Math.max(0, Math.abs(event.clientY-cy) - r.height/2));
+        if (d < bestD) { bestD = d; best = b; }
+      }
+      if (!best) return null;
+      const u = parseFloat(device.style.fontSize) || 4;
+      if (bestD <= 1.5*u) return best.dataset.key;                       // on it, or just off its edge
+      if (last && bestD <= 4*u && best.dataset.key === last) return last;  // hysteresis while sliding
+      return last && bestD <= 4*u ? last : null;
+    }
     shell.addEventListener('pointerdown', event => {
       if (!mayInput() || (event.pointerType === 'mouse' && event.button !== 0)) return;
       const onPad = event.target.closest('.dpad');
       const button = event.target.closest('[data-key]');
-      if (!onPad && (!button || button.disabled)) return;
-      const owner = onPad || button;
+      const zone = !onPad && !button && event.target.closest('.faces,.shoulders');
+      const slide = !onPad && (zone || button?.closest('.faces,.shoulders'));
+      if (!onPad && !slide && (!button || button.disabled)) return;
+      const key = slide ? slideKey(event, null) : null;
+      if (zone && !key) return;
+      const owner = onPad || (slide ? shell : button);
       if(event.pointerType==='touch')touchIds.add(String(event.pointerId));
       event.preventDefault();
       try { owner.setPointerCapture(event.pointerId); } catch {}
+      const pk=button?.dataset.key||key;   // a thumb landing just beside a pedal counts as that pedal
+      if(raceControls&&options.canDrive?.()&&(pk==='a'||pk==='b')){
+        if(event.pointerType==='touch')touchPulse();
+        sampleRacePedal(event,pk==='a'?'gas':'brake');
+        return;
+      }
       if (onPad) dragging.add(event.pointerId);
-      reconcile('pointer:' + event.pointerId, onPad ? padKeys(event) : [button.dataset.key]);
+      if (slide) sliders.set(event.pointerId, key);
+      reconcile('pointer:' + event.pointerId, onPad ? padKeys(event) : slide ? (key ? [key] : []) : [button.dataset.key]);
+    });
+    shell.addEventListener('pointermove', event => {
+      if (!sliders.has(event.pointerId)) return;
+      event.preventDefault();
+      if (!mayInput()) { reconcile('pointer:' + event.pointerId); return; }
+      const key = slideKey(event, sliders.get(event.pointerId));
+      if (key === sliders.get(event.pointerId)) return;
+      sliders.set(event.pointerId, key);
+      reconcile('pointer:' + event.pointerId, key ? [key] : []);
     });
     pad.addEventListener('pointermove', event => {
       if (!dragging.has(event.pointerId)) return;
       event.preventDefault();
       reconcile('pointer:' + event.pointerId, mayInput() ? padKeys(event) : []);
     });
+    // A thumb can slide straight from Gas to Brake (or back) without lifting: whichever pedal it is over
+    // takes the press, sampled for pressure as usual. Off both pedals, the last one stays pressed.
+    function pedalUnder(event,current){
+      for(const [pedal,button] of Object.entries(racePedals)){
+        if(pedal===current)continue;
+        const r=button.getBoundingClientRect(),pad=(parseFloat(device.style.fontSize)||4)*.8;
+        if(event.clientX>=r.left-pad&&event.clientX<=r.right+pad&&event.clientY>=r.top-pad&&event.clientY<=r.bottom+pad)return pedal;
+      }
+      return current;
+    }
+    shell.addEventListener('pointermove',event=>{
+      const pointer=pedalPointers.get(event.pointerId);
+      if(pointer&&mayInput())sampleRacePedal(event,pedalUnder(event,pointer.pedal));
+    });
     function lift(event) {
-      if(event.pointerId===stickPointer){resetStick();reconcile('stick');}
+      if(event.pointerId===stickPointer){
+        resetStick();reconcile('stick');
+        if(raceControls){raceSteer=null;sendRaceDrive();}
+      }
+      if(pedalPointers.delete(event.pointerId))sendRaceDrive();
       touchIds.delete(String(event.pointerId));
-      dragging.delete(event.pointerId);
+      dragging.delete(event.pointerId);sliders.delete(event.pointerId);
       if (owners.has('pointer:' + event.pointerId)) reconcile('pointer:' + event.pointerId);
     }
     shadow.addEventListener('lostpointercapture', lift, true);
@@ -617,9 +732,9 @@ window.createPocketGameMenu=function(host,api){
     function updateGuide() {
       $('.guide p').textContent = hint;
       $('.guide p').hidden = !hint;
-      const rows = [[currentMode()==='stick'?'Joystick':'D-pad', labels.dpad || (currentMode()==='stick'?'Tilt to move':'Eight-way direction pad')]];
+      const rows = raceControls ? [['Steering stick','Drag left or right'],['Gas / Brake','Touch higher for more pressure']] : [[currentMode()==='stick'?'Joystick':'D-pad', labels.dpad || (currentMode()==='stick'?'Tilt to move':'Eight-way direction pad')]];
       for (const key of ['a','b','x','y','l','r','select']) {
-        if (!buttonMap.get(key).disabled) rows.push([key.toUpperCase(), labels[key] || key.toUpperCase()]);
+        if ((!raceControls||!['a','b'].includes(key))&&!buttonMap.get(key).disabled) rows.push([key.toUpperCase(), labels[key] || key.toUpperCase()]);
       }
       rows.push(['START','Start, pause or resume'], ['SCREEN','Return to full game view'], ['⏏','Eject cartridge to shelf']);
       const dl = $('.guide dl');
@@ -675,7 +790,15 @@ window.createPocketGameMenu=function(host,api){
       }
       updateGuide();
     }
-    function setProfile(profile = {}) { hint=profile?.hint||'';setLabels(profile?.labels || {}); }
+    function setProfile(profile = {}) {
+      hint=profile.hint||'';
+      setLabels(profile.labels||{});
+      if(raceControls!==!!profile.raceControls){
+        raceControls=!!profile.raceControls;
+        device.classList.toggle('gp-race-controls',raceControls);
+        showControl();
+      }
+    }
     function applyFinish() {
       const skin = skinFor(cartridge.id);
       $('.wordmark img').src=base+(['ice','returnity-violet','steel-aluminum','inkwave','satin-gold','kiwi-green','dandelion-yellow'].includes(skin)?'wordmark.svg':'wordmark-light.svg')+'?v=200';
@@ -715,23 +838,36 @@ window.createPocketGameMenu=function(host,api){
       const width=shell.clientWidth, height=shell.clientHeight;
       if (!width || !height) return;
       const wide=width>height;
-      const u=wide ? Math.min(width/202,height/92,6) : Math.min(width/100,height/150);
-      const sw=wide ? Math.min(width-86*u,(height-16*u)*4/3) : 90*u, sh=sw*3/4;
-      const dw=wide ? sw+86*u : 100*u, dh=wide ? sh+16*u : 150*u;
-      const sx=wide ? 43*u : 5*u, sy=wide ? 13*u : 16*u;
+      // Shoulders below the screen: the case grows by one band (B) under the screen instead of squeezing it.
+      const low=device.classList.contains('low-shoulders'), B=low?(wide?11:13):0;
+      const u=wide ? Math.min(width/202,height/(92+B),6) : Math.min(width/100,height/(150+B));
+      const sw=wide ? Math.min(width-86*u,(height-(16+B)*u)*4/3) : 90*u, sh=sw*3/4;
+      const dw=wide ? sw+86*u : 100*u, dh=wide ? sh+(16+B)*u : (150+B)*u;
+      const sx=wide ? 43*u : 5*u, sy=wide ? 13*u : 16*u, by=B*u;   // by: how far the lower half moves down (tall)
       device.style.setProperty('--cart-lift',wide ? '0px' : Math.max(0,Math.min(14*u,(height-dh)/2-3*u))+'px');
       const x=shell.offsetLeft+(width-dw)/2+sx, y=shell.offsetTop+(height-dh)/2+sy;
-      const signature=[x,y,sw,sh,wide].join(',');
+      const signature=[x,y,sw,sh,wide,low].join(',');
       if (signature===latestSize) return;
       latestSize=signature;
       device.classList.toggle('wide',wide);
       Object.assign(device.style,{width:dw+'px',height:dh+'px',fontSize:u+'px'});
       setBox($('.bezel'),sx-2*u,sy-5*u,sw+4*u,sh+7*u);
       setBox($('.screen'),2*u,5*u,sw,sh);
-      setBox($('.direction-control'),wide?3*u:6*u,wide?dh/2-16*u:98*u,36*u,36*u);
-      setBox($('.faces'),wide?dw-41*u:52*u,wide?dh/2-23*u:95*u,40*u,40*u);
-      setBox($('.wordmark'),wide?2*u:7*u,wide?dh/2+23*u:86*u,wide?39*u:84*u,6*u);
-      setBox($('.system-row'),wide?dw-42*u:15*u,wide?dh/2+22*u:137*u,wide?40*u:65*u,9*u);
+      // wide: side controls stay centred on the case; tall: everything under the screen drops by the band
+      const mid=dh/2;
+      setBox($('.direction-control'),wide?3*u:6*u,wide?mid-16*u:98*u+by,36*u,36*u);
+      setBox($('.faces'),wide?dw-41*u:52*u,wide?mid-23*u:95*u+by,40*u,40*u);
+      setBox($('.wordmark'),wide?2*u:7*u,wide?mid+23*u:86*u+by,wide?39*u:84*u,6*u);
+      setBox($('.system-row'),wide?dw-42*u:15*u,wide?mid+22*u:137*u+by,wide?40*u:65*u,9*u);
+      for (const [b,left] of [[$('.shoulder-l'),true],[$('.shoulder-r'),false]]) {
+        for (const prop of ['left','right','top','width','height']) b.style.removeProperty(prop);
+        if (!low) continue;
+        // two pills in the band under the bezel, each a bit under half the screen's width
+        const pw=Math.min(sw*.44,wide?46*u:40*u), ph=(B-4)*u, py=sy+sh+2*u+2.2*u;
+        const px=left ? sx+sw*.03 : sx+sw*.97-pw;
+        for (const [prop,v] of [['left',px],['top',py],['width',pw],['height',ph]]) b.style.setProperty(prop,v+'px','important');
+        b.style.setProperty('right','auto','important');
+      }
       const cssNames=['x','y','w','h'];
       [x,y,sw,sh].forEach((n,i)=>host.style.setProperty('--pocket-screen-'+cssNames[i],n+'px'));
       options.onResize?.({x,y,width:sw,height:sh,layout:wide?'wide':'tall'});
@@ -858,10 +994,20 @@ window.createPocketGameMenu=function(host,api){
     'D-pad or stick steers. Hold A or R for gas, B or L to brake. Y or Select changes the view. START pauses.',{y:8,l:6,r:7});
   const gpRaceManual = profile('pad',{a:'Gas',b:'Brake',x:'Shift −',y:'Shift +',l:'Brake',r:'Gas',select:'View'},
     'D-pad or stick steers. Hold A or R for gas, B or L to brake. X shifts down, Y shifts up, Select changes the view. START pauses.',{x:4,y:5,l:6,r:7});
+  const gpDrivingAuto={...profile('pad',{a:'Gas',b:'Brake',l:'View'},
+    'Steer with the stick. Slide higher on either pedal for more pressure. L changes view. Start pauses.',{l:8}),raceControls:true};
+  const gpDrivingManual={...profile('pad',{a:'Gas',b:'Brake',x:'Shift −',y:'Shift +',l:'View'},
+    'Steer with the stick. Slide higher on either pedal for more pressure. X and Y shift. L changes view.',{x:4,y:5,l:8}),raceControls:true};
   function gameProfile(id, doc) {
+    // Encore's cartridge also runs CD Man (encore/cd-man/): use CD Man's buttons while it's on screen,
+    // otherwise the Encore labels (R Flip, X Fire, B Flip) land on CD Man's throw / nothing.
+    if (id === 'encore' && /\/cd-man\//.test(doc?.location.pathname || '')) return profiles['cd-man'];
     if (id === 'catalog-clash' && doc?.location.pathname.endsWith('catalog-clash-level10.html')) return storyFight;
     if ((aliases[id] || id) === '747gp' && /\/race\.html$/.test(doc?.location.pathname || '')) {
-      let manual = false;try {manual = doc.defaultView.GP747Pocket?.gearbox === 'manual';} catch {}
+      const bridge=doc.defaultView.GP747Pocket;
+      const manual=bridge?.gearbox==='manual';
+      if(bridge?.drive&&bridge.driving)return manual?gpDrivingManual:gpDrivingAuto;
+      if(bridge?.drive)return profile('pad',{a:'Select',b:'Back'},'D-pad or stick moves. A selects and B goes back.');
       return manual ? gpRaceManual : gpRaceAuto;
     }
     return profiles[aliases[id] || id] || defaultProfile;
@@ -1013,8 +1159,8 @@ window.createPocketGameMenu=function(host,api){
     }
     function getProfile() {
       let doc;try {doc=getFrame()?.contentDocument;}catch{}
-      const {labels,hint}=gameProfile(getGameId() || '',doc);
-      return {labels:{...labels},hint};
+      const {labels,hint,raceControls}=gameProfile(getGameId() || '',doc);
+      return {labels:{...labels},hint,raceControls};
     }
     function input(action,down) {
       if (!active || !(action in standard)) return;
@@ -1164,16 +1310,26 @@ window.createPocketGameMenu=function(host,api){
     `
   };
   function create(host, options) {
-    let frame = null, gameId = '', guest = null, active = false, held = false, guideOpen = false, aperture = null;
+    let frame = null, gameId = '', guest = null, raceWindow = null, driveBridge = null, active = false, held = false, guideOpen = false, aperture = null;
     const remembered = new Map();
     const input = window.Jerm747PocketInput.create({getFrame:()=>frame, getGameId:()=>gameId});
     let menu;
     const shell = window.Jerm747Pocket.mount(host, {
+      canDrive:()=>active&&!held&&!guideOpen&&!menu?.open&&!document.hidden,
+      onDrive(steer,gas,brake){
+        const released=steer===null&&!gas&&!brake;
+        if(released||(active&&!held&&!guideOpen&&!menu?.open&&!document.hidden))driveBridge?.drive(steer,gas,brake);
+      },
       onAxes(x,y){if(menu?.axes(x,y))return true;return active&&!held&&!guideOpen&&!document.hidden && input.axes(x,y);},
       onInput(action, down) {
         if(!active||held||guideOpen||document.hidden)return;
         if(menu?.navigate(action,down))return;
         if(action==='select'){if(down)menu.options();return}
+        if(driveBridge?.driving&&down){
+          const manual=driveBridge.gearbox==='manual';
+          const command=manual?{l:'view',x:'down',y:'up'}[action]:action==='l'?'view':null;
+          if(command){driveBridge.command(command);return;}
+        }
         input.input(action,down);
       },
       onMenu: () => { if (active && !held) menu.start(); },
@@ -1188,7 +1344,7 @@ window.createPocketGameMenu=function(host,api){
       onResize(rect) { aperture = rect; sizeFrame(); }
     });
     menu=window.createPocketGameMenu(host,{
-      release:()=>input.releaseAll(),blocked:()=>held||guideOpen,
+      release:()=>{shell.release();input.releaseAll();},blocked:()=>held||guideOpen,
       hud:()=>options.onMenu(),direction:()=>shell.currentMode()==='stick'?'Joystick':'D-pad',switchDirection:()=>shell.cycleMode(),
       legacy:()=>input.getProfile()?.labels?.select,eject:()=>options.onEject(),
       oldSelect:()=>{input.input('select',true);setTimeout(()=>input.input('select',false),90)}
@@ -1210,6 +1366,10 @@ window.createPocketGameMenu=function(host,api){
       style.setProperty('--pocket-scale', String(scale));
     }
     function restoreGuest() {
+      raceWindow?.removeEventListener('gp747pocketcontrols',sync);
+      raceWindow=null;
+      driveBridge?.drive(null,0,0);
+      driveBridge=null;
       if (guest) guest.remove();
       guest = null;
     }
@@ -1231,12 +1391,22 @@ window.createPocketGameMenu=function(host,api){
       try { doc = frame.contentDocument; } catch { /* The shell also supports touch-only embeds. */ }
       if (serverError(doc) && !menu.open) setTimeout(() => { if (active && !menu.open && serverError(frame?.contentDocument)) menu.failed(); }, 60);
       if (guest && guest.ownerDocument !== doc) restoreGuest();
-      const rules = 'kbd,.key-hints,.keyboard-hints,.keyboard-hint,.key-guide,.control-hint-key,[data-keyboard-hint]{display:none!important}'+(guestStyles[gameId]||'');
+      const styleId = gameId==='encore'&&/\/cd-man\//.test(doc?.location.pathname||'') ? 'cd-man' : gameId;
+      const rules = 'kbd,.key-hints,.keyboard-hints,.keyboard-hint,.key-guide,.control-hint-key,[data-keyboard-hint]{display:none!important}'+(guestStyles[styleId]||'');
+      if(gameId==='747gp'&&/\/race\.html$/.test(doc?.location.pathname||'')){
+        raceWindow=doc.defaultView;
+        raceWindow.addEventListener('gp747pocketcontrols',sync);
+        driveBridge=raceWindow.GP747Pocket?.drive?raceWindow.GP747Pocket:null;
+      }
       if (rules && doc?.head && !guest) {
         guest = doc.createElement('style');guest.dataset.pocketLayout='';guest.textContent=rules;doc.head.append(guest);guest.disabled=window.Jerm747PlayView.board||!window.Jerm747PlayView.shown;
         // Let canvas games re-measure for the new layout.
         try {doc.defaultView.dispatchEvent(new doc.defaultView.Event('resize'));} catch {}
       }
+      if(guest&&driveBridge&&guest.textContent===rules)guest.textContent=rules+`
+        #joyPanel,#btnPanel .pedalRow,#btnPanel .gearRow,#btnPanel > .label{display:none!important}
+        #btnPanel{background:none!important;border:0!important;box-shadow:none!important;pointer-events:none!important}
+      `;
       frame.classList.add('j747-pocket-viewport');
       input.sync();
       shell.setProfile(input.getProfile());
@@ -1301,6 +1471,16 @@ window.createPocketGameMenu=function(host,api){
       if (!active) return;
       if (held) {shell.release(); input.releaseAll();} else sync();
     }
+    // A game can ask for the Pocket itself (747 GP: "Pocket Player" picked in its Controls screen):
+    // postMessage({type:'jerm747-pocket', on:true}) from the playing frame turns it on, same as HUD > Pocket Player.
+    const onMessage = e => {
+      if (e.origin !== location.origin || !frame || e.source !== frame.contentWindow) return;
+      const d = e.data;
+      if (d?.type !== 'jerm747-pocket') return;
+      if (typeof d.on === 'boolean' && d.on !== active) setActive(d.on);
+      try { e.source.postMessage({type:'jerm747-pocket-state', on:active}, location.origin); } catch {}
+    };
+    window.addEventListener('message', onMessage);
     const blur = () => { if (active) {shell.release(); input.releaseAll();} };
     const visibility = () => { if (document.hidden) blur(); };
     window.addEventListener('blur',blur);
@@ -1308,7 +1488,7 @@ window.createPocketGameMenu=function(host,api){
     return {
       get active(){return active;},systemStart:()=>menu.start(),systemOptions:()=>menu.options(),get systemOpen(){return menu.open},get guideOpen(){return guideOpen||menu.open;}, closeGuide(){if(menu.open){menu.close();return true}if(!guideOpen)return false;shell.release();return true;}, setGame, setActive, setHeld, sync,
       toggle(){if(frame)setActive(!active);},
-      destroy(){setGame(null,'');menu.destroy();shell.destroy();window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);}
+      destroy(){setGame(null,'');menu.destroy();shell.destroy();window.removeEventListener('message',onMessage);window.removeEventListener('blur',blur);document.removeEventListener('visibilitychange',visibility);}
     };
   }
   window.Jerm747PocketHost = {create};

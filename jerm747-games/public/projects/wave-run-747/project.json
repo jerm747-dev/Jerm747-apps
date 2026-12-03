@@ -16,5 +16,15 @@
   "download": {
     "label": "Android · Jerm747 Arcade 2.0.10",
     "url": "/download/arcade/"
-  }
+  },
+  "packs": [
+    {
+      "id": "wicked-splash",
+      "title": "Wicked Splash",
+      "label": "New story pack",
+      "tagline": "The Pelican Bay Seasonal Tour: five stops, four riders, and Knock 'em Nellie waking up the weather.",
+      "cover": "story/art/cover-wicked-splash.webp",
+      "status": "coming_soon"
+    }
+  ]
 }

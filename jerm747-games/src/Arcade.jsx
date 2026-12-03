@@ -432,10 +432,7 @@ export default function Arcade() {
               </p>
               <h1>{current.title}<NewBadge slug={current.slug}/></h1>
               {current.tagline && <p className="sb-tagline">{current.tagline}</p>}
-              {current.description && <p className="sb-desc">{current.description}</p>}
-              {current.controls.length > 0 && (
-                <p className="sb-controls">Plays with {current.controls.map((c) => CONTROL_LABEL[c]).join(', ').replace(/, ([^,]*)$/, ' or $1')}</p>
-              )}
+              {/* Play sits right under the title so it's never below the fold, however long the description */}
               <div className="sb-actions">
                 <button className="sb-launch" onClick={() => launch(current)}>
                   {source !== 'touch' && <Glyph name="A" source={source} />} {current.kind === 'game' ? 'Play game' : 'Open ' + current.title}
@@ -443,6 +440,11 @@ export default function Arcade() {
                 <button className="sb-btn" onClick={() => copyLink(current)}>{copied === current.slug ? 'Link copied' : 'Share'}</button>
                 <a className="sb-btn" href={current.url} target="_blank" rel="noopener">Open in new tab</a>
               </div>
+              {current.description && <p className="sb-desc">{current.description}</p>}
+              {current.controls.length > 0 && (
+                <p className="sb-controls">Plays with {current.controls.map((c) => CONTROL_LABEL[c]).join(', ').replace(/, ([^,]*)$/, ' or $1')}</p>
+              )}
+              <Packs packs={current.packs} game={current} onPlay={(pk)=>launch({...current,url:pk.url})} />
               <Gallery shots={current.screenshots} title={current.title} />
               {current.credit && <p className="sb-credit">{current.credit}</p>}
             </div>
@@ -492,6 +494,45 @@ export default function Arcade() {
       </footer>
     </div>
     </Cabinet>
+  );
+}
+
+// Packs: DLC-style add-ons (e.g. Wave Run's Wicked Splash story pack), shown as a small side-scrolling
+// strip under the game's buttons so they're there to find without getting in the way of the main game.
+// Coming-soon packs can be previewed on this device: tap "Coming soon" 5 times to unlock (remembered).
+const previewKey = (game, pk) => 'jerm747.preview.' + game.slug + '.' + pk.id;
+function Packs({ packs, game, onPlay }) {
+  const [, redraw] = useState(0);
+  const taps = useRef({});
+  if (!packs?.length) return null;
+  const unlocked = pk => { try { return localStorage.getItem(previewKey(game, pk)) === '1'; } catch { return false; } };
+  const tap = pk => {
+    const n = taps.current[pk.id] = (taps.current[pk.id] || 0) + 1;
+    if (n >= 5) { try { localStorage.setItem(previewKey(game, pk), '1'); } catch {} redraw(x => x + 1); }
+  };
+  const play = pk => onPlay({ ...pk, url: pk.url || 'projects/' + game.slug + '/index.html?pack=' + pk.id });
+  return (
+    <section className="sb-packs" aria-label={game.title + ' packs'}>
+      <h2>Packs</h2>
+      <div className="sb-packs-row">
+        {packs.map((pk) => (
+          <article key={pk.id} className={'sb-pack is-' + pk.status}>
+            {pk.cover && <img src={pk.cover} alt="" loading="lazy" />}
+            <div className="sb-pack-body">
+              <span className="sb-pack-label">{pk.label}</span>
+              <strong>{pk.title}</strong>
+              {pk.tagline && <p>{pk.tagline}</p>}
+              {pk.status === 'playable'
+                ? <button className="sb-btn" onClick={() => play(pk)}>Play pack</button>
+                : unlocked(pk)
+                  ? <><button className="sb-btn" onClick={() => play(pk)}>Play preview</button>
+                     <button className="sb-btn sb-btn-quiet" onClick={() => { try { localStorage.removeItem(previewKey(game, pk)); } catch {} taps.current[pk.id] = 0; redraw(x => x + 1); }}>Hide preview</button></>
+                  : <button className="sb-btn" aria-disabled="true" onClick={() => tap(pk)}>Coming soon</button>}
+            </div>
+          </article>
+        ))}
+      </div>
+    </section>
   );
 }
 

@@ -52,6 +52,23 @@ foreach (glob($root . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
                     'caption' => clean((string)(is_array($sh) ? ($sh['caption'] ?? '') : ''), 120)];
     }
 
+    // Optional packs (DLC-style add-ons shown as a secondary card on the game's page):
+    // [{"id": "wicked-splash", "title": "...", "label": "New story pack", "tagline": "...", "cover": "story/art/x.webp", "status": "coming_soon"|"playable"}]
+    // A playable pack opens index.html?pack=<id>.
+    $packs = [];
+    foreach (array_slice((array)($m['packs'] ?? []), 0, 4) as $pk) {
+        if (!is_array($pk)) continue;
+        $id = (string)($pk['id'] ?? '');
+        if (!preg_match('/^[a-z0-9-]{1,40}$/', $id)) continue;
+        $cv = (string)($pk['cover'] ?? '');
+        $cvOk = preg_match('#^[A-Za-z0-9][A-Za-z0-9._/-]{0,120}\.(webp|png|jpe?g)$#i', $cv) && !str_contains($cv, '..') && is_file("$dir/$cv");
+        $st = ($pk['status'] ?? '') === 'playable' ? 'playable' : 'coming_soon';
+        $packs[] = ['id' => $id, 'title' => clean((string)($pk['title'] ?? $id), 60), 'label' => clean((string)($pk['label'] ?? 'New pack'), 30),
+                    'tagline' => clean((string)($pk['tagline'] ?? ''), 200), 'status' => $st,
+                    'cover' => $cvOk ? "projects/$slug/$cv?v=" . filemtime("$dir/$cv") : '',
+                    'url' => $st === 'playable' ? "projects/$slug/index.html?pack=$id" : ''];
+    }
+
     $out[] = [
         'slug' => $slug,
         'url' => "projects/$slug/index.html",
@@ -72,6 +89,7 @@ foreach (glob($root . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
         'gamepadLabels' => (object)$labels,
         'download' => $download,
         'screenshots' => $shots,
+        'packs' => $packs,
         'updated' => gmdate('c', $updated),
     ];
 }

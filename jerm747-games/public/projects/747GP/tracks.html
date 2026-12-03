@@ -138,7 +138,7 @@ const $=id=>document.getElementById(id);
 const COUNTRY={DE:'Germany',CZ:'Czechia',BR:'Brazil',JP:'Japan',US:'United States','US-NY':'New York, USA','US-VA':'Virginia, USA','US-FL':'Florida, USA','US-GA':'Georgia, USA','US-NC':'North Carolina, USA',fictional:'Fictional circuit'};
 const RIDES={kart:['Chili Pup',100],gt:['Velvet Fang',600],hyper:['Cinder Wyvern',1200],f1:['Midnight Talon',1800],ss55:['S.S. 55',1800],brb:['B.R.B. 4×4',600],pto:['P.T.O.',1200],vipgt:['V.I.P. GT',1200],wipsm:['W.I.P. SM',600],ooo:['O.O.O. 1800',1200],iou:['I.O.U. V4',1800],ptar:['P.T.A. R',1800]};
 // the field in monochrome: black, white and the greys between (same order as race.html SKINS)
-const LIVERY=['#121316','#f2f2f0','#3a3d43','#c9ccd1','#5d6168','#a3a7ad','#25272b','#e1e3e6','#7f838a'];
+const LIVERY=['#2e6be6','#0f4a2c','#c9561a','#e7e8ea','#3b4048','#561021','#121316','#4b2a8c','#4c6f8c'];   // same order as the rivals in race.html
 let car=GPLaunch.car&&RIDES[GPLaunch.car]?GPLaunch.car:'f1';
 let mode=GPLaunch.mode,trans=GPLaunch.transmission,opp=GPLaunch.opp;
 const DIRT_TRACKS = GPDirt.tracks.map(t => {
@@ -230,7 +230,7 @@ function paintGrid(){
   const solo=mode!=='arcade';$('rOpp').disabled=solo;
   $('modeLbl').textContent=solo?'TIME TRIAL':'ARCADE';
   $('grid').innerHTML=solo?'':'<i class="you" style="background:#c8202a" title="You"></i>'+LIVERY.slice(0,opp).map(c=>'<i style="background:'+c+'"></i>').join('');
-  $('note').textContent=solo?'Time Trial runs solo. Switch Mode to Arcade to race a field.':(opp?(opp+1)+' on the grid · your ride, black to white':'Just you and the clock, three laps.');
+  $('note').textContent=solo?'Time Trial runs solo. Switch Mode to Arcade to race a field.':(opp?(opp+1)+' on the grid · your ride plus the rival liveries':'Just you and the clock, three laps.');
   $('rideCap').innerHTML='Ride<small>'+RIDES[car][0]+' · '+RIDES[car][1]+'cc · change ›</small>';
   $('phRide').textContent=RIDES[car][0];
 }

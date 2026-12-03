@@ -443,7 +443,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div></div>
 <div id="trackList" class="carbon"></div>
 <div id="menu" class="carbon">
-  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.23</small></div><button id="menuX" aria-label="Close">✕</button></div>
+  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.24</small></div><button id="menuX" aria-label="Close">✕</button></div>
   <div class="ctlrow">
     <div class="ctlgrp">
       <div class="ctlpair">
@@ -521,7 +521,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
   <div class="label">DRIVE CONTROL</div>
 </div>
 
-<script>window.GP_VERSION="1.3.23";window.GP_BUILD=23;console.log("747 GP v"+GP_VERSION);
+<script>window.GP_VERSION="1.3.24";window.GP_BUILD=24;console.log("747 GP v"+GP_VERSION);
 window.__startGame=async (RENDER_MODE)=>{
 'use strict';
 if(!window.THREE){document.getElementById('err').style.display='flex';return;}
@@ -1667,7 +1667,7 @@ function applyClass(cc){
   const c=CLASSES[cc];CC=cc;SF=c.f;
   // drive mode = road rules on top of the class: top speed and gearing scale with the mode, pick-up softens a bit
   const m=MODES[MODE].m;
-  VMAX=380*SF*m;ACC=60*SF*(0.4+0.6*m);BRAKE=120*SF*(0.5+0.5*m);DRAG=0.0001125/SF;   /* 1.3.20: was 240 in every mode */GTOP=GTOP_BASE.map(v=>v*SF*m);
+  VMAX=345*SF*m;ACC=56*SF*(0.4+0.6*m);   /* 1.3.24: top speed ~9% lower (was 380 / 60) */BRAKE=120*SF*(0.5+0.5*m);DRAG=0.0001125/SF;   /* 1.3.20: was 240 in every mode */GTOP=GTOP_BASE.map(v=>v*SF*m);
   WB=c.wb;CAMSCALE=c.cam;TCAMH=c.tcam;
   if(VEH&&VEH.wb&&VEH.cc===cc){WB=VEH.wb;CAMSCALE=VEH.cam;TCAMH=VEH.tcam;}
   rlProfile();   // new car / drive mode = new brake points
@@ -1743,17 +1743,28 @@ function locate(){
   return {p,lat,y:yb+bankRise(p,lat),grade:p.grade,bank:p.bank||0};
 }
 
+const pocketDrive={steer:null,gas:0,brake:0};
+
 function step(dt){
   const oldX=st.x, oldZ=st.z;
   suspension.step(dt);scrape=Math.max(0,scrape-dt*6);
-  const tgt=input.joyActive?input.steerJoy:input.tiltActive?input.steerTilt:input.mouseActive?input.steerMouse:input.padActive?input.padSteer:(input.kL?-1:0)+(input.kR?1:0);
-  if(!input.joyActive)input.rawX=input.tiltActive?input.tiltRaw:input.mouseActive?input.mouseRaw:input.padActive?input.padRaw:tgt;
-  const rate=(input.joyActive||input.tiltActive||input.mouseActive||(input.padActive&&!input.padDpad))?14:5*KSENS;
-  st.steer+=Math.max(-rate*dt,Math.min(rate*dt,tgt-st.steer));
+  const pocketSteering=pocketDrive.steer!==null;
+  const tgt=pocketSteering?touchSteering(pocketDrive.steer):input.joyActive?input.steerJoy:input.tiltActive?input.steerTilt:input.mouseActive?input.steerMouse:input.padActive?input.padSteer:(input.kL?-1:0)+(input.kR?1:0);
+  if(pocketSteering)input.rawX=pocketDrive.steer;
+  else if(!input.joyActive)input.rawX=input.tiltActive?input.tiltRaw:input.mouseActive?input.mouseRaw:input.padActive?input.padRaw:tgt;
+  // 1.3.24 calmer steering: analog (incl. the Pocket race stick) ramps at 8/s (was 14), digital (keys, D-pad)
+  // at 3/s in (was 5) but recentres at 7/s so it never feels sluggish to straighten. At speed a digital
+  // tap asks for less lock (down to 75%), so a held button no longer throws the car across the road.
+  const analog=pocketSteering||input.joyActive||input.tiltActive||input.mouseActive||(input.padActive&&!input.padDpad);
+  const spd=Math.abs(st.vF||0),digital=!analog,dTgt=digital?tgt*(1-0.25*Math.min(1,spd/45)):tgt;
+  const back=Math.abs(dTgt)<Math.abs(st.steer)||Math.sign(dTgt)!==Math.sign(st.steer);   // heading back toward centre
+  const rate=analog?8:(back?7:3)*KSENS;
+  st.steer+=Math.max(-rate*dt,Math.min(rate*dt,dTgt-st.steer));
 
-  // pedals ease toward their targets (press in ~0.3s, release ~0.15s) so sliding gas→brake feels progressive
+  // pedals ease toward their targets so sliding gas→brake feels progressive. 1.3.24: the brake fades in
+  // over ~0.5 s (was 0.25 s), so a button / key / Pocket B press squeezes the brake on instead of stamping it.
   {const ease=(cur,tgt,up)=>cur+Math.max(-6*dt,Math.min((up||3.2)*dt,tgt-cur));
-   input.gasS=ease(input.gasS,Math.max(input.gas,input.padGas,input.kU||input.mU?1:0));input.brakeS=ease(input.brakeS,Math.max(input.brake,input.padBrake,input.kD||input.mD?1:0),4.0);}
+   input.gasS=ease(input.gasS,Math.max(pocketDrive.gas,input.gas,input.padGas,input.kU||input.mU?1:0));input.brakeS=ease(input.brakeS,Math.max(pocketDrive.brake,input.brake,input.padBrake,input.kD||input.mD?1:0),2.0);}
   const gasA=input.gasS>0.01?input.gasS:0, brkA=input.brakeS>0.01?input.brakeS:0;
   const gas=gasA>0, brk=brkA>0;
   if((gas||brk)&&!running){running=true;hideMsg();}
@@ -1790,9 +1801,9 @@ function step(dt){
    }}
   st.braking=false;
   if(brk){
-    // progressive pedal: the first part stays soft so you can feather it and keep rolling,
-    // the last part digs in hard (full pedal = 1.4x the old full brake)
-    const bite=0.62*brkA+0.78*brkA*brkA;
+    // 1.3.24 even pedal: brake force follows the pedal in a straight line (was soft-then-grabby, with full
+    // pedal at 1.4x). Full pedal is now 1.1x, so the car no longer stops way short of the corner.
+    const bite=1.1*brkA;
     if(vF>1.5){vF-=BRAKE*bite*(grass?0.55:dirt?DIRT_BRAKE:1)*dt;st.braking=true;if(vF<0)vF=0;}
     else if(!gas)vF=Math.max(vF-8*dt,-9);
   }
@@ -1815,7 +1826,7 @@ function step(dt){
   // At high speed the old lock asked for 10-40x more turn than the tyres could give, so the
   // first few % of stick used up all the grip and the rest did nothing. Now full lock is scaled
   // to ~1.25x the grip limit: the whole stick/tilt range stays useful, with a bit left for slides.
-  const gripAngle=Math.atan(1.45*(1+0.3*dig+0.25*trail)*Math.max(latMax,10)*WB/Math.max(v*v,1));
+  const gripAngle=Math.atan(1.2*(1+0.3*dig+0.25*trail)*Math.max(latMax,10)*WB/Math.max(v*v,1));
   const maxAngle=Math.min(0.5*(1-0.6*Math.min(1,v/(320*SF))),Math.max(0.012,gripAngle));
   const angle=st.steer*maxAngle;
   const yawReq=-vF*Math.tan(angle)/WB;
@@ -1837,13 +1848,13 @@ function step(dt){
   st.sideT+=dt;
   const turning=Math.min(1,Math.abs(st.steer)*1.6),moving=Math.min(1,Math.max(0,(v-12)/30));
   const power=gasA*turning*(0.3+0.7*over)*moving;
-  const slideDrive=(power*0.75+st.unlock*0.45*turning)*Math.min(1,v/45);
+  const slideDrive=(power*0.4+st.unlock*0.3*turning)*Math.min(1,v/45);   // 1.3.24: was 0.75 / 0.45 (cars wandered)
   if(Math.abs(yawReq)>1e-4)yaw+=Math.sign(yawReq)*slideDrive;           // front leads, rear swings out
 
   // lateral grip: strong normally; lets go with power over the limit, during an unlock, or braking mid-corner
   let grip=lateralGrip;
   if(saturated)grip*=0.85;
-  grip*=1-0.6*Math.min(1,power*1.2+0.6*st.unlock);
+  grip*=1-0.4*Math.min(1,power*1.2+0.6*st.unlock);   // 1.3.24: was 0.6
   if(st.braking&&Math.abs(st.steer)>0.3)grip*=0.9;
   // counter-steer / lift: tyres bite back; never let the slip angle run away into a spin
   const slipAng=Math.atan2(Math.abs(vR),Math.max(1,Math.abs(vF)));
@@ -1866,7 +1877,7 @@ function step(dt){
   }
   st.vx=fx*vF+rx*vR; st.vz=fz*vF+rz*vR;
   // yaw has a little inertia, so energy carries through the transition
-  st.yawRate+=(yaw-st.yawRate)*Math.min(1,dt/(0.11-0.055*Math.min(1,v/(200*SF)))); // snappier turn-in at speed
+  st.yawRate+=(yaw-st.yawRate)*Math.min(1,dt/((CC===100?0.17:0.14)-0.05*Math.min(1,v/(200*SF))));   // 1.3.24: a touch more yaw inertia (karts most) // snappier turn-in at speed
   st.h+=st.yawRate*dt;
   st.x+=st.vx*dt; st.z+=st.vz*dt;
   st.vF=vF;st.vR=vR;
@@ -2019,18 +2030,18 @@ const ghostGroup=new THREE.Group();scene.add(ghostGroup);let ghosts=[];
 // a body colour (c), a twin pinstripe colour (s) and a curved side accent (a) in a shape (style):
 //   rear  = sweep over the lower back / tail     front = sweep over the nose
 //   rocker = wavy lower-third band               blade = curved slash across the door (over the numbers)
-const SKINS=[
-  {n:'azure',  c:[0.18,0.42,0.92],a:[1.0,0.54,0.12],s:[0.96,0.96,0.96],style:'rear',  h:'complementary'},
-  {n:'butter', c:[0.95,0.86,0.45],a:[0.91,0.45,0.16],s:[0.48,0.12,0.17],style:'blade', h:'warm analogous'},
-  {n:'magenta',c:[0.88,0.22,0.6], a:[0.23,0.17,0.56],s:[0.96,0.79,0.27],style:'front', h:'split complementary'},
-  {n:'snow',   c:[0.92,0.93,0.95],a:[0.78,0.13,0.16],s:[0.11,0.25,0.56],style:'rocker',h:'triad'},
-  {n:'onyx',   c:[0.07,0.075,0.085],a:[0.18,0.82,0.75],s:[1.0,0.31,0.63],style:'blade',h:'neon on black'},
-  {n:'amber',  c:[1.0,0.62,0.12],a:[0.48,0.12,0.17],s:[1.0,0.88,0.4],  style:'rear',  h:'warm analogous'},
-  {n:'teal',   c:[0.16,0.68,0.64],a:[1.0,0.44,0.35],s:[1.0,0.95,0.82],style:'front', h:'complementary'},
-  {n:'maroon', c:[0.45,0.1,0.15], a:[1.0,0.54,0.12],s:[1.0,0.82,0.25],style:'rocker',h:'maroon / orange / yellow'},
-  {n:'petrol', c:[0.16,0.52,0.22],a:[0.96,0.79,0.27],s:[0.96,0.96,0.96],style:'rear', h:'analogous + white'}];
+const SKINS=[   // r19 house rule: no cyan, yellow or magenta paint (same family as visuals/liveries.js)
+  {n:'azure',c:[0.18,0.42,0.90],a:[1.00,0.54,0.12],s:[0.95,0.95,0.93],style:'rear'},
+  {n:'verde',c:[0.06,0.29,0.17],a:[0.90,0.85,0.74],s:[0.79,0.52,0.23],style:'blade'},
+  {n:'ember',c:[0.79,0.34,0.10],a:[0.07,0.07,0.09],s:[0.95,0.95,0.93],style:'front'},
+  {n:'pearl',c:[0.91,0.91,0.92],a:[0.77,0.07,0.18],s:[0.07,0.14,0.31],style:'rocker'},
+  {n:'gunmetal',c:[0.23,0.25,0.28],a:[0.18,0.44,0.88],s:[0.95,0.95,0.93],style:'blade'},
+  {n:'bordeaux',c:[0.34,0.06,0.13],a:[0.78,0.80,0.82],s:[0.79,0.52,0.23],style:'rear'},
+  {n:'onyx',c:[0.07,0.07,0.09],a:[0.83,0.16,0.16],s:[0.83,0.16,0.16],style:'front'},
+  {n:'violet',c:[0.29,0.16,0.55],a:[0.95,0.95,0.93],s:[1.00,0.45,0.09],style:'rocker'},
+  {n:'steel',c:[0.30,0.44,0.55],a:[0.95,0.95,0.93],s:[0.07,0.14,0.31],style:'rear'}];
 // rival names follow the livery (same order as SKINS and the race-setup grid)
-const RIVALS=[{tag:'AZR',n:'Azure'},{tag:'BTR',n:'Butter'},{tag:'MAG',n:'Magenta'},{tag:'SNO',n:'Snow'},{tag:'ONX',n:'Onyx'},{tag:'AMB',n:'Amber'},{tag:'TEA',n:'Teal'},{tag:'MRN',n:'Maroon'},{tag:'PTL',n:'Petrol'}];
+const RIVALS=[{tag:'AZR',n:'Azure'},{tag:'VRD',n:'Verde'},{tag:'EMB',n:'Ember'},{tag:'PRL',n:'Pearl'},{tag:'GUN',n:'Gunmetal'},{tag:'BDX',n:'Bordeaux'},{tag:'ONX',n:'Onyx'},{tag:'VIO',n:'Violet'},{tag:'STL',n:'Steel'}];
 const LIVERY_CSS=SKINS.map(k=>'#'+k.c.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join(''));
 const boxGhosts=[];
 {const blk=new THREE.MeshStandardMaterial({color:0x111214,roughness:.7});
@@ -2403,6 +2414,7 @@ function finishRace(){
   const s2=arcade?standings():[{me:true}],pos=s2.findIndex(e=>e.me)+1;
   const bestLap=lapTimes.length?Math.min(...lapTimes):null;
   lastResult={d:new Date().toISOString().slice(0,10),track:TRK.id,car:VEH.id,cc:CC,mode:GAMEMODE,trans:GEARBOX,drive:MODES[MODE].n,laps:lapTimes.map(t=>+t.toFixed(3)),best:bestLap,total:arcade?raceTime:null,top:Math.round(topSpeed*2.23694),pos:arcade?pos:null,field:arcade?GRID_N:1};
+  notifyPocketControls();
   if(arcade)saveField();else if(lapTimes.length)saveResult(lastResult);
   RES.podium=null;gsPlay('chime.best');
   if(arcade&&rewardRun&&lapTimes.length>=ARCADE_LAPS){rewardRun.laps=lapTimes.slice(0,ARCADE_LAPS);
@@ -2426,7 +2438,7 @@ function finishRace(){
   resultsNav.active=true;setTimeout(()=>resultsNav.focus(0),60);
   hideMsg();
 }
-function resultsClose(){if(!finished&&!AUTO.on)return;finished=false;AUTO.on=false;document.body.classList.remove('finished');if(resultsNav)resultsNav.active=false;camInit=false;}
+function resultsClose(){if(!finished&&!AUTO.on)return;finished=false;AUTO.on=false;document.body.classList.remove('finished');if(resultsNav)resultsNav.active=false;camInit=false;notifyPocketControls();}
 function updShare(){let on=false;try{on=localStorage.getItem('gp747share')==='1';}catch(_){}$('shareBtn').textContent='SHARE TIMES: '+(on?'ON':'OFF');
   $('shareNote').textContent=on?'Thanks. Your times will go up when the online boards open on jerm747.games.':'Opt-in. Times stay on this device until online boards go live.';}
 
@@ -2622,10 +2634,14 @@ function joyMove(e){
   const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,rad=r.width*0.36;
   let dx=e.clientX-cx,dy=e.clientY-cy;const L=Math.hypot(dx,dy);if(L>rad){dx*=rad/L;dy*=rad/L;}
   knob.style.transform=`translate(${dx}px,${dy}px)`;stem.style.transform=`translate(${dx*0.4}px,${dy*0.4}px)`;
-  let v=dx/rad;input.rawX=v;{const DZ=0.12,a=Math.abs(v);v=a<DZ?0:Math.sign(v)*(a-DZ)/(1-DZ);}
-  // expo curve (like RC radio expo): light around centre, ramps up hard past halfway
-  const a=Math.abs(v),EXPO=0.7;
-  input.steerJoy=Math.sign(v)*((1-EXPO)*a+EXPO*a*a*a);
+  input.rawX=dx/rad;
+  input.steerJoy=touchSteering(input.rawX);
+}
+function touchSteering(raw){
+  // Shared by the in-race thumbstick and the Pocket Player.
+  const deadZone=0.12, expo=0.7;
+  const travel=Math.max(0,(Math.abs(raw)-deadZone)/(1-deadZone));
+  return Math.sign(raw)*((1-expo)*travel+expo*travel**3);
 }
 joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(e.pointerId);input.joyActive=true;joyMove(e);initAudio();});
 joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
@@ -2735,7 +2751,31 @@ function cycleCam(){camIdx=(camIdx+1)%CAMS.length;$('camBtn').textContent='CAM: 
 $('camBtn').addEventListener('click',cycleCam);
 // Pocket Player: Select (and Y in automatic) changes the view; the Pocket reads the gearbox to label X / Y for manual shifting.
 window.PocketSelect=()=>{cycleCam();return true;};
-window.GP747Pocket={get gearbox(){return GEARBOX==='manual'?'manual':'auto';}};
+function notifyPocketControls(){
+  dispatchEvent(new Event('gp747pocketcontrols'));
+}
+window.GP747Pocket={
+  get gearbox(){return GEARBOX==='manual'?'manual':'auto';},
+  get driving(){return !paused&&!finished;},
+  command(action){
+    rsSkip();
+    if(action==='view')cycleCam();
+    if(action==='up')input.shiftUp=true;
+    if(action==='down')input.shiftDown=true;
+  },
+  drive(steer,gas,brake){
+    const starting=(steer!==null&&pocketDrive.steer===null)
+      ||(gas>0&&pocketDrive.gas===0)||(brake>0&&pocketDrive.brake===0);
+    pocketDrive.steer=steer;
+    pocketDrive.gas=gas;
+    pocketDrive.brake=brake;
+    if(starting&&!paused&&!finished){
+      rsSkip();
+      initAudio();
+      if(audio?.ac.state==='suspended')audio.ac.resume();
+    }
+  }
+};
 const menu=$('menu');
 $('menuBtn').addEventListener('click',e=>{e.stopPropagation();menu.classList.toggle('open');});
 $('showBtn').addEventListener('click',()=>{location.assign(GPLaunch.link('showroom.html'));});
@@ -2749,7 +2789,7 @@ const GRIPA_BY_DIFF={easy:3,medium:2,hard:1};
 const GRIPA={i:2,k:2.5};try{const v=parseInt(localStorage.getItem('gp747gripassist'));if(v>=0&&v<4)GRIPA.i=v;}catch(_){}
 function setGripAssist(i,say){GRIPA.i=i;GRIPA.k=GRIPA_LEVELS[i].k;try{localStorage.setItem('gp747gripassist',String(i));}catch(_){}
   const b=$('gripBtn');if(b)b.textContent='TRACK GRIP ASSIST: '+GRIPA_LEVELS[i].n;if(say)showMsg('GRIP ASSIST · '+GRIPA_LEVELS[i].n,GRIPA_LEVELS[i].d,1800);}
-function updGear(){$('gearBtn').textContent='GEARBOX: '+(GEARBOX==='manual'?'MANUAL':'AUTOMATIC');document.body.classList.toggle('manual',GEARBOX==='manual');}
+function updGear(){$('gearBtn').textContent='GEARBOX: '+(GEARBOX==='manual'?'MANUAL':'AUTOMATIC');document.body.classList.toggle('manual',GEARBOX==='manual');notifyPocketControls();}
 $('gameBtn').addEventListener('click',()=>{GAMEMODE=GAMEMODE==='arcade'?'trial':'arcade';GPLaunch.set('mode',GAMEMODE==='arcade'?'arcade':'time-trial');document.body.classList.toggle('trial',GAMEMODE==='trial');updGame();menuPaused=false;menu.classList.remove('open');if(paused)setPause(false);startRace(true);});
 $('gripBtn').addEventListener('click',()=>setGripAssist((GRIPA.i+1)%GRIPA_LEVELS.length,true));setGripAssist(GRIPA.i,false);
 $('gearBtn').addEventListener('click',()=>{GEARBOX=GEARBOX==='manual'?'auto':'manual';GPLaunch.set('transmission',GEARBOX==='manual'?'manual':'automatic');updGear();});
@@ -2894,7 +2934,7 @@ $('sndBtn').addEventListener('click',()=>setSound(!soundOn));setSound(soundOn,tr
  sl.addEventListener('input',()=>{setVol(sl.value/100);if(!soundOn&&VOL>0)setSound(true);show();});
  pop.addEventListener('pointerdown',e=>{e.stopPropagation();show();});}
 let pauseT=0;
-function setPause(on){const now=performance.now();if(on!==paused&&now-pauseT<350)return;pauseT=now;paused=on;if(on)rumble.stop();document.body.classList.toggle('paused',on);$('pauseBtn').textContent=on?'▶':'❚❚';
+function setPause(on){const now=performance.now();if(on!==paused&&now-pauseT<350)return;pauseT=now;paused=on;if(on)rumble.stop();document.body.classList.toggle('paused',on);notifyPocketControls();$('pauseBtn').textContent=on?'▶':'❚❚';
   if(typeof pauseNav!=='undefined'){pauseNav.active=on&&!finished;if(on&&!finished)setTimeout(()=>pauseNav.focus(0),0);}
   for(const k of ['kL','kR','kU','kD'])input[k]=false;
   if(audio){if(on)audio.ac.suspend();else if(soundOn)audio.ac.resume();}
@@ -3032,7 +3072,7 @@ function pollPad(dt){
   const btn=i=>g.buttons[i]?(g.buttons[i].value||(g.buttons[i].pressed?1:0)):0;
   const LS=GPPad.stick(g,'ls'),RS=GPPad.stick(g,'rs');   // calibrated sticks (null = standard layout)
   // steering: left stick, D-pad, or both (D-pad takes over whenever the stick is centred; it eases in like the keys)
-  const dpx=(GPPad.dpad(g,'r')?1:0)-(GPPad.dpad(g,'l')?1:0),slx=PAD_DPAD?0:dz(LS?LS[0]:(g.axes[0]||0));
+  const dpx=(GPPad.dpad(g,'r')?1:0)-(GPPad.dpad(g,'l')?1:0),pocketPad=!!g.pocket&&dpx!==0,slx=PAD_DPAD||pocketPad?0:dz(LS?LS[0]:(g.axes[0]||0));
   const lx=PAD_DPAD?dpx:slx!==0?slx:(PAD_STICKONLY?0:dpx);
   input.padDpad=lx!==0&&slx===0;
   input.padActive=lx!==0;input.padRaw=lx;
@@ -3098,13 +3138,21 @@ function placedSample(x,y){
     if(Math.abs(lx)<=w/2+10&&Math.abs(ly)<=h/2+10){const lv=Math.ceil((0.25+0.75*Math.min(1,Math.max(0,0.5-ly/h)))*10-1e-6)/10;return k==='gas'?{g:lv,b:0}:{g:0,b:lv};}}
   return {g:0,b:0};
 }
+// The jerm747.games cabinet (same origin, Pocket loaded) that hosts this page, or null when played on its own.
+function gpPocketHost(){try{const w=window.parent;if(w&&w!==window&&w.Jerm747PocketHost)return w;}catch(_){}return null;}
 function ctlApply(){
   if(window.GPPad)GPPad.reload();
   if(!ctlLoad()){ctlPlace();return;}
   const t=CTL.touch||{},sch=CTL.scheme||'touch';
-  // scheme: touch pads only for touch; the Pocket Player, keyboard and controller drive without them
-  setTouch(sch!=='touch',false);
-  document.body.classList.toggle('pocket-drive',sch==='pocket');
+  // scheme: touch pads only for touch; the Pocket Player, keyboard and controller drive without them.
+  // Pocket Player picked in the menus: ask the cabinet to turn the Pocket on (it used to stay off and
+  // leave a full-screen race with no controls). Outside the cabinet there is no Pocket, so touch pads stay.
+  const pocketHost=gpPocketHost();
+  if(sch==='pocket'&&pocketHost){try{pocketHost.postMessage({type:'jerm747-pocket',on:true},location.origin);}catch(_){}}
+  const pocketMissing=sch==='pocket'&&!pocketHost;
+  setTouch(sch!=='touch'&&!pocketMissing,false);
+  document.body.classList.toggle('pocket-drive',sch==='pocket'&&!pocketMissing);
+  if(pocketMissing&&!ctlApply.warned){ctlApply.warned=true;setTimeout(()=>showMsg('POCKET PLAYER','lives on jerm747.games · touch pedals for now',2600),900);}
   setPStack(t.pedals==='stack');
   if(sch==='touch'){if(t.steering==='tilt'&&!TILT.on)setTilt(true,false);else if(t.steering!=='tilt'&&TILT.on)setTilt(false);}
   document.documentElement.style.setProperty('--ctl-op',String((t.opacity||90)/100));

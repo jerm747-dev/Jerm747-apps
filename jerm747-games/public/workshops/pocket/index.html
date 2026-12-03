@@ -374,7 +374,8 @@ function goBack(){
 }
 $('apply').onclick=()=>{
   try {
-    localStorage.setItem(shareKey,JSON.stringify({mode,level}));applied={mode,level};
+    let keep={};try{keep=JSON.parse(localStorage.getItem(shareKey)||'{}')||{};}catch{}   /* keep per-game picks and the shoulder layout */
+    localStorage.setItem(shareKey,JSON.stringify({...keep,mode,level}));applied={mode,level};
     if(embed)parent.postMessage({type:'pocket-workshop-applied'},location.origin);
     say('save-status','Applied · '+(mode==='pad'?'D-pad':'Joystick')+' / '+level);
   } catch {say('save-status','Storage unavailable. These settings are for this test only.');}

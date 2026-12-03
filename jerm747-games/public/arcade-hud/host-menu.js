@@ -113,13 +113,19 @@ document.addEventListener('keydown',e=>{
   if(!embeddedVisor||!menuOpen||!e.key.startsWith('Arrow')||e.target.closest('#position-map,select')||e.target===stage)return;
   e.preventDefault();navigateHUD(['ArrowUp','ArrowLeft'].includes(e.key)?'prev':'next');
 });
-const lab=byId('pocket-lab'), labFrame=lab.querySelector('iframe'), directionChoice=byId('direction-choice'), labButton=byId('open-workshop');
+const lab=byId('pocket-lab'), labFrame=lab.querySelector('iframe'), directionChoice=byId('direction-choice'), shoulderChoice=byId('shoulder-choice'), labButton=byId('open-workshop');
 function renderPocketControls(){
   const prefs=embeddedVisor&&parent.Jerm747Pocket?.getControls?.();
   const inPanel=panel==='pocket';
-  labButton.hidden=!inPanel;directionChoice.hidden=!prefs||!inPanel;
+  labButton.hidden=!inPanel;directionChoice.hidden=!prefs||!inPanel;shoulderChoice.hidden=!prefs||!inPanel;
   if(prefs)directionChoice.querySelector('.pref-value').textContent=prefs.mode==='pad'?'D-pad':'Joystick';
+  if(prefs)shoulderChoice.querySelector('.pref-value').textContent=prefs.shoulders==='low'?'Below screen':'Top';
 }
+// L / R up top (default) or in a band under the screen; saved once for every game.
+shoulderChoice.addEventListener('click',()=>{
+  const pocket=parent.Jerm747Pocket,prefs=pocket.getControls();
+  pocket.saveControls({...prefs,shoulders:prefs.shoulders==='low'?'top':'low'});renderPocketControls();
+});
 // 747 Pocket Player submenu: on/off for the running game, plus theme and direction
 // control, which are saved once and apply to every game.
 const pocketMenu=byId('pocket-menu'),pocketPanel=byId('pocket-panel');

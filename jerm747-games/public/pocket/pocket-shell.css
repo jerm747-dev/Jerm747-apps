@@ -271,3 +271,72 @@ button:disabled { cursor:default; }
 .legend .key-select,.legend .key-start,.legend .key-lr{border-radius:.35em;font-size:.6em;letter-spacing:.05em;height:1.9em}
 .legend .key-a{background:radial-gradient(ellipse at 50% 30%,#fff1c477,#d29a3c77 55%,#6b440f99);border-color:#ffe6aacc}
 .legend .key-dpad{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23eafcff' d='M7 1h6v6h6v6h-6v6H7v-6H1V7h6z'/%3E%3C/svg%3E") center/62% no-repeat,radial-gradient(ellipse at 50% 30%,#d9fbff66,#3db7e666 55%,#0b4c7499);border-radius:.35em}
+
+/* ---------- Slide-on face buttons: the gaps between A / B / X / Y take a landing finger too ---------- */
+.device .faces { pointer-events:auto; touch-action:none; -webkit-tap-highlight-color:transparent; }
+
+/* ---------- Shoulders below the screen (HUD > 747 Pocket Player > Shoulder buttons) ----------
+   The case grows by one band under the screen and L / R sit in it as two thumb pills,
+   angled slightly toward each hand. Position comes from measure(); finishes keep their colours. */
+.device.low-shoulders .shoulders { inset:0; }
+.device.low-shoulders .shoulder {
+  top:auto; height:auto; padding:0 2.4em; align-items:center; justify-content:center; gap:1.6em;
+  border-radius:4.5em; border:1px solid #0a0c10;
+  box-shadow: inset 0 .35em .25em #ffffff35, inset 0 -.4em .5em #0006, 0 .45em .5em #0008, 0 0 0 .45em #00000022;
+}
+.device.low-shoulders .shoulder-l { transform:rotate(-3deg); border-radius:4.5em 2.2em 2.2em 4.5em; }
+.device.low-shoulders .shoulder-r { transform:rotate(3deg); border-radius:2.2em 4.5em 4.5em 2.2em; flex-direction:row-reverse; }
+.device.low-shoulders .shoulder-r small { text-align:right; }
+.device.low-shoulders .shoulder-l.held { transform:rotate(-3deg) translateY(.5em) scale(.98); }
+.device.low-shoulders .shoulder-r.held { transform:rotate(3deg) translateY(.5em) scale(.98); }
+.device.low-shoulders .shoulder span { font-size:max(10px,2.6em); }
+.device.low-shoulders .shoulder small { flex:0 1 auto; }
+
+/* 747 GP race controls fit the same portrait and landscape control wells. */
+.pedal-pressure {display:none}
+.gp-race-controls .pocket-stick {
+  background:radial-gradient(circle,#20262c 0 20%,#181c21 62%,#303840 64% 67%,#12161a 69%);
+  box-shadow:inset 0 0 0 .35em #626b73,inset 0 1em 2em #07090b,0 .45em .7em #0009;
+}
+.gp-race-controls .pocket-stick span {
+  width:50%;height:50%;
+  background:radial-gradient(circle at 50% 45%,#464e55 0 42%,#6b737b 55%,#323941 64%,#15191e 74%);
+  box-shadow:0 .75em .3em #13161a,0 1.1em 1.5em #0009;
+}
+.gp-race-controls .faces {
+  display:grid;grid-template-columns:1.12fr 1fr;grid-template-rows:9em 23em;
+  gap:2em 2.2em;padding:0 2em;align-content:center;
+}
+.device.gp-race-controls .faces .face {
+  position:relative;inset:auto;width:100%;height:100%;min-width:0;
+}
+.gp-race-controls .face[data-key=y] {grid-area:1 / 2}
+.gp-race-controls .face[data-key=x] {grid-area:1 / 1}
+.gp-race-controls .face:is([data-key=x],[data-key=y]):disabled {visibility:hidden}
+.gp-race-controls .face[data-key=a] {grid-area:2 / 2;--pedal-color:#f1af4b;--pedal-fill:#814711}
+.gp-race-controls .face[data-key=b] {grid-area:2 / 1;--pedal-color:#ff8f80;--pedal-fill:#8c332b}
+.device.gp-race-controls .faces .face:is([data-key=a],[data-key=b]) {
+  padding:.65em;border-radius:2.5em;
+  background:linear-gradient(165deg,#9ca1a4,#363d44 24%,#171c20 68%,#596169);
+  box-shadow:0 .45em .5em #000c,0 .9em 1.4em #0007;
+  transform:none;
+}
+.gp-race-controls .face:is([data-key=a],[data-key=b]) .button-face {
+  position:relative;isolation:isolate;overflow:hidden;border-radius:1.9em;
+  justify-content:center;gap:.4em;color:var(--pedal-color);
+  background:repeating-linear-gradient(0deg,#0001 0 1px,transparent 1px .55em),linear-gradient(#4b535b,#252c33 44%,#1a1f24);
+  box-shadow:inset 0 .25em .45em #fff4,inset 0 -.65em .45em #0008;
+  transform:translateY(var(--travel,0em));transition:transform 100ms ease-out;
+}
+.gp-race-controls .face:is([data-key=a],[data-key=b]) .button-face::before {
+  content:"";position:absolute;inset:auto 0 0;height:var(--pressure,0%);z-index:-1;
+  border-radius:inherit;transform:none;
+  background:linear-gradient(to top,var(--pedal-fill),color-mix(in srgb,var(--pedal-fill),var(--pedal-color) 27%));
+}
+.gp-race-controls .face:is([data-key=a],[data-key=b]) .face-letter {display:none}
+.gp-race-controls .face:is([data-key=a],[data-key=b]) .action-name {color:inherit}
+.gp-race-controls .pedal-pressure {
+  display:block;color:#f0f2f3;font:600 clamp(9px,2.2em,13px)/1 ui-monospace,monospace;
+}
+
+.gp-race-controls .face:is([data-key=a],[data-key=b]) .button-face::after {border-radius:inherit}

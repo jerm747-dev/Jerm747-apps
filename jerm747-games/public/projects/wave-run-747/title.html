@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>747 Wave Run · Wicked Splash</title>
+<style>
+/* 747 Wave Run: Wicked Splash, title screen (r19 draft).
+   The approved cover art (logo included) with a slow drift.
+   Light rain and an occasional lightning flash play over it. */
+:root{--display:"Chakra Petch",ui-sans-serif,system-ui,sans-serif;--ink:#f4f7fb;--gold:#ffc83d;--pink:#ff3d8b;--purple:#8a4dff;--sea:#38d6e8}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05070d;color:var(--ink);font-family:var(--display);overflow:hidden}
+.stage{position:fixed;inset:0}
+.bg{position:absolute;inset:-3%;background:center 62%/cover no-repeat;animation:drift 26s ease-in-out infinite alternate}
+.bg.cover{inset:0;background:url(story/art/cover-wicked-splash.webp) center top/cover no-repeat;transform-origin:50% 0;animation:drift 26s ease-in-out infinite alternate}
+.bg.fill{inset:0;background:url(story/art/cover-wicked-splash.webp) 64% 100%/auto 118% no-repeat;display:none}
+@media (max-aspect-ratio:4/3){.bg.fill{display:block}.bg.cover{background-size:100% auto;animation:none;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(56vw*.34),transparent calc(56vw*.62));mask-image:linear-gradient(180deg,#000 0,#000 calc(56vw*.34),transparent calc(56vw*.62))}}   /* tall screens: the logo band across the top, then the cover zoomed on Riptide below */
+@keyframes drift{from{transform:scale(1)}to{transform:scale(1.04)}}
+@keyframes turn{0%,30%{opacity:0}45%,85%{opacity:1}100%{opacity:0}}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 0%,transparent 62%,#05070dcc 100%)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+body>.tour{position:absolute;left:0;right:0;bottom:calc(max(64px,env(safe-area-inset-bottom) + 58px) + 12px + var(--menu-h,0px));text-align:center;text-shadow:0 2px 8px #000;margin:0}
+canvas#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.flash{position:absolute;inset:0;background:#d8ccff;opacity:0;mix-blend-mode:screen;pointer-events:none}
+
+.logo{position:absolute;left:0;right:0;top:max(18px,env(safe-area-inset-top));text-align:center;pointer-events:none;
+  filter:drop-shadow(0 6px 18px #000c)}
+.badge{display:inline-block;font-weight:800;font-size:clamp(14px,2.6vw,26px);letter-spacing:.18em;padding:.18em .7em .14em;border-radius:.4em;
+  background:linear-gradient(90deg,var(--purple),var(--pink));color:#fff;transform:skewX(-10deg)}
+.wordmark{margin:.06em 0 0;font-weight:800;font-style:italic;line-height:.88;font-size:clamp(44px,10vw,118px);letter-spacing:.02em;
+  background:linear-gradient(180deg,#ffffff 0%,#d9f6ff 46%,#7fdcff 54%,#2aa6d6 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-stroke:2px #0b2a44}
+.splash{display:block;margin-top:.1em;font-weight:800;font-style:italic;font-size:clamp(26px,5.6vw,66px);letter-spacing:.06em;line-height:1;
+  background:linear-gradient(180deg,#fff3c4,var(--gold) 48%,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-stroke:1.5px #3a1800;animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-1deg)}}
+.tour{margin-top:.55em;font-size:clamp(10px,1.5vw,14px);letter-spacing:.42em;color:#e7f3ff;text-transform:uppercase}
+.tour i{display:inline-block;width:2.2em;height:1px;background:#e7f3ffaa;vertical-align:middle;margin:0 .8em}
+
+.menu{position:absolute;left:50%;bottom:max(64px,calc(env(safe-area-inset-bottom) + 58px));transform:translateX(-50%);display:flex;gap:10px;flex-wrap:wrap;justify-content:center;width:min(92vw,760px)}
+.menu button{font:700 clamp(13px,1.7vw,16px)/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:#fff;cursor:pointer;
+  padding:.95em 1.4em;border-radius:12px;border:1px solid #ffffff3a;background:#0a1424b8;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  box-shadow:inset 0 1px 0 #ffffff40,0 6px 16px #0008;min-width:9.5em}
+.menu button.main{background:linear-gradient(180deg,#ffcf4a,#ff8a1f);color:#2a1300;border-color:#ffe39a;min-width:13em}
+.menu button small{display:block;margin-top:.35em;font-size:.68em;letter-spacing:.12em;opacity:.8;text-transform:none}
+.menu button:focus-visible,.menu button:hover{outline:2px solid #fff;outline-offset:2px}
+
+.weather{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:6px;flex-wrap:wrap;pointer-events:none}
+.weather span{font:600 10px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;padding:6px 9px;border-radius:999px;background:#06101dcc;border:1px solid #ffffff22;color:#cfe3f5;transition:.4s}
+.weather span.on{background:#ffc83d;color:#251300;border-color:#ffe39a}
+.press{position:absolute;left:0;right:0;bottom:calc(max(64px,env(safe-area-inset-bottom) + 58px) + 4px);text-align:center;font-size:12px;letter-spacing:.3em;opacity:0}
+@media (max-height:460px){.menu{bottom:max(44px,env(safe-area-inset-bottom) + 40px)}.menu button{padding:.7em 1em;min-width:8em}.wordmark{font-size:clamp(36px,8vw,80px)}.tour{display:none}}
+@media (max-width:520px){.menu button{min-width:44%}.menu button.main{min-width:92%}}
+@media (prefers-reduced-motion:reduce){.bg{animation:none}}
+</style></head><body>
+<div class="stage" aria-hidden="true">
+  <div class="bg fill"></div><div class="bg cover"></div>
+  <canvas id="fx"></canvas><div class="flash" id="flash"></div><div class="shade"></div>
+</div>
+<h1 class="sr">747 Wave Run: Wicked Splash</h1>
+<div class="tour"><i></i>Pelican Bay Seasonal Tour<i></i></div>
+<nav class="menu" aria-label="Main menu">
+  <button class="main" id="story">Story · The Tour<small>Five stops. One very grumpy volcano.</small></button>
+  <button id="race">Quick Race</button>
+  <button id="ride">Free Ride</button>
+  <button id="crew">Riders</button>
+</nav>
+<div class="weather" aria-label="Weather on the tour"><span data-w="calm">Calm</span><span data-w="wind">Wind</span><span data-w="rain">Rain</span><span data-w="lightning">Lightning</span><span data-w="spout">Waterspout</span></div>
+<script>
+// Draft wiring: the buttons go to the current race until Story mode and the tour map land.
+for(const id of ['story','race','ride','crew'])document.getElementById(id).addEventListener('click',()=>location.href='./index.html'+(id==='story'?'#story':''));
+
+// Light rain + occasional lightning over the cover; the weather chips cycle through the tour weather.
+const cv=document.getElementById('fx'),g=cv.getContext('2d'),flash=document.getElementById('flash');
+const chips=[...document.querySelectorAll('.weather span')];
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,drops=[];
+function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.width=innerWidth*d;H=cv.height=innerHeight*d;drops=Array.from({length:220},()=>({x:Math.random()*W,y:Math.random()*H,v:.6+Math.random()*.6}))}
+addEventListener('resize',size);size();
+let nextFlash=3,last=performance.now();
+function frame(t){
+  const dt=Math.min(.05,(t-last)/1000);last=t;
+  const s=.5+.5*Math.sin(t/4000);   // weather cycles calm..storm for the chips; rain stays light over the cover
+  g.clearRect(0,0,W,H);
+  if(s>.05&&!calm){
+    g.strokeStyle=`rgba(200,220,255,${.18*s})`;g.lineWidth=Math.max(1,W/1400);g.beginPath();
+    for(const d of drops){d.y+=H*1.6*d.v*dt;d.x-=W*.12*d.v*dt;if(d.y>H){d.y=-20;d.x=Math.random()*W*1.2}g.moveTo(d.x,d.y);g.lineTo(d.x-W*.006,d.y+H*.03)}
+    g.stroke();
+    nextFlash-=dt;if(nextFlash<=0&&s>.6){flash.animate([{opacity:0},{opacity:.28},{opacity:.05},{opacity:.2},{opacity:0}],{duration:520});nextFlash=4+Math.random()*5}
+  }
+  const w=s<.15?'calm':s<.4?'wind':s<.7?'rain':(Math.floor(t/2600)%2?'lightning':'spout');
+  chips.forEach(c=>c.classList.toggle('on',c.dataset.w===w));
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// the tour line sits just above the menu, whatever its height
+const menu=document.querySelector('.menu');const placeTour=()=>document.documentElement.style.setProperty('--menu-h',menu.offsetHeight+'px');addEventListener('resize',placeTour);placeTour();
+</script>
+</body></html>

@@ -1,4 +1,6 @@
 'use strict';
+// Wicked Splash story pack (coming soon): ?pack=wicked-splash swaps in the pack's ski, buoys, gantry and lane balls.
+const PACK=new URLSearchParams(location.search).get('pack')||'';
 (async()=>{
 const $=id=>document.getElementById(id);
 let canvas=$('gfx'),renderer=null,drawFlat=null,device=null;
@@ -22,7 +24,7 @@ const SECRET=(()=>{
     if (r==='skim'||r==='mara') write('rider','skim'); else if (r==='riptide'||r==='reese') write('rider',null);
     if (m==='story') write('story','on'); else if (m==='off') write('story',null);
   }
-  return {mara:read('rider')==='skim', story:read('story')==='on'};
+  return {mara:read('rider')==='skim', story:read('story')==='on'||PACK==='wicked-splash'};   // the pack preview always has Story
 })();
 function flatView(why,forceFlat=false) {
   if(closed || document.documentElement.dataset.renderer==='top-down')return;
@@ -241,16 +243,17 @@ fn shade(world: vec3f, n0: vec3f, base: vec3f, ff: bool) -> vec3f {
 @vertex fn vsBuoy(@location(0) p: vec3f, @location(1) nrm: vec3f, @location(2) col: vec3f, @location(3) inst: vec4f) -> MOut {
   let t = scene.params.x;
   let w = gerstner(inst.xy, t, 8);
-  let a = t * 1.2 + inst.x;
+  let a = select(t * 1.2 + inst.x, inst.x * 1.7 + sin(t * 0.8 + inst.y) * 0.15, col.r + col.g + col.b < 2.99);   // painted buoys sway, the old diamond spins
   let c = cos(a); let s = sin(a);
   let lp = p * inst.w;
   let rp = vec3f(lp.x * c - lp.z * s, lp.y, lp.x * s + lp.z * c);
   let rn = vec3f(nrm.x * c - nrm.z * s, nrm.y, nrm.x * s + nrm.z * c);
   let wp = rp + w.pos + vec3f(0.0, 0.55 * inst.w / 0.6, 0.0);
   let pulse = 0.5 + 0.5 * sin(t * 6.0);
-  var tint = vec3f(1.0, 0.42, 0.08) * 1.6;                       // regular gate
-  if (inst.z > 1.5) { tint = vec3f(1.6, 1.6, 1.7); }             // start/finish
-  if (inst.z > 0.5 && inst.z < 1.5) { tint = vec3f(0.3, 1.0, 1.1) * (1.6 + pulse * 1.4); } // next gate
+  let painted = col.r + col.g + col.b < 2.99;                   // Meshy checkered buoy (old diamond is plain white)
+  var tint = select(vec3f(1.0, 0.42, 0.08) * 1.6, vec3f(1.15), painted);                       // regular gate
+  if (inst.z > 1.5) { tint = select(vec3f(1.6, 1.6, 1.7), vec3f(1.45, 1.45, 1.5), painted); }   // start/finish
+  if (inst.z > 0.5 && inst.z < 1.5) { tint = select(vec3f(0.3, 1.0, 1.1) * (1.6 + pulse * 1.4), mix(vec3f(1.15), vec3f(0.35, 1.25, 1.35) * (1.4 + pulse * 1.2), 0.6), painted); } // next gate
   var o: MOut;
   o.pos = scene.viewProj * vec4f(wp, 1.0); o.world = wp; o.n = rn; o.col = tint * col;
   return o;
@@ -572,8 +575,11 @@ struct KO { @builtin(position) pos: vec4f, @location(0) world: vec3f, @location(
   var n = normalize(k.n); if (!ff) { n = -n; }
   let v = normalize(scene.camPos.xyz - k.world);
   let S = sunDir(); let sc = sunCol(); let day = scene.sun.w;
-  let band = step(0.5, fract((k.ly + 0.35) * 2.4));
-  var alb = mix(vec3f(0.82, 0.05, 0.04), vec3f(0.94, 0.93, 0.92), band);
+  ${PACK==='wicked-splash'
+    ?`let band = step(0.88, k.ly);                                   // Wicked Splash: yellow lane balls, white cap
+  var alb = mix(vec3f(0.95, 0.66, 0.03), vec3f(0.94, 0.93, 0.92), band);`
+    :`let band = step(0.5, fract((k.ly + 0.35) * 2.4));
+  var alb = mix(vec3f(0.82, 0.05, 0.04), vec3f(0.94, 0.93, 0.92), band);`}
   var emit = vec3f(0.0);
   if (k.ly > 0.9) { alb = vec3f(0.15); }
   if (k.ly > 1.13) {
@@ -729,7 +735,11 @@ async function initRenderer(device, signal) {
   for(let j=0,k=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;gridI.set([a,c,b,b,c,d],k);k+=6;}
 
   const mkBuf=(data,usage)=>{const b=device.createBuffer({size:data.byteLength,usage:usage|GPUBufferUsage.COPY_DST});device.queue.writeBuffer(b,0,data);return b;};
-  const buoyData=buoyMesh();
+  // Wicked Splash course kit (Meshy Harbor Course Markers, colours baked per triangle): checkered gate buoys + start gantry.
+  async function propFile(name){try{const r=await fetch('./props/'+name+'?v=1',{signal});if(!r.ok)throw 0;return new Float32Array(await r.arrayBuffer());}catch(e){if(signal?.aborted)throw e;return null;}}
+  const [kitBuoy,kitGantry]=PACK==='wicked-splash'?await Promise.all([propFile('buoy-checker.bin'),propFile('gantry.bin')]):[null,null];
+  if(kitBuoy)for(let i=6;i<kitBuoy.length;i+=9){kitBuoy[i]=Math.min(kitBuoy[i],.99);kitBuoy[i+1]=Math.min(kitBuoy[i+1],.99);kitBuoy[i+2]=Math.min(kitBuoy[i+2],.99);}   // < 3 total = 'painted' in vsBuoy
+  const buoyData=kitBuoy||buoyMesh(), KIT_BUOY=!!kitBuoy;
   // Neon Wave 747 hull: int16 local positions, int8 normals. Rider: posed in ski space, with UVs and braid coords.
   async function bufferFile(name,bytes,dir='./v014/') {
     const response=await fetch(dir+name,{signal});
@@ -741,16 +751,28 @@ async function initRenderer(device, signal) {
   // Secret rider: Mara "Skim" Bennett on her Aqua Surge (one textured model, rider and ski together,
   // already in game space). Riptide stays the default and loads exactly as before.
   const MARA=SECRET.mara;
-  const CHAR_COUNT=MARA?124500:85137;
+  // Wicked Splash pack: each rider is one seated rider-on-ski model (Meshy, ~5k triangles, 2K texture),
+  // like Mara's: Riptide on his purple ski, or Skim on the pink Velocity when Mara is unlocked.
+  const PACK_RIDER=PACK==='wicked-splash'?(MARA?{name:'skim',vb:116976,ib:32532}:{name:'riptide',vb:112536,ib:30984}):null;
+  const COMBINED=MARA||!!PACK_RIDER;   // rider and ski in one model: no separate ski mesh
+  const CHAR_COUNT=PACK_RIDER?PACK_RIDER.ib/2:MARA?124500:85137;
   const [skiVertices,skiIndices,riderVertices,riderIndices]=await Promise.all([
     bufferFile('ski-vb.bin',164040),
     bufferFile('ski-ib.bin',106224),
-    MARA?bufferFile('mara-vb.bin',1223256,'./rider-mara/'):bufferFile('rider-vb.bin',652896),
-    MARA?bufferFile('mara-ib.bin',249000,'./rider-mara/'):bufferFile('rider-ib.bin',170274)
+    PACK_RIDER?bufferFile(PACK_RIDER.name+'-vb.bin',PACK_RIDER.vb,'./riders/'):MARA?bufferFile('mara-vb.bin',1223256,'./rider-mara/'):bufferFile('rider-vb.bin',652896),
+    PACK_RIDER?bufferFile(PACK_RIDER.name+'-ib.bin',PACK_RIDER.ib,'./riders/'):MARA?bufferFile('mara-ib.bin',249000,'./rider-mara/'):bufferFile('rider-ib.bin',170274)
   ]);
   const idxBuf=u8=>{const pad=new Uint8Array(Math.ceil(u8.byteLength/4)*4);pad.set(u8);return mkBuf(pad,GPUBufferUsage.INDEX);};
   const skiVB2=mkBuf(skiVertices,GPUBufferUsage.VERTEX),skiIB2=idxBuf(skiIndices);
   const charVB=mkBuf(riderVertices,GPUBufferUsage.VERTEX),charIB=idxBuf(riderIndices);
+  // Wicked Splash pack: Riptide rides the Purple Thundercraft (Meshy model, textured, same format as the
+  // rider). Its deck sits ~0.24 m higher than the old Neon Wave, so the rider is lifted to match.
+  // Only in the Wicked Splash pack (?pack=wicked-splash); ?ski=classic there brings back the old Neon Wave 747.
+  const NEW_SKI=!COMBINED&&PACK==='wicked-splash';   // only if a pack rider model is missing (kept as a fallback path)
+  if(PACK_RIDER&&!MARA){const sp=document.querySelector('.rider span');if(sp)sp.textContent='on the Purple Thundercraft';}
+  const RIDER_LIFT=NEW_SKI?0.24:0, LIFT=new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,RIDER_LIFT,0,1]);
+  let tcVB=null,tcIB=null;const TC_COUNT=94056/2;
+  if(NEW_SKI){const [v,i]=await Promise.all([bufferFile('thundercraft-vb.bin',265536,'./skis/'),bufferFile('thundercraft-ib.bin',94056,'./skis/')]);tcVB=mkBuf(v,GPUBufferUsage.VERTEX);tcIB=idxBuf(i);}
   // local (Z-up, nose at -X) -> game (Y-up, nose at +Z), scaled to a ~3 m ski with the hull bottom at the origin
   const MS=1.58, MZ0=-(-0.2943280339241028);
   const MODEL_FIX=new Float32Array([0,0,-MS,0, -MS,0,0,0, 0,MS,0,0, 0,MZ0*MS,0,1]);
@@ -838,6 +860,27 @@ async function initRenderer(device, signal) {
     return new Float32Array(v);
   }
   const startData=startMesh(), startVB=mkBuf(startData,GPUBufferUsage.VERTEX);
+  const gantryVB=kitGantry?mkBuf(kitGantry,GPUBufferUsage.VERTEX):null;
+  // The gantry's own four red lamps (Meshy model) become the start lights: one more lights red each
+  // second of the countdown, all four flash green on GO, then they rest dark. Colour above 1 = glow.
+  const gantryLamps=[[],[],[],[]], gantryOrig=kitGantry?kitGantry.slice():null; let gantryLampSig='';
+  if(kitGantry)for(let t=0;t<kitGantry.length;t+=27){
+    let cx=0,cy=0;for(let v=0;v<3;v++){cx+=kitGantry[t+v*9]/3;cy+=kitGantry[t+v*9+1]/3;}
+    const r=kitGantry[t+6],g=kitGantry[t+7];
+    if(r>g*1.5&&r>.08&&cy>7.6&&cy<9.8&&Math.abs(cx)<3.8)gantryLamps[cx<-1.7?0:cx<0?1:cx<1.5?2:3].push(t);
+  }
+  function gantryLights(){
+    if(!gantryVB)return;
+    const lit=state==='countdown'||(state==='paused'&&cdT>0)?Math.max(0,Math.min(3,4-Math.ceil(cdT))):0;
+    const green=(state==='race'||state==='paused')&&cdT<=0&&raceT<1.4;
+    const sig=green?'g':'r'+lit;if(sig===gantryLampSig)return;gantryLampSig=sig;
+    gantryLamps.forEach((tris,i)=>{const on=green||i<lit;
+      for(const t of tris)for(let v=0;v<3;v++){const o=t+v*9+6,r=gantryOrig[o],g=gantryOrig[o+1],b=gantryOrig[o+2];
+        if(!on){kitGantry[o]=r*.14;kitGantry[o+1]=g*.14;kitGantry[o+2]=b*.14;}
+        else if(green){kitGantry[o]=.08+r*.1;kitGantry[o+1]=1.7+r*1.6;kitGantry[o+2]=.12+r*.15;}
+        else{kitGantry[o]=1.7+r*1.8;kitGantry[o+1]=.04+g*.5;kitGantry[o+2]=.03+b*.4;}}});
+    device.queue.writeBuffer(gantryVB,0,kitGantry);
+  }
   const startInst=device.createBuffer({size:32,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST}), startIData=new Float32Array(8);
   const rampData=rampMesh(), padData=padMesh();
   const rampVB=mkBuf(rampData,GPUBufferUsage.VERTEX), padVB=mkBuf(padData,GPUBufferUsage.VERTEX);
@@ -861,18 +904,34 @@ async function initRenderer(device, signal) {
   const sceneBG=device.createBindGroup({layout:sceneBGL,entries:[{binding:0,resource:{buffer:sceneBuf}}]});
   const skiBuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
   const skiBG=device.createBindGroup({layout:objBGL,entries:[{binding:0,resource:{buffer:skiBuf}}]});
-  const charImg=new Image(); charImg.src=MARA?'./rider-mara/mara.jpg?v=1':'./v014/rider.jpg'; await charImg.decode();
   const TEX=2048, MIPS=Math.floor(Math.log2(TEX))+1;
-  const charTex=device.createTexture({size:[TEX,TEX],format:'rgba8unorm',mipLevelCount:MIPS,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT});
-  for(let l=0,sz=TEX;l<MIPS;l++,sz=Math.max(1,sz>>1)){
-    const bmp=await createImageBitmap(charImg,{resizeWidth:sz,resizeHeight:sz,resizeQuality:'high'});
-    try { device.queue.copyExternalImageToTexture({source:bmp},{texture:charTex,mipLevel:l},[sz,sz]); } finally { bmp.close(); }
+  async function loadTex(src){
+    const img=new Image(); img.src=src; await img.decode();
+    const t=device.createTexture({size:[TEX,TEX],format:'rgba8unorm',mipLevelCount:MIPS,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT});
+    for(let l=0,sz=TEX;l<MIPS;l++,sz=Math.max(1,sz>>1)){
+      const bmp=await createImageBitmap(img,{resizeWidth:sz,resizeHeight:sz,resizeQuality:'high'});
+      try { device.queue.copyExternalImageToTexture({source:bmp},{texture:t,mipLevel:l},[sz,sz]); } finally { bmp.close(); }
+    }
+    return t;
   }
+  const [charTex,tcTex]=await Promise.all([loadTex(PACK_RIDER?'./riders/'+PACK_RIDER.name+'.jpg?v=1':MARA?'./rider-mara/mara.jpg?v=1':'./v014/rider.jpg'),NEW_SKI?loadTex('./skis/thundercraft.jpg?v=1'):null]);
   const charSamp=device.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear',maxAnisotropy:8,addressModeU:'clamp-to-edge',addressModeV:'clamp-to-edge'});
   const charBGL=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type:'uniform'}},
     {binding:1,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'filtering'}},{binding:2,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:'float'}}]});
   const charBuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
   const charBG=device.createBindGroup({layout:charBGL,entries:[{binding:0,resource:{buffer:charBuf}},{binding:1,resource:charSamp},{binding:2,resource:charTex.createView()}]});
+  // Rivals (Story mode): seated rider-on-ski models, drawn opaque like the player.
+  const RIVAL_MODELS=[{name:'drift',vb:77640,ib:25272},{name:'coldsnap',vb:95040,ib:29700}];
+  const rivalGPU=(SECRET.story||PACK==='wicked-splash')?await Promise.all(RIVAL_MODELS.map(async m=>{
+    try{
+      const [v,i,tex]=await Promise.all([bufferFile(m.name+'-vb.bin',m.vb,'./riders/'),bufferFile(m.name+'-ib.bin',m.ib,'./riders/'),loadTex('./riders/'+m.name+'.jpg?v=1')]);
+      const buf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+      return {vb:mkBuf(v,GPUBufferUsage.VERTEX),ib:idxBuf(i),count:m.ib/2,buf,bg:device.createBindGroup({layout:charBGL,entries:[{binding:0,resource:{buffer:buf}},{binding:1,resource:charSamp},{binding:2,resource:tex.createView()}]})};
+    }catch(e){ if(signal?.aborted) throw e; return null; }
+  })):[];
+  const tcBuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}), ghostTcBuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+  const tcBG=NEW_SKI?device.createBindGroup({layout:charBGL,entries:[{binding:0,resource:{buffer:tcBuf}},{binding:1,resource:charSamp},{binding:2,resource:tcTex.createView()}]}):null;
+  const ghostTcBG=NEW_SKI?device.createBindGroup({layout:charBGL,entries:[{binding:0,resource:{buffer:ghostTcBuf}},{binding:1,resource:charSamp},{binding:2,resource:tcTex.createView()}]}):null;
   const L1=device.createPipelineLayout({bindGroupLayouts:[sceneBGL]}), L2=device.createPipelineLayout({bindGroupLayouts:[sceneBGL,objBGL]});
   const mod=code=>device.createShaderModule({code});
   const propMod=mod(PROP_WGSL), markMod=mod(MARK_WGSL), banMod=mod(BANNER_WGSL), charMod=mod(CHAR_WGSL), archMod=mod(ARCH_WGSL), skyMod=mod(SKY_WGSL), waterMod=mod(WATER_WGSL), meshMod=mod(MESH_WGSL), sprayMod=mod(SPRAY_WGSL), modelMod=mod(MODEL_WGSL);
@@ -898,6 +957,10 @@ async function initRenderer(device, signal) {
     vertex:{module:archMod,entryPoint:'vsArch',buffers:[{arrayStride:32,attributes:[{shaderLocation:0,offset:0,format:'float32x3'},{shaderLocation:1,offset:12,format:'float32x3'},{shaderLocation:2,offset:24,format:'float32x2'}]},
       {arrayStride:16,stepMode:'instance',attributes:[{shaderLocation:3,offset:0,format:'float32x4'}]}]},
     fragment:{module:archMod,entryPoint:'fsArch',targets:[{format}]},primitive:prim,depthStencil:ds(true,'less'),multisample:ms});
+  const gantryBuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+  const gantryBG=device.createBindGroup({layout:objBGL,entries:[{binding:0,resource:{buffer:gantryBuf}}]});
+  const gantryPipe=kitGantry?await device.createRenderPipelineAsync({layout:L2,vertex:{module:meshMod,entryPoint:'vsSki',buffers:[meshAttrs]},
+    fragment:{module:meshMod,entryPoint:'fsMesh',targets:[{format}]},primitive:prim,depthStencil:ds(true,'less'),multisample:ms}):null;
   const ghostBlend={format,blend:{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}}};
   const [charPipe,propPipe,markPipe,banPipe,archPipe,skyPipe,waterPipe,skiPipe,buoyPipe,sprayPipe,skiGhostPipe,charGhostPipe]=await Promise.all([
     charPipeP(),propPipeP(),markPipeP(),banPipeP(),archPipeP(),
@@ -940,7 +1003,7 @@ async function initRenderer(device, signal) {
   return {
     resize,
     uploadLane() {device.queue.writeBuffer(laneInst,0,laneData);},
-    draw(gAtt) {
+    draw(gAtt, rAtts) {
     // view
     const view=M.lookAt(cam.eye,cam.tgt,[0,1,0]);
     const viewProj=M.mul(M.persp(Math.PI/2.55,canvas.width/canvas.height,0.1,450),view);
@@ -962,7 +1025,7 @@ async function initRenderer(device, signal) {
     const up=ski.up, rt=V.norm(V.cross(up,fwd)), fw2=V.cross(rt,up);
     const basis=new Float32Array([rt[0],rt[1],rt[2],0, up[0],up[1],up[2],0, fw2[0],fw2[1],fw2[2],0, ski.x,ski.y,ski.z,1]);
     const att=M.mul(basis,M.mul(M.RZ(ski.roll),M.RX(-ski.pitch)));
-    device.queue.writeBuffer(skiBuf,0,M.mul(att,MODEL_FIX)); device.queue.writeBuffer(charBuf,0,att);
+    device.queue.writeBuffer(skiBuf,0,M.mul(att,MODEL_FIX)); device.queue.writeBuffer(charBuf,0,NEW_SKI?M.mul(att,LIFT):att); if(NEW_SKI)device.queue.writeBuffer(tcBuf,0,att);
 
     gates.forEach((g,i)=>{
       const st=(state==='race'||state==='countdown')&&i===nextGate?1:(i===0?2:0);
@@ -980,7 +1043,8 @@ async function initRenderer(device, signal) {
       const gx=-n[0]/n[1], gz=-n[2]/n[1];
       padIData.set([p.x,surfH(p.x,p.z)-0.05,p.z,p.a, gx*c-gz*sn, gx*sn+gz*c,0,0],i*8); });
     if (pads.length) device.queue.writeBuffer(padInst,0,padIData,0,pads.length*8);
-    { const g=gates[0]; startIData.set([g.x,surfH(g.x,g.z)-0.08,g.z,Math.atan2(g.tx,g.tz),0,0,0,0]); device.queue.writeBuffer(startInst,0,startIData); }
+    { const g=gates[0], h=Math.atan2(g.tx,g.tz); startIData.set([g.x,surfH(g.x,g.z)-0.08,g.z,h,0,0,0,0]); device.queue.writeBuffer(startInst,0,startIData);
+      if(gantryVB){gantryLights();const c=Math.cos(h),s=Math.sin(h);device.queue.writeBuffer(gantryBuf,0,new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, g.x,-0.25,g.z,1]));} }
     // Spray and bubbles thin out as they near the lens, so fewer splash straight into your face.
     const ce=cam.eye;
     spray.forEach((p,i)=>{ const k=p.age/p.life;
@@ -995,22 +1059,27 @@ async function initRenderer(device, signal) {
     });
     pass.setBindGroup(0,sceneBG);
     pass.setPipeline(skyPipe); pass.draw(3);
-    if (!MARA){ pass.setPipeline(skiPipe); pass.setBindGroup(1,skiBG); pass.setVertexBuffer(0,skiVB2); pass.setIndexBuffer(skiIB2,(false)?'uint32':'uint16'); pass.drawIndexed((53112)); }
+    if (NEW_SKI){ pass.setPipeline(charPipe); pass.setBindGroup(1,tcBG); pass.setVertexBuffer(0,tcVB); pass.setIndexBuffer(tcIB,'uint16'); pass.drawIndexed(TC_COUNT); }
+    else if (!COMBINED){ pass.setPipeline(skiPipe); pass.setBindGroup(1,skiBG); pass.setVertexBuffer(0,skiVB2); pass.setIndexBuffer(skiIB2,(false)?'uint32':'uint16'); pass.drawIndexed((53112)); }
     pass.setPipeline(charPipe); pass.setBindGroup(1,charBG); pass.setVertexBuffer(0,charVB); pass.setIndexBuffer(charIB,(false)?'uint32':'uint16'); pass.drawIndexed(CHAR_COUNT); pass.setBindGroup(1,skiBG);
     pass.setPipeline(buoyPipe); pass.setVertexBuffer(0,buoyVB); pass.setVertexBuffer(1,buoyInst); pass.draw(buoyData.length/9,GATES*2);
     pass.setPipeline(propPipe);
     if (ramps.length){ pass.setVertexBuffer(0,rampVB); pass.setVertexBuffer(1,rampInst); pass.draw(rampData.length/9,ramps.length); }
     if (pads.length){ pass.setVertexBuffer(0,padVB); pass.setVertexBuffer(1,padInst); pass.draw(padData.length/9,pads.length); }
     pass.setVertexBuffer(0,startVB); pass.setVertexBuffer(1,startInst); pass.draw(startData.length/9,1);
+    if (gantryVB){ pass.setPipeline(gantryPipe); pass.setBindGroup(1,gantryBG); pass.setVertexBuffer(0,gantryVB); pass.draw(kitGantry.length/9); }
     pass.setPipeline(markPipe); pass.setVertexBuffer(0,markVB); pass.setVertexBuffer(1,laneInst); pass.draw(markData.length/6,laneBuoys.length);
     if (gateStyle===1){ pass.setPipeline(archPipe); pass.setVertexBuffer(0,archVB); pass.setVertexBuffer(1,archInst); pass.draw(archData.length/8,GATES); }
     if (gateStyle===2){ pass.setPipeline(banPipe); pass.setVertexBuffer(0,banVB); pass.setVertexBuffer(1,archInst); pass.draw(banData.length/9,GATES); }
     pass.setPipeline(waterPipe); pass.setVertexBuffer(0,gridVB); pass.setIndexBuffer(gridIB,'uint32'); pass.drawIndexed(gridI.length);
     if (gAtt){
-      device.queue.writeBuffer(ghostSkiBuf,0,M.mul(gAtt,MODEL_FIX)); device.queue.writeBuffer(ghostCharBuf,0,gAtt);
-      if (!MARA){ pass.setPipeline(skiGhostPipe); pass.setBindGroup(1,ghostSkiBG); pass.setVertexBuffer(0,skiVB2); pass.setIndexBuffer(skiIB2,(false)?'uint32':'uint16'); pass.drawIndexed((53112)); }
+      device.queue.writeBuffer(ghostSkiBuf,0,M.mul(gAtt,MODEL_FIX)); device.queue.writeBuffer(ghostCharBuf,0,NEW_SKI?M.mul(gAtt,LIFT):gAtt);
+      if (NEW_SKI){ device.queue.writeBuffer(ghostTcBuf,0,gAtt); pass.setPipeline(charGhostPipe); pass.setBindGroup(1,ghostTcBG); pass.setVertexBuffer(0,tcVB); pass.setIndexBuffer(tcIB,'uint16'); pass.drawIndexed(TC_COUNT); }
+      else if (!COMBINED){ pass.setPipeline(skiGhostPipe); pass.setBindGroup(1,ghostSkiBG); pass.setVertexBuffer(0,skiVB2); pass.setIndexBuffer(skiIB2,(false)?'uint32':'uint16'); pass.drawIndexed((53112)); }
       pass.setPipeline(charGhostPipe); pass.setBindGroup(1,ghostCharBG); pass.setVertexBuffer(0,charVB); pass.setIndexBuffer(charIB,(false)?'uint32':'uint16'); pass.drawIndexed(CHAR_COUNT);
     }
+    if (rAtts) rAtts.forEach((a,i)=>{ const r=rivalGPU[i]; if(!a||!r) return;
+      device.queue.writeBuffer(r.buf,0,a); pass.setPipeline(charPipe); pass.setBindGroup(1,r.bg); pass.setVertexBuffer(0,r.vb); pass.setIndexBuffer(r.ib,'uint16'); pass.drawIndexed(r.count); });
     if (spray.length){ pass.setPipeline(sprayPipe); pass.setVertexBuffer(0,sprayInst); pass.draw(6,spray.length); }
     pass.end();
     device.queue.submit([enc.finish()]);
@@ -1173,6 +1242,14 @@ function curveGates(fn,spacing,minN=10){
 // superellipse radius: p>2 squares the corners off and stretches the sides into long straights
 const sedge=(a,p)=>Math.pow(Math.pow(Math.abs(Math.cos(a)),p)+Math.pow(Math.abs(Math.sin(a)),p),-1/p);
 const CLASSIC=()=>({pts:curveGates(a=>{ const r=sedge(a,4)*(1+0.07*Math.sin(2*a+0.6)); return [Math.cos(a)*r*165, Math.sin(a)*r*100]; },62), clear:0});
+// Day 1: Pelican Dock. Gate zero sits on the dock straight, heading north.
+const pelicanDockSpec=()=>({
+  pts:[[-82,0],[-82,-42],[-72,-79],[-45,-107],[-4,-115],
+       [41,-108],[79,-86],[102,-48],[108,-2],[97,42],
+       [71,77],[32,97],[-13,102],[-52,88],[-77,61],[-82,36]],
+  clear:0,
+  placeStunts:false
+});
 // Endless: every race is a new seeded layout; size, gate count and twistiness grow until MAX_LEVEL
 function levelSpec(L){
   const r=rng(L*7919+747), t=Math.min(L-1,MAX_LEVEL-1)/(MAX_LEVEL-1);
@@ -1238,7 +1315,8 @@ function buildCourse(spec){
   laneBuoys=laneBuoys.filter(b=>{ let best=1e9; for(let i=0;i<pts.length;i+=2){ const d=Math.hypot(pts[i][0]-b.x,pts[i][1]-b.z); if(d<best) best=d; } return best>LANE-1.5; });
   laneData.fill(0); laneBuoys.forEach((b,i)=>laneData.set([b.x,b.z,i*2.399,0],i*4));
   renderer?.uploadLane();
-  placeProps(pts,acc);
+  if (spec.placeStunts === false) { ramps=[]; pads=[]; }
+  else placeProps(pts,acc);
   coursePath=pts; courseLen=acc; par=LAPS*courseLen/14+6;
   mmB.x0=mmB.z0=1e9; mmB.x1=mmB.z1=-1e9;
   for (const [x,z] of pts){ mmB.x0=Math.min(mmB.x0,x); mmB.x1=Math.max(mmB.x1,x); mmB.z0=Math.min(mmB.z0,z); mmB.z1=Math.max(mmB.z1,z); }
@@ -1325,7 +1403,11 @@ function refreshBest(){
   $('bestMenu').textContent=b;
   $('tag').textContent=mode===3?('Race '+level+'. Beat the par.'):TAGS[mode];
 }
-function courseForMode(){ LAPS=mode===1?1:3; buildCourse(mode===1?cloverSpec():mode===3?levelSpec(level):CLASSIC()); }
+function courseForMode(){
+  LAPS=mode===1?1:3;
+  const spec=mode===STORY_MODE?pelicanDockSpec():mode===1?cloverSpec():mode===3?levelSpec(level):CLASSIC();
+  buildCourse(spec);
+}
 
 const OFF_COURSE_LIMIT=10, GATE_RUN_UP=12;
 const offEl=$('offcourse'), offSeconds=$('off-seconds');
@@ -1355,7 +1437,7 @@ function show(id){ for (const o of ['menu','pauseMenu','finishMenu']) $(o).hidde
 
 function startRace(fromMenu){ if($('startBtn').disabled)return;
   if (fromMenu===true && mode===STORY_MODE && SECRET.story){ startStory(); return; }
-  settle=null; sfx.hold('pause',false); defaultView(); resetSki(); rec=[]; curSplits=[]; ghostPos=null; if (mode===2) loadGhost(); else ghost=null; orbit.yaw=0; orbit.pitch=view().pitch; orbit.dist=view().dist; camSnap=true; state='countdown'; cdT=3.0; show(null); $('arrow').hidden=false; flash('3',800); sfx.init(); sfx.beep(false); camSnap=true; }
+  settle=null; sfx.hold('pause',false); defaultView(); resetSki(); rec=[]; curSplits=[]; ghostPos=null; if (mode===2) loadGhost(); else ghost=null; orbit.yaw=0; orbit.pitch=view().pitch; orbit.dist=view().dist; camSnap=true; state='countdown'; cdT=3.0; show(null); $('arrow').hidden=false; flash('3',800); sfx.init(); sfx.beep(false); camSnap=true; rivalsReset(); }
 // drop back onto the racing line on the stretch leading to the next gate, facing along it
 let lastReset=-1e9;
 function resetToTrack(){
@@ -1380,6 +1462,13 @@ function finishRace(){
     $('againBtn').textContent=passedPar?'Next race':'Retry race';
     if (passedPar){ level++; store.set('endless',Math.max(level,parseInt(store.get('endless'))||1)); }
     settleThen(); flash(passedPar?'CLEARED':'FINISH',1200,!passedPar); sfx.finish(); return;
+  }
+  if (rivalOn){
+    const place=rivalPlace(); $('finishTitle').textContent='Finish · '+ORD[place-1];
+    $('finalTime').textContent=fmt(raceT); $('newBest').hidden=true; $('againBtn').textContent='Race again';
+    // rivals still out finish on the clock at their current pace
+    $('finalBest').textContent=rivals.map(r=>r.name+' '+fmt(r.done!=null?r.done:raceT+Math.max(0,LAPS*courseLen-r.prog)/Math.max(8,r.v))).join(' · ');
+    settleThen(); flash(place===1?'YOU WIN':'FINISH',1200,place!==1); sfx.finish(); return;
   }
   $('finishTitle').textContent='Finish'; $('againBtn').textContent='Race again'; $('newBest').textContent='New best for this sea';
   const prev=getBest(), isBest=prev==null||raceT<prev; if(isBest) setBest(raceT);
@@ -1443,7 +1532,7 @@ if (SECRET.mara){ const img=$('portrait'), card=img?.closest('.rider'); if (img)
   if (card){ card.querySelector('b').textContent='Mara “Skim” Bennett'; card.querySelector('span').textContent='on the Aqua Surge'; } }
 if (SECRET.story){ const b=document.createElement('button'); b.dataset.v=String(STORY_MODE); b.setAttribute('aria-pressed','false'); b.textContent='Story'; b.title='Story mode (secret preview)'; $('modeSeg').append(b); }
 segPick('modeSeg',v=>{ mode=v; store.set('mode',v); courseForMode(); resetSki(); camSnap=true; refreshBest(); });
-{ const m=parseInt(store.get('mode')); if (m>=0&&(m<=3||(m===STORY_MODE&&SECRET.story))){ mode=m; $('modeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===m))); } }
+{ const m=PACK==='wicked-splash'&&!(()=>{try{return sessionStorage.getItem('wr-pack-mode')}catch{return 1}})()?STORY_MODE:parseInt(store.get('mode')); try{sessionStorage.setItem('wr-pack-mode','1')}catch{} if (m>=0&&(m<=3||(m===STORY_MODE&&SECRET.story))){ mode=m; $('modeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===m))); } }
 courseForMode(); resetSki(); refreshBest();
 segPick('seaSeg',v=>{seaIdx=v;refreshBest();}); segPick('skySeg',v=>{skyIdx=v;});
 
@@ -1551,6 +1640,7 @@ function startStory(){
   defaultView(); resetSki(); rec=[]; curSplits=[]; ghostPos=null; ghost=null;
   orbit.yaw=0; orbit.pitch=view().pitch; orbit.dist=view().dist; camSnap=true;
   show(null); $('arrow').hidden=true; $('gatedist').textContent='';
+  rivalOn=false;
   state='story'; Object.assign(story,{phase:'chapter',i:-1,t:2.6,aPrev:true});
   storyUI.open();
 }
@@ -1588,6 +1678,7 @@ function storyGo(){
   sfx.duck(1,0.25);
   // 3 · 2 · 1 · GO, same as a regular race start.
   state='countdown'; cdT=3.0; $('arrow').hidden=false; flash('3',800); sfx.beep(false); camSnap=true;
+  rivalsReset();
 }
 function storyAdvance(){
   if (state==='story'){
@@ -1814,6 +1905,78 @@ function ghostAtt(){
   return M.mul(basis,M.mul(M.RZ(L(5)),M.RX(-L(4))));
 }
 
+/* ================= rivals (Story mode) =================
+   Drift and Cold Snap run the course on scripted lines until recorded runs replace them (same replay idea
+   as the time-trial ghost). Non-colliding, each in its own start slot beside the player.
+   Wade "Cold Snap": launches hard, takes the inside line early. Dante "Drift": slower off the line,
+   swings wide and carries more speed out of the corners. Both are a touch slower than a clean player
+   lap, with a light pull toward the player so the race stays close. */
+var RIVALS=[
+  {name:'Drift',  slot: 4.2, accel:7.6,  vmax:20.4, grip:12.5, line:+1, color:'#ffd23c'},
+  {name:'Cold Snap', slot:-4.2, accel:11.5, vmax:19.9, grip:10.5, line:-1, color:'#ff7a1f'}
+];
+var rivals=[], rivalOn=false, playerProg=0, playerIdx=0;   // var: read by HUD/renderer code that can run before this line
+var PATH={d:[],k:[]};
+function rivalPathPrep(){
+  const n=coursePath.length; PATH.d=new Float32Array(n+1); PATH.k=new Float32Array(n);
+  for(let i=0;i<n;i++){ const a=coursePath[i],b=coursePath[(i+1)%n]; PATH.d[i+1]=PATH.d[i]+Math.hypot(b[0]-a[0],b[1]-a[1]); }
+  for(let i=0;i<n;i++){ const a=coursePath[(i+n-1)%n],b=coursePath[i],c=coursePath[(i+1)%n];
+    const h1=Math.atan2(b[0]-a[0],b[1]-a[1]),h2=Math.atan2(c[0]-b[0],c[1]-b[1]); let dh=h2-h1; dh=Math.atan2(Math.sin(dh),Math.cos(dh));
+    PATH.k[i]=dh/Math.max(0.5,Math.hypot(c[0]-b[0],c[1]-b[1])); }   // signed curvature (1/m), + = turning toward +normal side
+}
+function pathAt(s){   // position, tangent and curvature at arc length s (wraps)
+  const n=coursePath.length,L=courseLen; s=((s%L)+L)%L;
+  let lo=0,hi=n; while(hi-lo>1){ const m=(lo+hi)>>1; if(PATH.d[m]<=s) lo=m; else hi=m; }
+  const a=coursePath[lo],b=coursePath[(lo+1)%n],seg=PATH.d[lo+1]-PATH.d[lo]||1,t=(s-PATH.d[lo])/seg;
+  const tx=(b[0]-a[0])/seg,tz=(b[1]-a[1])/seg;
+  return {x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,tx,tz,k:PATH.k[lo]};
+}
+function rivalsReset(){
+  rivalOn=mode===STORY_MODE&&coursePath.length>4; rivals=[]; playerProg=-18; playerIdx=0;
+  if(!rivalOn) return;
+  rivalPathPrep();
+  rivals=RIVALS.map(r=>({...r,prog:-18,v:0,off:r.slot,done:null,heading:0,roll:0,x:0,z:0}));
+}
+function curvAhead(s,span){ let m=0; for(let d=4;d<=span;d+=4){ const k=pathAt(s+d).k; if(Math.abs(k)>Math.abs(m)) m=k; } return m; }
+function rivalsStep(dt){
+  if(!rivalOn) return;
+  // player progress along the course: nearest path point near the last one, unwrapped across the start
+  { const n=coursePath.length; let best=playerIdx,bd=1e18;
+    for(let k=-30;k<=60;k++){ const i=((playerIdx+k)%n+n)%n,q=coursePath[i],d=(q[0]-ski.x)**2+(q[1]-ski.z)**2; if(d<bd){bd=d;best=i;} }
+    let ds=PATH.d[best]-PATH.d[playerIdx]; if(ds<-courseLen/2) ds+=courseLen; if(ds>courseLen/2) ds-=courseLen;
+    if(state==='race') playerProg+=ds; playerIdx=best; }
+  if(state!=='race') return;
+  const finishAt=LAPS*courseLen;
+  for(const r of rivals){
+    const kAhead=curvAhead(r.prog,26), corner=Math.sqrt(r.grip/Math.max(0.004,Math.abs(kAhead)));
+    let target=Math.min(r.vmax,corner);
+    const gap=r.prog-playerProg;                                     // + = rival ahead
+    target*=gap>35?0.93:gap<-35?1.07:1;                              // keep it a race
+    if(r.done!=null) target=Math.min(target,9);                      // cruise after the flag
+    r.v+=Math.max(-14*dt,Math.min(r.accel*dt,target-r.v));
+    // racing line: Cold Snap cuts to the inside, Drift swings wide; both settle back to their own lane on straights
+    const kNow=pathAt(r.prog).k;
+    // k>0 turns toward -normal, so the inside of a turn is a negative offset: inside = -k·C, wide = +k·C
+    const want=Math.max(-6.5,Math.min(6.5,r.slot*0.35+r.line*kAhead*140));
+    r.off+=Math.max(-2.2*dt,Math.min(2.2*dt,want-r.off));
+    r.prog+=r.v*dt;
+    if(r.done==null&&r.prog>=finishAt) r.done=raceT;
+    const p=pathAt(r.prog); r.x=p.x-p.tz*r.off; r.z=p.z+p.tx*r.off;   // normal = (-tz, tx)
+    r.heading=Math.atan2(p.tx,p.tz); r.roll+=((-kNow*r.v*r.v*0.035)-r.roll)*Math.min(1,dt*4); r.roll=Math.max(-0.55,Math.min(0.55,r.roll));
+  }
+}
+function rivalAtts(){
+  if(!rivalOn||!(state==='race'||state==='countdown'||state==='paused'||state==='finish')) return null;
+  return rivals.map(r=>{
+    if(state==='countdown'||r.v===0&&state!=='race'){ const p=pathAt(r.prog); r.x=p.x-p.tz*r.off; r.z=p.z+p.tx*r.off; r.heading=Math.atan2(p.tx,p.tz); }
+    const y=surfH(r.x,r.z)-0.05, h=r.heading, fwd=[Math.sin(h),0,Math.cos(h)], up=[0,1,0], rt=V.norm(V.cross(up,fwd)), fw2=V.cross(rt,up);
+    const basis=new Float32Array([rt[0],rt[1],rt[2],0, up[0],up[1],up[2],0, fw2[0],fw2[1],fw2[2],0, r.x,y,r.z,1]);
+    return M.mul(basis,M.mul(M.RZ(r.roll),M.RX(-Math.min(0.12,r.v*0.004))));
+  });
+}
+function rivalPlace(){ return 1+rivals.filter(r=>r.done!=null?true:r.prog>playerProg).length; }
+var ORD=['1st','2nd','3rd'];
+
 /* ================= camera ================= */
 // yaw is relative to "behind the rider". Drag to orbit, pinch/scroll to zoom; once he's moving
 // and nobody is touching the view, the camera eases back around behind him.
@@ -1896,6 +2059,7 @@ function drawMini(){
     if (nx){ mctx.lineWidth=W*0.012; mctx.strokeStyle='rgba(166,210,255,.9)'; mctx.stroke(); } });
   for (const r of ramps){ const [u,v]=P(r.x,r.z); mctx.fillStyle='#ff4a3d'; mctx.fillRect(u-W*0.022,v-W*0.022,W*0.044,W*0.044); }
   for (const pd of pads){ const [u,v]=P(pd.x,pd.z); mctx.beginPath(); mctx.arc(u,v,W*0.02,0,TAU); mctx.fillStyle='#7fb8ff'; mctx.fill(); }
+  if (rivalOn) for (const r of rivals){ const [ru,rv]=P(r.x,r.z); mctx.beginPath(); mctx.arc(ru,rv,W*0.034,0,TAU); mctx.fillStyle=r.color; mctx.fill(); }
   if (ghostPos){ const [gu,gv]=P(ghostPos[0],ghostPos[1]); mctx.beginPath(); mctx.arc(gu,gv,W*0.04,0,TAU); mctx.fillStyle='rgba(120,240,255,.85)'; mctx.fill(); }
   const [u,v]=P(ski.x,ski.z), a=Math.atan2(-Math.cos(ski.heading),-Math.sin(ski.heading)), r=W*0.07;
   mctx.save(); mctx.translate(u,v); mctx.rotate(a);
@@ -2129,6 +2293,7 @@ function frame(now){
   if (state!=='paused' && !frozen){
     const [ox,oz]=stepSki(dt);
     if (state==='race'){ raceT+=dt; crossGate(ox,oz); if (mode===2&&!firstCross) recordTrial(); }
+    rivalsStep(dt);
   }
   if (state!=='paused' && !frozen) for (const p of spray){
     p.age+=dt;
@@ -2156,8 +2321,9 @@ function frame(now){
   } else {
     lapK.textContent='Lap'; lapEl.innerHTML=Math.min(lapsDone+1,LAPS)+'<small>/'+LAPS+'</small>';
     timeEl.textContent=fmt(raceT);
-    extraPlate.hidden=mode!==3; timeEl.classList.toggle('over',mode===3&&raceT>par);
+    extraPlate.hidden=mode!==3&&!rivalOn; timeEl.classList.toggle('over',mode===3&&raceT>par);
     if (mode===3){ extraK.textContent='Race '+level+' par'; extraV.textContent=fmt(par); }
+    else if (rivalOn){ extraK.textContent='Place'; extraV.innerHTML=ORD[rivalPlace()-1]+'<small>/'+(rivals.length+1)+'</small>'; }
   }
   spdEl.textContent=Math.round(ski.speed*2.237);
   boostEl.style.width=(ski.boostT/1.9*100).toFixed(0)+'%';
@@ -2173,7 +2339,7 @@ function frame(now){
   drawMini();
   if(drawFlat)drawFlat();
   else {
-    try {renderer.draw(gAtt);}
+    try {renderer.draw(gAtt,rivalAtts());}
     catch(error){flatView(error.message||'3D drawing interrupted.');}
   }
   if(!closed)requestAnimationFrame(frame);
