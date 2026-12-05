@@ -1,0 +1,39 @@
+{
+  "title": "747 GP",
+  "tagline": "Cars, trucks and motorcycles on real-world tracks, now with dirt.",
+  "description": "Pick Arcade to race a field of up to nine rivals over three laps, or Time Trial to chase your best lap. Choose automatic or manual shifting, one of 12 rides in the showroom, then the track and the size of the grid in race setup. Results show your laps, top speed, finishing order and where you land on the leaderboard.",
+  "version": "1.3.25",
+  "kind": "game",
+  "status": "in_progress",
+  "controls": [
+    "gamepad",
+    "keyboard",
+    "mouse",
+    "touch"
+  ],
+  "credit": "Game by Jerm747.",
+  "accent": "#FF9F1C",
+  "order": 5,
+  "screenshots": [
+    {
+      "src": "screenshots/bike-kasumi.webp",
+      "thumb": "screenshots/bike-kasumi-thumb.webp",
+      "caption": "I.O.U. V4 leading the pack at Kasumi Circuit"
+    },
+    {
+      "src": "screenshots/dirt-pickup.webp",
+      "thumb": "screenshots/dirt-pickup-thumb.webp",
+      "caption": "P.T.O. pickups on Piedmont Red Clay"
+    },
+    {
+      "src": "screenshots/gt-coatl.webp",
+      "thumb": "screenshots/gt-coatl-thumb.webp",
+      "caption": "Velvet Fang and the GT field at Coatl Canyon"
+    },
+    {
+      "src": "screenshots/f1-queen-city.webp",
+      "thumb": "screenshots/f1-queen-city-thumb.webp",
+      "caption": "Midnight Talon rolling start at Queen City Motor Speedway"
+    }
+  ]
+}

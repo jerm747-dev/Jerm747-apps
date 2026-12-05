@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Size preview · 747 Heavy</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:#fff;font:15px/1.5 Inter,Arial,sans-serif}
+.bar{position:sticky;top:0;z-index:2;background:#000;border-bottom:1px solid #262626;padding:12px 3.45%;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar b{margin-right:8px}
+.bar a,.bar button{font:600 13px Inter,Arial,sans-serif;color:#fff;background:#000;border:1px solid #555;min-height:40px;padding:0 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.bar button[aria-pressed="true"]{background:#fff;color:#000;border-color:#fff}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;padding:24px 3.45% 48px}
+.dev{display:flex;flex-direction:column;gap:8px}
+.dev.desk{grid-column:1/-1}
+.dev p{margin:0;color:#a9a9a9;font-size:13px}
+.frame{position:relative;overflow:hidden;border:1px solid #444;background:#000}
+.frame iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#000}
+.phone .frame{max-width:390px}
+@media (max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="bar" role="group" aria-label="Page to preview">
+  <b>Preview</b>
+  <button type="button" data-r="home" aria-pressed="true">Home</button>
+  <button type="button" data-r="gp">747 GP</button>
+  <button type="button" data-r="gp-vehicles">Vehicles</button>
+  <button type="button" data-r="gp-tracks-coatl">Track sheet</button>
+  <button type="button" data-r="wave-riders-riptide">Rider sheet</button>
+  <button type="button" data-r="library">Library</button>
+  <button type="button" data-r="log">Log</button>
+  <a href="index.html" style="margin-left:auto">Back to site</a>
+</div>
+<div class="grid">
+  <div class="dev desk"><p>Desktop · 1440 × 900</p><div class="frame" data-w="1440" data-h="900"><iframe title="Desktop preview" src="index.html#home"></iframe></div></div>
+  <div class="dev phone"><p>Phone · 390 × 844</p><div class="frame" data-w="390" data-h="844"><iframe title="Phone preview" src="index.html#home"></iframe></div></div>
+  <div class="dev"><p>Tablet · 820 × 1180</p><div class="frame" data-w="820" data-h="1180"><iframe title="Tablet preview" src="index.html#home"></iframe></div></div>
+</div>
+<script>
+{
+const frames = [...document.querySelectorAll(".frame")];
+const fit = () => frames.forEach((f) => {
+  const w = +f.dataset.w, h = +f.dataset.h, s = f.clientWidth / w, i = f.querySelector("iframe");
+  i.style.width = w + "px"; i.style.height = h + "px"; i.style.transform = `scale(${s})`;
+  f.style.height = Math.round(h * s) + "px";
+});
+const ro = new ResizeObserver(fit);
+frames.forEach((f) => ro.observe(f));
+document.querySelectorAll("[data-r]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("[data-r]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  frames.forEach((f) => { f.querySelector("iframe").src = "index.html#" + b.dataset.r; });
+}));
+fit();
+}
+</script>
+</body>
+</html>

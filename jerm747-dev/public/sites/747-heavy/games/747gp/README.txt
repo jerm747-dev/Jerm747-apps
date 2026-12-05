@@ -1,0 +1,129 @@
+747 GP - local build
+====================
+Run with Python 3 or Node.js. The WebGL renderer is bundled. The optional WebGPU renderer
+and some race fonts load from the internet.
+
+PC
+  Windows: double-click start-windows.bat
+  Mac/Linux: run ./start-mac-linux.sh
+  Opens http://localhost:8747. Plug in or pair a controller, then press any button.
+
+The path to a race
+  1. Studio card, then the title. Press Start (Enter, Space, A or Start).
+  2. Mode select: Arcade (race the field, 3 laps) or Time Trial (solo, best lap).
+     Transmission: Automatic or Manual.
+  3. Showroom: left/right to browse, A/Enter to choose your ride.
+  4. Race setup: track, ride, mode, opponents (0-9) and gearbox, then START.
+  5. Race. P / Esc / Start pauses (Resume, Restart, End session in Time Trial,
+     Settings, Race setup, Main menu).
+  6. Results: your car drives on behind the sheet. Lap times, best lap, top speed,
+     race order and the leaderboard. Next race, Restart, Change ride, Race setup, Main menu.
+
+  Menus: arrows / D-pad move, Enter / A choose, left/right change a setting,
+  Esc / B go back.
+  Manual shifting: Q / E, PageUp / PageDown, LB / RB, or the - / + paddles.
+  Controller: R2/A gas, L2/B brake, left stick steer, right stick camera.
+  Keyboard: arrows/WASD, Space brake, R reset, C camera, L racing line.
+
+Racing line (1.2.18)
+  Every track solves its own racing line when it loads (wide in, clip the apex, wide out)
+  and a speed plan for your ride and drive mode. Green = power, yellow = ease off / at the
+  grip limit, red = brake. Ahead of you, any part you can no longer slow down for at your
+  current speed flashes bright red. Settings > RACING LINE (or L): Full, Braking only, Off.
+  The rivals drive the same line as a "soft slot": a pass or a bump moves them off it, they
+  ease back on, and a hit costs them a beat of pace while they shake it off.
+
+1.3
+  Touch controls: Pro is the default. Settings > TOUCH STYLE switches to Classic (original).
+  GP points: every finished race pays out, win or lose (Arcade 100 GP a lap, Time Trial
+  50 GP a full lap). Your total shows top-right from mode select on, and on the results;
+  tap it for races, wins, podiums, credits and your best finish.
+  Contacts and hazards: cars push each other, kerbs, grass, gravel and walls have their own
+  sounds and controller rumble. hazards/747GP-Hazard-Test.html auditions them.
+  S.S. 55 (the sleeper) now runs in the 1800 class.
+
+1.3.22 (controller calibration)
+  Controls > Controller > Calibrate: take each stick left, down, right and up, then press each
+  D-pad arrow. Opens by itself the first time you pick Controller with a pad connected, and from
+  the race's settings menu (CALIBRATE CONTROLLER). Steering, the camera and the menus follow it,
+  so odd or off-brand controllers steer the right way.
+
+1.3.21 (controls)
+  Controls screen between the showroom and race setup (also from mode select and the pause menu):
+  Touch, Keyboard, Controller or Pocket Player. Place controls opens a full-screen editor: drag and
+  turn the stick, gas, brake and camera pads, separately for landscape and portrait. Keys and
+  controller buttons can be remapped. The race uses what you set; changes from the pause menu apply
+  straight away. Pocket Player hides the touch pads; Start Pocket Player opens the game in the
+  jerm747.games cabinet (inside the cabinet it just hands over).
+
+1.3.20 (playtest fixes)
+  Bikes have a rider (the podium rider, posed for each bike) and lean into the turn.
+  Race setup rebuilt like the showroom: the course turns on a studio table, light runs round START.
+  Showroom: switch tick on the press, a light thud as the next ride lands.
+  Rivals in monochrome (black, white, greys). Mode select is one tap per step.
+  Pause: one press = one pause, the HUD steps back, Full screen on the pause menu.
+  Driving: brakes half as strong (gentler in Comfort/Normal), the car coasts off the gas,
+  rivals have a quarter less engine and corner a little slower.
+
+Saved on this device
+  Your choices (mode, gearbox, ride, track, opponents), every finished race, your
+  best laps, GP points and boost credits. "Share times" on the results screen is an opt-in switch for the online
+  boards when they open; nothing is sent yet. The other names on the leaderboard
+  are made-up arcade rivals.
+
+Phone on the same Wi-Fi
+  Find your PC's IP (Windows: ipconfig -> IPv4, e.g. 192.168.1.20)
+  On the phone open http://192.168.1.20:8747
+  Allow Python through the Windows firewall if asked (Private networks).
+  Note: over plain http on a LAN address the browser treats the page as "not secure", so
+  WebGPU falls back to WebGL and TILT STEER shows NO SENSOR. Everything else works.
+  For tilt + WebGPU on the phone, use the published artifact link or jerm747.games over https.
+
+Files
+  index.html     studio card, title, mode select
+  showroom.html  ride selection
+  controls.html  controls (touch layout editor, remapping, Pocket Player)
+  tracks.html    race setup
+  race.html      the race, pause menu and results
+  finish.html    podium ceremony and rewards (Podium & rewards on the results)
+  intro/         title art, logo, fonts, session (shared by every page)
+  ui/            menu buttons, spinner and flag loader (shared by every page)
+  vendor/        three.js (WebGL)
+  sound/         synthesized engines and menu chimes (Sound Kit v1)
+  visuals/       picture grading and speed blur (Menu > Display > Visual effects)
+  finish/        podium stage, rider and rewards
+  cars/          car + wheel models (base64 GLB in .js)
+  veg/ tex/ scene/  trackside art
+  hazards/       contact physics, hazard sounds, full-field results
+
+1.3.25
+  Queen City Motor Speedway: feathered rubber on the racing asphalt and a concrete inner apron
+  with sealed joints. The outer runoff retains its asphalt surface.
+
+1.3.24
+  Pocket Player: picking it in Controls (or Start Pocket Player) now turns the Pocket on in the
+  jerm747.games cabinet. Before, the race went full screen with no controls at all. Played outside
+  the cabinet, the touch pedals stay on screen instead of vanishing.
+  Pocket opens with the analog joystick for 747 GP (the D-pad is still one tap away in the HUD).
+  Steering: calmer. Analog turns in at 8/s (was 14), keys / D-pad at 3/s and recentre at 7/s, and a
+  held digital turn asks for less lock at speed. Full lock now sits at 1.2x the grip limit (was 1.45x),
+  throttle-on power slides are about half as strong, and there's a bit more yaw weight (karts most:
+  Chili Pup). The Pocket D-pad now counts as a D-pad; it used to read as a slammed stick.
+  Brakes: an even pedal. Force follows the pedal in a straight line (full = 1.1x, was soft then a
+  1.4x grab) and a button / key press fades the brake on over ~0.5 s.
+  Speed: top speed about 9% lower, pick-up a little softer.
+  Rival liveries: no more cyan, yellow or magenta paint in races. The nine rivals are now Azure, Verde,
+  Ember, Pearl, Gunmetal, Bordeaux, Onyx, Violet and Steel (each with an accent and pinstripe), and the
+  race-setup grid chips match. New screenshots on the site page.
+
+1.3.23
+  Brakes: progressive pedal (feather the top, dig in for 1.4x the old full brake); the brake
+  presses in faster again. Steering: the last 40% of stick turns in more, and braking into a
+  corner loads the front so the nose cuts in.
+  Track Grip Assist (Settings): Off / Low / Medium / High. A light magnet toward the racing line;
+  you can still slide and swerve off. Easy / Medium / Hard will pick High / Medium / Low.
+  Rivals: colour-wheel liveries (body, twin pinstripes, curved side accent) instead of monochrome.
+  Showroom: left/right plays only the landing thud. Select chimes unchanged.
+  Controls > Controller: Steer with Stick + D-pad (new default), Left stick, or D-pad.
+  Calibrate adds a slow roll of each stick (full range) and the four face buttons by position,
+  so swapped A/B or X/Y pads line up in the race, the menus and the controller picture.

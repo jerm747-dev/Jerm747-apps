@@ -1,0 +1,26 @@
+{
+  "title": "Wave Run 747",
+  "tagline": "Ride the 747 jet ski through the buoys.",
+  "description": "Race the same buoy courses with WebGPU or a lightweight WebGL 2 chase camera. A top-down view is available on devices without either renderer.",
+  "kind": "game",
+  "status": "playable",
+  "version": "0.16",
+  "controls": [
+    "gamepad",
+    "keyboard",
+    "touch"
+  ],
+  "credit": "Jerm747",
+  "accent": "#5FE0E6",
+  "order": 40,
+  "packs": [
+    {
+      "id": "wicked-splash",
+      "title": "Wicked Splash",
+      "label": "New story pack",
+      "tagline": "The Pelican Bay Seasonal Tour: five stops, four riders, and Knock 'em Nellie waking up the weather.",
+      "cover": "story/art/cover-wicked-splash.webp",
+      "status": "coming_soon"
+    }
+  ]
+}

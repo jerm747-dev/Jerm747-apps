@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>747 Heavy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"747 Heavy Display";src:url(fonts/747-Heavy-Display.ttf) format("truetype");font-weight:400 900;font-display:swap}
+/* VOICE: utilitarian street reference manual. Quiet, strict, black and white.
+   IDEA: a spec binder. Every page is the same frame: one big plate, two half plates, a centre column.
+   PICTURE: the studio's own renders fill the big plate; spec bars and record cards carry the rest.
+   COLOUR and TYPE: black, white, greys. The studio's own 747 Heavy Display face; Inter for reading.
+   LAYOUT: phone stacks, tablet and desktop keep two halves; the centre column holds long reads or opens a page. */
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--mute:#a9a9a9;--dim:#767676;--line:#262626;--rule:#b3b3b3;--card:#0b0b0b;--m:3.45%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+img{display:block;max-width:100%}
+body.bw img{filter:grayscale(1) contrast(1.04)}
+a{color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.wide,h1,h2{font-family:"747 Heavy Display",Anybody,"Arial Black",Arial,sans-serif;font-weight:900;line-height:1.02;margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (max-width:1023px){:root{--m:4%}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="bw home">
+
+<style>
+header{position:absolute;z-index:5;inset:0 2.85% auto;display:flex;align-items:center;gap:20px;height:max(48px,4.1vw)}
+.mark{font:900 clamp(17px,1.55vw,24px)/1 "747 Heavy Display",Anybody,"Arial Black",sans-serif;text-decoration:none;white-space:nowrap;letter-spacing:-.01em;flex:none}
+header .rule{flex:1;border-top:1px solid #777}
+header nav{display:flex;flex:none}
+header nav a{font:900 13px/1 "747 Heavy Display",Anybody,Arial,sans-serif;letter-spacing:.03em;text-decoration:none;padding:0 11px;min-height:44px;display:grid;place-items:center}
+header nav a[aria-current="page"]{box-shadow:inset 0 -2px 0 #fff}
+body.home header .mark,body.home header .rule{visibility:hidden}
+body.home header nav{background:#000}
+@media (max-width:599px){
+  header{position:relative;inset:auto;margin:0 4%;height:56px;gap:10px}
+  header .rule{display:none}
+  header nav{margin-left:auto}
+  header nav a{padding:0 9px;font-size:12px}
+  body.home header .mark{visibility:visible}
+}
+</style>
+<header>
+  <a class="mark" href="#home" aria-label="747 Heavy home">747 HEAVY</a>
+  <span class="rule" aria-hidden="true"></span>
+  <nav aria-label="Main"><a href="#home" data-nav="home">GAMES</a><a href="#library" data-nav="library">LIBRARY</a><a href="#log" data-nav="log">LOG</a></nav>
+</header>
+
+<style>
+.top{position:relative;background:#000;overflow:hidden}
+.top>img,.top picture img{width:100%;height:auto;aspect-ratio:1536/578;object-fit:cover}
+.top .shade{position:absolute;inset:0;background:linear-gradient(180deg,#000b 0,#0000 24%,#0000 42%,#000e 100%)}
+.top .over{position:absolute;left:var(--m);right:var(--m);bottom:clamp(18px,3vw,48px);display:flex;flex-direction:column;align-items:flex-start;gap:clamp(8px,1vw,14px)}
+.crumbs{text-shadow:0 1px 8px #000;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--mute)}
+.crumbs a{text-decoration:none}.crumbs a:hover{color:#fff}.crumbs i{font-style:normal;color:var(--dim)}
+.top h1{font-size:clamp(30px,5.6vw,92px)}
+.top .kick{text-shadow:0 1px 10px #000;margin:0;font-size:clamp(14px,1.1vw,16px);color:#dcdcdc;max-width:60ch}
+.halves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,1.69vw,28px);margin:0 var(--m);padding:clamp(18px,2.2vw,34px) 0;border-top:1px solid var(--rule)}
+.half{display:flex;flex-direction:column;gap:18px}
+.half>.plate{height:auto}
+.col{max-width:780px;margin:0 auto;padding:clamp(32px,4.5vw,72px) 20px;display:flex;flex-direction:column;gap:20px}
+.col h2+div,.col h2+p{margin-top:-6px}
+.col.first{padding:clamp(28px,5vw,72px) 20px clamp(22px,3vw,40px);text-align:center;align-items:center}
+.col.first h1{font-size:clamp(34px,5vw,64px)}
+.col h2{font-size:clamp(22px,2.4vw,34px)}
+.plate{background:var(--card);border:1px solid var(--line);padding:clamp(18px,2vw,28px);display:flex;flex-direction:column;gap:14px;height:100%}
+.plate h2{font:600 clamp(19px,1.5vw,23px)/1.25 Inter,Arial,sans-serif;letter-spacing:-.01em}
+.plate h2.wide{font:900 clamp(20px,1.8vw,28px)/1.05 "747 Heavy Display",Anybody,"Arial Black",sans-serif;letter-spacing:0}
+.plate p{margin:0;color:#d2d2d2}
+.tag{font-size:13px;color:var(--mute);margin:0}
+@media (max-width:1023px){.top>img{aspect-ratio:16/8}}
+@media (max-width:599px){
+  .top>img{aspect-ratio:4/3.4}
+  .top picture img{aspect-ratio:1536/466}
+  .halves{grid-template-columns:minmax(0,1fr)}
+  .plate{height:auto}
+}
+</style>
+
+<main id="app" aria-live="polite"><p class="col tag">Loading the library…</p></main>
+
+<style>
+.game{display:flex;flex-direction:column;gap:10px;text-decoration:none}
+.pic{position:relative;display:block;overflow:hidden;background:#111}
+.pic img{width:100%;aspect-ratio:702/287;object-fit:cover;transition:transform .5s ease}
+.pic .info{position:absolute;inset:auto 0 0;padding:16px 18px;background:linear-gradient(0deg,#000e,#0000);display:flex;justify-content:space-between;align-items:flex-end;gap:14px;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;font-size:13px;color:#e0e0e0}
+.game:hover .pic img,.game:focus-visible .pic img{transform:scale(1.03)}
+.game:hover .info,.game:focus-visible .info{opacity:1;transform:none}
+@media (hover:none){.pic .info{opacity:1;transform:none}}
+.gtitle{font-size:clamp(20px,2.3vw,34px)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:12px 0;border-top:1px solid var(--line);font-size:15px;text-decoration:none}
+.row b{font-weight:600}.row span{color:var(--mute);text-align:right}
+a.row:hover b{text-decoration:underline}
+.btn{font:600 14px/1 Inter,Arial,sans-serif;color:#fff;background:#000;border:1px solid #555;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
+.btn:hover{border-color:#fff}.btn.on{background:#fff;color:#000;border-color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.list{display:flex;flex-direction:column}
+.list button{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:#cfcfcf;font:500 16px Inter,Arial,sans-serif;padding:13px 6px;min-height:52px;cursor:pointer}
+.list button[aria-pressed="true"]{color:#fff;background:#151515}
+.list button small{color:var(--mute);font-size:13px;flex:none}
+dl{margin:0}
+dl div{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
+dt{color:var(--mute)}dd{margin:0}
+.stat{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 4.5em;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.stat span:first-child{color:var(--mute)}
+.bar{height:8px;border:1px solid #444;background:repeating-linear-gradient(90deg,#0000 0 9%,#222 9% 10%)}
+.bar i{display:block;height:100%;background:#fff}
+.stat b{font-weight:500;text-align:right;color:var(--dim);font-size:13px}
+.shot{margin:0;background:#e6e6e6;border:1px solid var(--line)}
+.shot img{width:100%;max-height:520px;object-fit:contain}
+.map{margin:0;border:1px solid var(--line);background:#050505;padding:clamp(12px,2vw,24px)}
+.map svg{display:block;width:100%;max-height:420px;aspect-ratio:1}
+.map figcaption{font-size:13px;color:var(--dim);margin-top:8px}
+.grp{margin:18px 0 6px;font-size:13px;color:var(--mute)}.grp:first-child{margin-top:0}
+.slot{aspect-ratio:16/9;border:1px dashed #555;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:12px}
+code{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;color:#d8d8d8}
+pre{margin:0;overflow-x:auto;background:#050505;border:1px solid var(--line);padding:16px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.entry{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:14px}
+.entry time{color:var(--mute);font-size:14px;white-space:nowrap}
+.entry p{margin:0}
+.entry b{display:block;margin-bottom:2px}
+.pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pager>span:empty{display:none}
+input[type=search]{width:100%;max-width:520px;font:16px Inter,Arial,sans-serif;color:#fff;background:#0b0b0b;border:1px solid #555;min-height:48px;padding:0 16px}
+input[type=search]:focus{border-color:#fff;outline:none}
+.idx h3{font:600 13px/1.2 Inter,Arial,sans-serif;color:var(--mute);margin:22px 0 6px}
+.idx a{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);text-decoration:none;font-size:15px}
+.idx a span{color:var(--mute);font-size:13px;flex:none}
+.idx a:hover{color:#fff;text-decoration:underline}
+.empty{color:var(--dim);font-size:15px;margin:0}
+footer{margin:0 var(--m);padding:26px 0 40px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px 24px;font-size:13px;color:var(--mute)}
+footer .btns a{color:var(--mute)}
+footer label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+footer input{width:20px;height:20px;accent-color:#fff}
+@media (max-width:599px){
+  dl div,.stat{grid-template-columns:minmax(0,7.5em) minmax(0,1fr)}
+  .stat b{grid-column:2;text-align:left;margin-top:-6px}
+  .entry{grid-template-columns:minmax(0,1fr);gap:4px}
+}
+</style>
+
+<footer>
+  <span>747 Heavy · the open library · <a href="#log" id="ver" title="What changed in this version">v0.1.0 HD</a></span>
+  <div class="btns" style="align-items:center">
+    <label><input type="checkbox" id="bw" checked> Black and white</label>
+    <a class="btn" href="preview.html">Size preview</a>
+    <a class="btn" href="data/library.json">Raw library</a>
+  </div>
+</footer>
+
+<script>
+{
+const app = document.getElementById("app");
+const E = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const D = (d) => { if (!d) return ""; const [y, m, day] = String(d).split("-"); return day ? `${M[+m - 1]} ${+day}, ${y}` : m ? `${M[+m - 1]} ${y}` : y; };
+let L = null, bw = true;
+const sel = {};
+try { bw = localStorage.getItem("h747bw") !== "0"; } catch (e) {}
+
+const crumbs = (parts) => `<nav class="crumbs" aria-label="Breadcrumb"><a href="#home">747 Heavy</a>${parts.map(([t, h]) => `<i aria-hidden="true">/</i>${h ? `<a href="#${h}">${E(t)}</a>` : `<span aria-current="page">${E(t)}</span>`}`).join("")}</nav>`;
+const artSizes = {
+  "img/hero.webp": [768, 1536, 2560, 3840],
+  "img/hero-mobile.webp": [640, 1280, 1920],
+  "img/gp.webp": [480, 768, 1440, 2560, 3840],
+  "img/wave.webp": [480, 768, 1440, 2560, 3840]
+};
+const artSet = (src) => (artSizes[src] || []).map(w => `${src.replace(/\.webp$/, `-${w}.webp`)} ${w}w`).join(", ");
+const artAttrs = (src, sizes) => artSizes[src] ? ` srcset="${E(artSet(src))}" sizes="${sizes}"` : "";
+const top = (img, inner, pos) => `<section class="top"><img src="${E(img)}"${artAttrs(img, "100vw")} alt="" decoding="async" style="object-position:${pos || "50% 50%"}"><div class="shade"></div><div class="over">${inner}</div></section>`;
+const rows = (o) => `<dl>${Object.entries(o || {}).map(([a, b]) => `<div><dt>${E(a)}</dt><dd>${E(b)}</dd></div>`).join("")}</dl>`;
+const stats = (c, i) => c.attributes.length ? c.attributes.map((a) => { const v = i.stats && typeof i.stats[a] === "number" ? i.stats[a] : null; return `<div class="stat"><span>${E(a)}</span><div class="bar" role="img" aria-label="${E(a)}: ${v == null ? "not set" : v + " of 100"}"><i style="width:${v || 0}%"></i></div><b>${v == null ? "Not set" : v}</b></div>`; }).join("") : `<p class="empty">No stat sheet for this kind of entry.</p>`;
+const log = (list) => list && list.length ? list.map((x) => `<div class="entry"><time>${x.date ? D(x.date) : x.version ? "v" + E(x.version) : ""}</time><p>${x.date && x.version ? `<b>v${E(x.version)}</b>` : ""}${E(x.text)}</p></div>`).join("") : `<p class="empty">Nothing recorded yet.</p>`;
+const why = (list) => list && list.length ? list.map((x) => `<div class="entry"><time>Decision</time><p><b>${E(x.title)}</b>${E(x.why)}</p></div>`).join("") : `<p class="empty">No decisions recorded yet.</p>`;
+const visual = (i, big) => i.map ? `<figure class="map"><svg viewBox="0 0 100 100" role="img" aria-label="Track map of ${E(i.name)}"><path d="${E(i.map)}" fill="none" stroke="#fff" stroke-width="${big ? 1.4 : 1.8}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${E(i.map.slice(1).split(" ")[0])}" cy="${E(i.map.slice(1).split(" ")[1])}" r="2.2" fill="#000" stroke="#fff" stroke-width="1"/></svg>${big ? `<figcaption>The circle marks start and finish.</figcaption>` : ""}</figure>` : i.image ? `<figure class="shot"><img src="${E(i.image)}" alt="${E(i.name)}" loading="lazy" decoding="async"></figure>` : big ? `<div class="slot">No render in the library yet</div>` : "";
+const refs = (g, c, i) => `<dl><div><dt>Record</dt><dd><code>${E(`${g.id}/${c.id}/${i.id}`)}</code></dd></div>${Object.entries(i.ref || {}).map(([a, b]) => `<div><dt>${E(a)}</dt><dd><code>${E(b)}</code></dd></div>`).join("")}</dl>`;
+const allEntries = () => L.games.flatMap((g) => g.collections.flatMap((c) => c.items.map((i) => ({g, c, i}))));
+
+function home() {
+  const card = (g) => `<a class="game" href="#${g.id}"><span class="pic"><img src="${E(g.img)}"${artAttrs(g.img, "(max-width: 599px) 92vw, 46vw")} width="702" height="287" decoding="async" alt="${E(g.name)} promotional artwork"><span class="info"><span>${E(g.genre)} · ${g.collections.reduce((n, c) => n + c.items.length, 0)} library entries</span><span>Open →</span></span></span><span class="wide gtitle">${E(g.name)}</span></a>`;
+  const recent = L.games.flatMap((g) => g.log.map((x) => ({...x, g: g.name}))).concat(L.studio.log.map((x) => ({...x, g: "Studio"}))).filter((x) => x.date).sort((a, b) => b.date.slice(0, 7).localeCompare(a.date.slice(0, 7))).slice(0, 4);
+  return `<section class="top"><picture><source media="(max-width:599px)" srcset="${artSet("img/hero-mobile.webp")}" sizes="100vw" width="1536" height="466"><img src="img/hero.webp"${artAttrs("img/hero.webp", "100vw")} width="1536" height="578" fetchpriority="high" alt="747 Heavy. A monochrome race car on a dark circuit."></picture><h1 class="sr">747 Heavy</h1></section>
+  <section class="halves" aria-label="Games">${L.games.map(card).join("")}</section>
+  <section class="col"><h2>The library</h2><p class="tag" style="font-size:16px">${E(L.studio.line)}</p>
+    <div>${L.games.map((g) => g.collections.map((c) => `<a class="row" href="#${g.id}-${c.id}"><b>${E(g.name)} · ${E(c.name)}</b><span>${c.items.length} entries</span></a>`).join("")).join("")}</div>
+    <h2 style="margin-top:12px">Latest</h2><div>${recent.map((x) => `<div class="entry"><time>${D(x.date)}</time><p><b>${E(x.g)}${x.version ? " · v" + E(x.version) : ""}</b>${E(x.text)}</p></div>`).join("")}</div>
+    <div class="btns"><a class="btn" href="#log">Full log</a><a class="btn" href="#library">Browse the library</a></div>
+    ${L.upcoming.map((u) => `<div class="plate" style="margin-top:12px"><p class="tag">In development · ${E(u.genre)}</p><h2 class="wide">${E(u.name)}</h2><p>${E(u.line)}</p></div>`).join("")}
+  </section>`;
+}
+
+function game(g) {
+  return top(g.img, `${crumbs([[g.name]])}<h1>${E(g.name)}</h1><p class="kick">${E(g.line)}</p>`) +
+  `<section class="halves">
+    <div class="half"><div class="plate"><p class="tag">Overview</p><h2>${E(g.genre)}</h2><p>${E(g.about || g.line)}</p>
+      <dl><div><dt>Build</dt><dd>${E(g.status)}</dd></div><div><dt>Plays on</dt><dd>${E(g.platforms)}</dd></div>${g.controls ? `<div><dt>Controls</dt><dd>${E(g.controls)}</dd></div>` : ""}</dl>
+      <div class="btns">${g.build ? `<a class="btn on" href="${E(g.build.path)}" data-local hidden>Play v${E(g.build.version)}</a>` : ""}<a class="btn" href="${E(g.play)}">Play on jerm747.games ↗</a></div></div></div>
+    <div class="half"><div class="plate"><p class="tag">Library</p><h2>Collections</h2>
+      <div>${g.collections.map((c) => `<a class="row" href="#${g.id}-${c.id}"><b>${E(c.name)}</b><span>${c.items.length} entries${c.attributes.length ? ` · ${c.attributes.length} stats` : ""}</span></a>`).join("")}</div></div></div>
+  </section>
+  <section class="col"><h2>Decisions</h2><div>${why(g.decisions)}</div><h2>Changelog</h2><div>${log(g.log)}</div></section>`;
+}
+
+function preview(g, c, i) {
+  return `<div class="plate"><p class="tag">${E(c.name)} · ${E(i.sub)}</p><h2 class="wide">${E(i.name)}</h2>${visual(i)}<p>${E(i.notes)}</p>${c.attributes.length ? `<div>${stats(c, i)}</div>` : ""}${rows(i.specs)}<div class="btns"><a class="btn on" href="#${g.id}-${c.id}-${i.id}">Open the full sheet</a></div></div>`;
+}
+
+function collection(g, c) {
+  const k = g.id + c.id, cur = c.items.find((i) => i.id === sel[k]) || c.items[0], n = g.collections.indexOf(c);
+  return top(g.img, `${crumbs([[g.name, g.id], [c.name]])}<h1>${E(c.name)}</h1><p class="kick">${E(c.intro)}</p>`, `${15 + n * 25}% 50%`) +
+  `<section class="halves">
+    <div class="half"><div class="plate"><p class="tag">${c.items.length} entries</p><div class="list">${c.items.map((i, n) => `${i.group && i.group !== (c.items[n - 1] || {}).group ? `<p class="grp">${E(i.group)}</p>` : ""}<button type="button" data-pick="${k}" data-val="${i.id}" aria-pressed="${i === cur}"><span>${E(i.name)}</span><small>${E(i.sub)}</small></button>`).join("")}</div></div></div>
+    <div class="half">${preview(g, c, cur)}</div>
+  </section>
+  <section class="col">${c.image ? `<figure class="shot"><img src="${E(c.image)}" alt="${E(c.name)} reference sheet" loading="lazy"></figure><p class="tag" style="text-align:center">${E(c.name)} reference sheet · <a href="${E(c.image)}">Open full size</a></p>` : ""}<div class="btns" style="justify-content:center">${g.collections.map((o) => `<a class="btn${o === c ? " on" : ""}" href="#${g.id}-${o.id}"${o === c ? ' aria-current="page"' : ""}>${E(o.name)}</a>`).join("")}</div></section>`;
+}
+
+function entry(g, c, i) {
+  const n = c.items.indexOf(i), p = c.items[n - 1], x = c.items[n + 1];
+  const rec = JSON.stringify({game: g.id, collection: c.id, ...i, attributes: c.attributes}, (k, v) => k === "map" ? "(SVG path, " + v.length + " characters)" : v, 2);
+  return top(g.img, `${crumbs([[g.name, g.id], [c.name, `${g.id}-${c.id}`], [i.name]])}<h1>${E(i.name)}</h1><p class="kick">${E(i.notes)}</p>`, `${n * 28}% 60%`) +
+  `<section class="halves">
+    <div class="half"><div class="plate"><p class="tag">Spec sheet</p><h2>${E(i.sub)}</h2>${c.attributes.length ? `<div>${stats(c, i)}</div>` : ""}${rows(i.specs)}</div></div>
+    <div class="half"><div class="plate"><p class="tag">Ref sheet</p><h2>${i.map ? "Track map" : "Reference"}</h2>
+      ${visual(i, true)}${i.sheet ? `<div class="btns"><a class="btn" href="${E(i.sheet)}">Open the tech sheet</a></div>` : ""}
+      ${refs(g, c, i)}</div></div>
+  </section>
+  <section class="col"><h2>Decisions</h2><div>${why(i.decisions)}</div><h2>History</h2><div>${log(i.history)}</div>
+    <details><summary>Raw record</summary><div class="btns" style="margin:8px 0"><button class="btn" type="button" data-copy>Copy JSON</button></div><pre><code id="raw">${E(rec)}</code></pre></details>
+    <div class="pager">${p ? `<a class="btn" href="#${g.id}-${c.id}-${p.id}">← ${E(p.name)}</a>` : "<span></span>"}<a class="btn" href="#${g.id}-${c.id}">All ${E(c.name.toLowerCase())}</a>${x ? `<a class="btn" href="#${g.id}-${c.id}-${x.id}">${E(x.name)} →</a>` : "<span></span>"}</div></section>`;
+}
+
+function idx(g, q) {
+  const out = g.collections.map((c) => { const it = c.items.filter((i) => !q || (i.name + " " + i.sub + " " + c.name + " " + (i.group || "") + " " + Object.values(i.specs || {}).join(" ")).toLowerCase().includes(q)); return it.length ? `<h3>${E(c.name)}</h3>${it.map((i) => `<a href="#${g.id}-${c.id}-${i.id}">${E(i.name)}<span>${E(i.sub)}</span></a>`).join("")}` : ""; }).join("");
+  return out || `<p class="empty">No entries match.</p>`;
+}
+
+function library() {
+  return `<section class="col first"><h1>Library</h1><p class="tag" style="font-size:16px;max-width:54ch">Every ride, track, rider and ski, with the specs, references and decisions behind them, pulled from the game builds. The games will read from this same record.</p>
+    <label class="sr" for="q">Search the library</label><input id="q" type="search" placeholder="Search ${allEntries().length} entries" autocomplete="off"></section>
+  ${top("img/hero.webp", `<p class="kick">${L.games.length} games · ${L.games.reduce((n, g) => n + g.collections.length, 0)} collections · ${allEntries().length} entries</p>`, "50% 28%")}
+  <section class="halves">${L.games.map((g) => `<div class="half"><div class="plate idx"><p class="tag">${E(g.genre)}</p><h2 class="wide"><a href="#${g.id}" style="text-decoration:none">${E(g.name)}</a></h2><div data-idx="${g.id}">${idx(g, "")}</div></div></div>`).join("")}</section>`;
+}
+
+function changelog() {
+  return `<section class="col first"><h1>Log</h1><p class="tag" style="font-size:16px;max-width:54ch">What changed, when, and why. Newest first.</p></section>
+  ${top("img/hero.webp", `<p class="kick">History, changelog and decisions for the studio and every game.</p>`, "50% 75%")}
+  <section class="halves">${L.games.map((g) => `<div class="half"><div class="plate"><p class="tag">Changelog</p><h2>${E(g.name)}</h2><div>${log([...g.log].reverse())}</div><div class="btns"><a class="btn" href="#${g.id}">Decisions and collections</a></div></div></div>`).join("")}</section>
+  <section class="col"><h2>Studio</h2><div>${log(L.studio.log)}</div><div>${why(L.studio.decisions)}</div></section>`;
+}
+
+function route() {
+  if (!L) return;
+  const h = (location.hash || "#home").slice(1), [gk, ck, ik] = h.split("-"), g = L.games.find((x) => x.id === gk);
+  let html = home(), title = "747 Heavy", nav = "home";
+  if (h === "library") { html = library(); title = "Library · 747 Heavy"; nav = "library"; }
+  else if (h === "log") { html = changelog(); title = "Log · 747 Heavy"; nav = "log"; }
+  else if (g) {
+    const c = g.collections.find((x) => x.id === ck), i = c && c.items.find((x) => x.id === ik);
+    if (i) { html = entry(g, c, i); title = `${i.name} · ${g.name}`; }
+    else if (c) { html = collection(g, c); title = `${c.name} · ${g.name}`; }
+    else { html = game(g); title = g.name; }
+  }
+  app.innerHTML = html;
+  app.querySelectorAll("[data-local]").forEach((a) => { fetch(a.getAttribute("href"), {method: "HEAD"}).then((r) => { if (r.ok && /html/.test(r.headers.get("content-type") || "")) a.hidden = false; }).catch(() => {}); });
+  document.title = title;
+  document.body.classList.toggle("home", nav === "home" && !g);
+  document.querySelectorAll("[data-nav]").forEach((a) => { if (a.dataset.nav === nav && !g) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+}
+
+const bwBox = document.getElementById("bw");
+const setBw = () => { document.body.classList.toggle("bw", bw); bwBox.checked = bw; };
+bwBox.addEventListener("change", () => { bw = bwBox.checked; try { localStorage.setItem("h747bw", bw ? "1" : "0"); } catch (e) {} setBw(); });
+app.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.pick) { sel[b.dataset.pick] = b.dataset.val; const y = scrollY; route(); scrollTo(0, y); }
+  if (b.hasAttribute("data-copy")) { const t = document.getElementById("raw").textContent; navigator.clipboard.writeText(t).then(() => { b.textContent = "Copied"; }, () => { b.textContent = "Select the text to copy"; }); }
+});
+app.addEventListener("input", (e) => {
+  if (e.target.id !== "q") return;
+  const q = e.target.value.trim().toLowerCase();
+  document.querySelectorAll("[data-idx]").forEach((el) => { el.innerHTML = idx(L.games.find((g) => g.id === el.dataset.idx), q); });
+});
+addEventListener("hashchange", () => { route(); scrollTo(0, 0); });
+setBw();
+fetch("data/library.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((d) => { L = d; const v = document.getElementById("ver"); if (v && d.studio.version) v.textContent = `v${d.studio.version}${d.studio.build ? " " + d.studio.build : ""}`; route(); })
+  .catch(() => { app.innerHTML = `<p class="col empty">The library file didn't load. Check that data/library.json sits next to this page.</p>`; });
+}
+</script>
+</body>
+</html>
