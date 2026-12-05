@@ -5,6 +5,16 @@
   "log": [
    {
     "date": "2026-12-05",
+    "version": "0.2.2 HD",
+    "text": "Swipe through every collection: a card strip under each list and sheet, swipe or arrow keys to move between entries. Nav underline back to white."
+   },
+   {
+    "date": "2026-12-05",
+    "version": "0.2.1 HD",
+    "text": "Library renders, riders and trackside art now show in full colour; banners stay black and white. One accent colour, Carolina blue, for stat bars, the active page, selections and focus."
+   },
+   {
+    "date": "2026-12-05",
     "version": "0.2.0 HD",
     "text": "Library rebuilt from the game builds: 747 GP 1.3.25 and Wave Run 747 0.16. Real ride stats, specs, tech sheets and track maps; riders, skis and the Pelican Bay story art."
    },
@@ -24,11 +34,15 @@
     "why": "The games don't carry their own data yet. Writing every car, track, rider and ski here first gives the games one source to read, and keeps the site and the games in step."
    },
    {
-    "title": "Black and white for now",
-    "why": "Get the structure and feel right before colour enters the picture."
+    "title": "A black-and-white frame",
+    "why": "Banners and the page itself stay black and white, so structure reads first and the colour in the work stands out."
+   },
+   {
+    "title": "Colour comes from the work",
+    "why": "The site stays black and white so the full-colour renders of rides, riders and trackside art carry the colour. One accent, Carolina blue, marks what's active or measured."
    }
   ],
-  "version": "0.2.0",
+  "version": "0.2.2",
   "build": "HD"
  },
  "games": [
