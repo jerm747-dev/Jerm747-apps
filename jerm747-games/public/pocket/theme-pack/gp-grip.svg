@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 28">
+
+<pattern id="holes" width="16" height="14" patternUnits="userSpaceOnUse">
+  <path fill="#131516" d="M0 0h16v14H0z"/>
+  <g fill="#060708" stroke="#303437" stroke-width=".55">
+    <circle cx="4" cy="4" r="2"/><circle cx="12" cy="11" r="2"/>
+  </g>
+  <path fill="none" stroke="#55585a" stroke-opacity=".45" stroke-width=".7" d="M2 4q2-3 4 0m4 7q2-3 4 0"/>
+</pattern>
+<path fill="url(#holes)" d="M0 0h32v28H0z"/>
+
+</svg>

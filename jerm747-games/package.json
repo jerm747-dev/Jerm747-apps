@@ -1,7 +1,7 @@
 {
   "name": "jerm747-games",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.1.1",
   "type": "module",
   "scripts": {
     "dev": "node scripts/build-word-search.mjs && node scripts/build-album-match.mjs && vite",

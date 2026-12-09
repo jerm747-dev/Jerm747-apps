@@ -34,3 +34,4 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--mute);font-size:14px}
 .shot-row a{flex:none;width:min(240px,66vw);border-radius:10px;overflow:hidden;border:1px solid var(--line);scroll-snap-align:start}
 .shot-row img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
 footer{color:var(--mute);font-size:13px;text-align:center;padding:10px 16px 40px}
+footer a.site-ver,.site-ver{color:var(--mute);text-decoration:none;font-variant-numeric:tabular-nums;border-bottom:1px dotted transparent;transition:color .15s,border-color .15s}.site-ver:hover,.site-ver:focus-visible{color:var(--glow);border-bottom-color:currentColor}

@@ -13,15 +13,15 @@
 /* VOICE: utilitarian street reference manual. Quiet, strict, black and white.
    IDEA: a spec binder. Every page is the same frame: one big plate, two half plates, a centre column.
    PICTURE: the studio's own renders fill the big plate; spec bars and record cards carry the rest.
-   COLOUR and TYPE: black, white, greys, one accent (Carolina blue #0085ca); library renders in full colour. The studio's own 747 Heavy Display face; Inter for reading.
+   COLOUR and TYPE: black, white, greys. The studio's own 747 Heavy Display face; Inter for reading.
    LAYOUT: phone stacks, tablet and desktop keep two halves; the centre column holds long reads or opens a page. */
-:root{color-scheme:dark;--bg:#000;--ink:#fff;--mute:#a9a9a9;--dim:#767676;--line:#262626;--rule:#b3b3b3;--card:#0b0b0b;--acc:#0085ca;--m:3.45%}
+:root{color-scheme:dark;--bg:#000;--ink:#fff;--mute:#a9a9a9;--dim:#767676;--line:#262626;--rule:#b3b3b3;--card:#0b0b0b;--m:3.45%}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,Arial,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
 img{display:block;max-width:100%}
-body.bw .top img,body.bw .pic img{filter:grayscale(1) contrast(1.04)}
+body.bw img{filter:grayscale(1) contrast(1.04)}
 a{color:inherit}
-:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .wide,h1,h2{font-family:"747 Heavy Display",Anybody,"Arial Black",Arial,sans-serif;font-weight:900;line-height:1.02;margin:0;text-wrap:balance;letter-spacing:-.01em}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (max-width:1023px){:root{--m:4%}}
@@ -97,13 +97,13 @@ body.home header nav{background:#000}
 .gtitle{font-size:clamp(20px,2.3vw,34px)}
 .row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:12px 0;border-top:1px solid var(--line);font-size:15px;text-decoration:none}
 .row b{font-weight:600}.row span{color:var(--mute);text-align:right}
-a.row:hover b{text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:4px}
+a.row:hover b{text-decoration:underline}
 .btn{font:600 14px/1 Inter,Arial,sans-serif;color:#fff;background:#000;border:1px solid #555;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer}
 .btn:hover{border-color:#fff}.btn.on{background:#fff;color:#000;border-color:#fff}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .list{display:flex;flex-direction:column}
 .list button{display:flex;justify-content:space-between;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:#cfcfcf;font:500 16px Inter,Arial,sans-serif;padding:13px 6px;min-height:52px;cursor:pointer}
-.list button[aria-pressed="true"]{color:#fff;background:#151515;box-shadow:inset 3px 0 0 var(--acc)}
+.list button[aria-pressed="true"]{color:#fff;background:#151515}
 .list button small{color:var(--mute);font-size:13px;flex:none}
 dl{margin:0}
 dl div{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:12px;padding:11px 0;border-top:1px solid var(--line);font-size:15px}
@@ -111,7 +111,7 @@ dt{color:var(--mute)}dd{margin:0}
 .stat{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 4.5em;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
 .stat span:first-child{color:var(--mute)}
 .bar{height:8px;border:1px solid #444;background:repeating-linear-gradient(90deg,#0000 0 9%,#222 9% 10%)}
-.bar i{display:block;height:100%;background:var(--acc)}
+.bar i{display:block;height:100%;background:#fff}
 .stat b{font-weight:500;text-align:right;color:var(--dim);font-size:13px}
 .shot{margin:0;background:#e6e6e6;border:1px solid var(--line)}
 .shot img{width:100%;max-height:520px;object-fit:contain}
@@ -119,22 +119,6 @@ dt{color:var(--mute)}dd{margin:0}
 .map svg{display:block;width:100%;max-height:420px;aspect-ratio:1}
 .map figcaption{font-size:13px;color:var(--dim);margin-top:8px}
 .grp{margin:18px 0 6px;font-size:13px;color:var(--mute)}.grp:first-child{margin-top:0}
-.swipe{margin:0 var(--m);padding:clamp(20px,2.5vw,36px) 0 0;display:flex;flex-direction:column;gap:14px}
-.swipe-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.swipe-head h2{font-size:clamp(20px,2vw,28px)}
-.strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,calc((100% - 48px)/4));gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;padding-bottom:12px;scrollbar-color:#444 transparent}
-.card{scroll-snap-align:start;background:var(--card);border:1px solid var(--line);text-decoration:none;display:flex;flex-direction:column;min-width:0}
-.card:hover,.card[aria-current="true"]{border-color:var(--acc)}
-.card .vis{aspect-ratio:16/10;background:#e6e6e6;display:grid;place-items:center;overflow:hidden}
-.card .vis img{width:100%;height:100%;object-fit:contain}
-.card .vis.dark{background:#050505}.card .vis svg{width:78%;height:86%}
-.card .vis span{font:900 34px/1 "747 Heavy Display",Anybody,sans-serif;color:#333}
-.card .txt{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px}
-.card b{font:900 16px/1.15 "747 Heavy Display",Anybody,sans-serif}
-.card small{color:var(--mute);font-size:13px}
-.hint{font-size:13px;color:var(--dim);margin:0}
-@media (max-width:1023px){.strip{grid-auto-columns:minmax(0,calc((100% - 16px)/2.3))}}
-@media (max-width:599px){.strip{grid-auto-columns:78%}}
 .slot{aspect-ratio:16/9;border:1px dashed #555;display:grid;place-items:center;color:var(--mute);font-size:14px;text-align:center;padding:12px}
 code{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;color:#d8d8d8}
 pre{margin:0;overflow-x:auto;background:#050505;border:1px solid var(--line);padding:16px}
@@ -146,17 +130,16 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 .pager{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pager>span:empty{display:none}
 input[type=search]{width:100%;max-width:520px;font:16px Inter,Arial,sans-serif;color:#fff;background:#0b0b0b;border:1px solid #555;min-height:48px;padding:0 16px}
-input[type=search]:focus{border-color:var(--acc);outline:none}
+input[type=search]:focus{border-color:#fff;outline:none}
 .idx h3{font:600 13px/1.2 Inter,Arial,sans-serif;color:var(--mute);margin:22px 0 6px}
 .idx a{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);text-decoration:none;font-size:15px}
 .idx a span{color:var(--mute);font-size:13px;flex:none}
-.idx a:hover{color:#fff;text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:4px}
+.idx a:hover{color:#fff;text-decoration:underline}
 .empty{color:var(--dim);font-size:15px;margin:0}
 footer{margin:0 var(--m);padding:26px 0 40px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px 24px;font-size:13px;color:var(--mute)}
 footer .btns a{color:var(--mute)}
 footer label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
-footer input{width:20px;height:20px;accent-color:var(--acc)}
-#ver{color:var(--acc)}
+footer input{width:20px;height:20px;accent-color:#fff}
 @media (max-width:599px){
   dl div,.stat{grid-template-columns:minmax(0,7.5em) minmax(0,1fr)}
   .stat b{grid-column:2;text-align:left;margin-top:-6px}
@@ -167,7 +150,7 @@ footer input{width:20px;height:20px;accent-color:var(--acc)}
 <footer>
   <span>747 Heavy · the open library · <a href="#log" id="ver" title="What changed in this version">v0.1.0 HD</a></span>
   <div class="btns" style="align-items:center">
-    <label><input type="checkbox" id="bw" checked> Black-and-white banners</label>
+    <label><input type="checkbox" id="bw" checked> Black and white</label>
     <a class="btn" href="preview.html">Size preview</a>
     <a class="btn" href="data/library.json">Raw library</a>
   </div>
@@ -179,7 +162,7 @@ const app = document.getElementById("app");
 const E = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const M = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const D = (d) => { if (!d) return ""; const [y, m, day] = String(d).split("-"); return day ? `${M[+m - 1]} ${+day}, ${y}` : m ? `${M[+m - 1]} ${y}` : y; };
-let L = null, bw = true, pager = ["", ""], pick = null;
+let L = null, bw = true;
 const sel = {};
 try { bw = localStorage.getItem("h747bw") !== "0"; } catch (e) {}
 
@@ -197,12 +180,8 @@ const rows = (o) => `<dl>${Object.entries(o || {}).map(([a, b]) => `<div><dt>${E
 const stats = (c, i) => c.attributes.length ? c.attributes.map((a) => { const v = i.stats && typeof i.stats[a] === "number" ? i.stats[a] : null; return `<div class="stat"><span>${E(a)}</span><div class="bar" role="img" aria-label="${E(a)}: ${v == null ? "not set" : v + " of 100"}"><i style="width:${v || 0}%"></i></div><b>${v == null ? "Not set" : v}</b></div>`; }).join("") : `<p class="empty">No stat sheet for this kind of entry.</p>`;
 const log = (list) => list && list.length ? list.map((x) => `<div class="entry"><time>${x.date ? D(x.date) : x.version ? "v" + E(x.version) : ""}</time><p>${x.date && x.version ? `<b>v${E(x.version)}</b>` : ""}${E(x.text)}</p></div>`).join("") : `<p class="empty">Nothing recorded yet.</p>`;
 const why = (list) => list && list.length ? list.map((x) => `<div class="entry"><time>Decision</time><p><b>${E(x.title)}</b>${E(x.why)}</p></div>`).join("") : `<p class="empty">No decisions recorded yet.</p>`;
-const visual = (i, big) => i.map ? `<figure class="map"><svg viewBox="0 0 100 100" role="img" aria-label="Track map of ${E(i.name)}"><path d="${E(i.map)}" fill="none" stroke="#fff" stroke-width="${big ? 1.4 : 1.8}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${E(i.map.slice(1).split(" ")[0])}" cy="${E(i.map.slice(1).split(" ")[1])}" r="2.4" fill="var(--acc)" stroke="#000" stroke-width="0.8"/></svg>${big ? `<figcaption>The blue dot marks start and finish.</figcaption>` : ""}</figure>` : i.image ? `<figure class="shot"><img src="${E(i.image)}" alt="${E(i.name)}" decoding="async"></figure>` : big ? `<div class="slot">No render in the library yet</div>` : "";
+const visual = (i, big) => i.map ? `<figure class="map"><svg viewBox="0 0 100 100" role="img" aria-label="Track map of ${E(i.name)}"><path d="${E(i.map)}" fill="none" stroke="#fff" stroke-width="${big ? 1.4 : 1.8}" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${E(i.map.slice(1).split(" ")[0])}" cy="${E(i.map.slice(1).split(" ")[1])}" r="2.2" fill="#000" stroke="#fff" stroke-width="1"/></svg>${big ? `<figcaption>The circle marks start and finish.</figcaption>` : ""}</figure>` : i.image ? `<figure class="shot"><img src="${E(i.image)}" alt="${E(i.name)}" loading="lazy" decoding="async"></figure>` : big ? `<div class="slot">No render in the library yet</div>` : "";
 const refs = (g, c, i) => `<dl><div><dt>Record</dt><dd><code>${E(`${g.id}/${c.id}/${i.id}`)}</code></dd></div>${Object.entries(i.ref || {}).map(([a, b]) => `<div><dt>${E(a)}</dt><dd><code>${E(b)}</code></dd></div>`).join("")}</dl>`;
-const cardVis = (i) => i.map ? `<span class="vis dark"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="${E(i.map)}" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></svg></span>` : i.image ? `<span class="vis"><img src="${E(i.image)}" alt="" loading="lazy" decoding="async"></span>` : `<span class="vis dark"><span aria-hidden="true">${E(i.name.replace(/[^A-Za-z0-9 ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join(""))}</span></span>`;
-const strip = (g, c, curId) => `<section class="swipe" aria-label="All ${E(c.name.toLowerCase())}"><div class="swipe-head"><h2>All ${E(c.name.toLowerCase())}</h2><div class="btns"><button class="btn" type="button" data-strip="-1" aria-label="Scroll back">←</button><button class="btn" type="button" data-strip="1" aria-label="Scroll forward">→</button></div></div>
-  <div class="strip" tabindex="0">${c.items.map((i) => `<a class="card" href="#${g.id}-${c.id}-${i.id}"${i.id === curId ? ' aria-current="true"' : ""}>${cardVis(i)}<span class="txt"><b>${E(i.name)}</b><small>${E(i.sub)}</small></span></a>`).join("")}</div>
-  <p class="hint">Swipe or use the arrows. On a sheet, swipe left or right, or press ← →, to move between entries.</p></section>`;
 const allEntries = () => L.games.flatMap((g) => g.collections.flatMap((c) => c.items.map((i) => ({g, c, i}))));
 
 function home() {
@@ -236,18 +215,15 @@ function preview(g, c, i) {
 
 function collection(g, c) {
   const k = g.id + c.id, cur = c.items.find((i) => i.id === sel[k]) || c.items[0], n = g.collections.indexOf(c);
-  pick = (d) => { const j = c.items.indexOf(cur) + d; if (j >= 0 && j < c.items.length) { sel[k] = c.items[j].id; const y = scrollY; route(); scrollTo(0, y); } };
   return top(g.img, `${crumbs([[g.name, g.id], [c.name]])}<h1>${E(c.name)}</h1><p class="kick">${E(c.intro)}</p>`, `${15 + n * 25}% 50%`) +
   `<section class="halves">
     <div class="half"><div class="plate"><p class="tag">${c.items.length} entries</p><div class="list">${c.items.map((i, n) => `${i.group && i.group !== (c.items[n - 1] || {}).group ? `<p class="grp">${E(i.group)}</p>` : ""}<button type="button" data-pick="${k}" data-val="${i.id}" aria-pressed="${i === cur}"><span>${E(i.name)}</span><small>${E(i.sub)}</small></button>`).join("")}</div></div></div>
-    <div class="half" data-swipe>${preview(g, c, cur)}</div>
+    <div class="half">${preview(g, c, cur)}</div>
   </section>
-  ${strip(g, c, cur.id)}
   <section class="col">${c.image ? `<figure class="shot"><img src="${E(c.image)}" alt="${E(c.name)} reference sheet" loading="lazy"></figure><p class="tag" style="text-align:center">${E(c.name)} reference sheet · <a href="${E(c.image)}">Open full size</a></p>` : ""}<div class="btns" style="justify-content:center">${g.collections.map((o) => `<a class="btn${o === c ? " on" : ""}" href="#${g.id}-${o.id}"${o === c ? ' aria-current="page"' : ""}>${E(o.name)}</a>`).join("")}</div></section>`;
 }
 
 function entry(g, c, i) {
-  pager = [`#${g.id}-${c.id}-${(c.items[c.items.indexOf(i) - 1] || {}).id || ""}`, `#${g.id}-${c.id}-${(c.items[c.items.indexOf(i) + 1] || {}).id || ""}`].map((h) => /-$/.test(h) ? "" : h);
   const n = c.items.indexOf(i), p = c.items[n - 1], x = c.items[n + 1];
   const rec = JSON.stringify({game: g.id, collection: c.id, ...i, attributes: c.attributes}, (k, v) => k === "map" ? "(SVG path, " + v.length + " characters)" : v, 2);
   return top(g.img, `${crumbs([[g.name, g.id], [c.name, `${g.id}-${c.id}`], [i.name]])}<h1>${E(i.name)}</h1><p class="kick">${E(i.notes)}</p>`, `${n * 28}% 60%`) +
@@ -257,7 +233,6 @@ function entry(g, c, i) {
       ${visual(i, true)}${i.sheet ? `<div class="btns"><a class="btn" href="${E(i.sheet)}">Open the tech sheet</a></div>` : ""}
       ${refs(g, c, i)}</div></div>
   </section>
-  ${strip(g, c, i.id)}
   <section class="col"><h2>Decisions</h2><div>${why(i.decisions)}</div><h2>History</h2><div>${log(i.history)}</div>
     <details><summary>Raw record</summary><div class="btns" style="margin:8px 0"><button class="btn" type="button" data-copy>Copy JSON</button></div><pre><code id="raw">${E(rec)}</code></pre></details>
     <div class="pager">${p ? `<a class="btn" href="#${g.id}-${c.id}-${p.id}">← ${E(p.name)}</a>` : "<span></span>"}<a class="btn" href="#${g.id}-${c.id}">All ${E(c.name.toLowerCase())}</a>${x ? `<a class="btn" href="#${g.id}-${c.id}-${x.id}">${E(x.name)} →</a>` : "<span></span>"}</div></section>`;
@@ -284,7 +259,6 @@ function changelog() {
 
 function route() {
   if (!L) return;
-  pager = ["", ""]; pick = null;
   const h = (location.hash || "#home").slice(1), [gk, ck, ik] = h.split("-"), g = L.games.find((x) => x.id === gk);
   let html = home(), title = "747 Heavy", nav = "home";
   if (h === "library") { html = library(); title = "Library · 747 Heavy"; nav = "library"; }
@@ -296,8 +270,6 @@ function route() {
     else { html = game(g); title = g.name; }
   }
   app.innerHTML = html;
-  if (pager[0] || pager[1]) app.querySelectorAll(".top, .halves").forEach((el) => el.setAttribute("data-swipe", ""));
-  const cur = app.querySelector('.card[aria-current="true"]'); if (cur) { const st = cur.parentElement; st.scrollLeft = Math.max(0, cur.offsetLeft - st.offsetLeft - 8); }
   app.querySelectorAll("[data-local]").forEach((a) => { fetch(a.getAttribute("href"), {method: "HEAD"}).then((r) => { if (r.ok && /html/.test(r.headers.get("content-type") || "")) a.hidden = false; }).catch(() => {}); });
   document.title = title;
   document.body.classList.toggle("home", nav === "home" && !g);
@@ -307,14 +279,7 @@ function route() {
 const bwBox = document.getElementById("bw");
 const setBw = () => { document.body.classList.toggle("bw", bw); bwBox.checked = bw; };
 bwBox.addEventListener("change", () => { bw = bwBox.checked; try { localStorage.setItem("h747bw", bw ? "1" : "0"); } catch (e) {} setBw(); });
-const step = (d) => { if (pick) pick(d); else if (pager[d > 0 ? 1 : 0]) location.hash = pager[d > 0 ? 1 : 0]; };
-let sx = null, sy = 0;
-app.addEventListener("touchstart", (e) => { const z = e.target.closest("[data-swipe]"); sx = z && !e.target.closest("pre, input, .strip") ? e.touches[0].clientX : null; sy = e.touches[0].clientY; }, {passive: true});
-app.addEventListener("touchend", (e) => { if (sx == null) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null; if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1); }, {passive: true});
-addEventListener("keydown", (e) => { if (e.altKey || e.ctrlKey || e.metaKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || document.activeElement.classList.contains("strip")) return; if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
 app.addEventListener("click", (e) => {
-  const sb = e.target.closest("[data-strip]");
-  if (sb) { const st = sb.closest(".swipe").querySelector(".strip"); st.scrollBy({left: +sb.dataset.strip * st.clientWidth * 0.9, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}); return; }
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.pick) { sel[b.dataset.pick] = b.dataset.val; const y = scrollY; route(); scrollTo(0, y); }

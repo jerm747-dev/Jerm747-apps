@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 120">
+
+<defs>
+  <pattern id="trace" width="2" height="2.5" patternUnits="userSpaceOnUse"><path stroke="#ffae49" stroke-width=".72" d="M0 1h2"/></pattern>
+  <linearGradient id="copper"><stop stop-color="#9c5722"/><stop offset=".4" stop-color="#da8e39"/><stop offset="1" stop-color="#a75d24"/></linearGradient>
+</defs>
+<g id="ribbon">
+  <path fill="none" stroke="#371c10" stroke-opacity=".75" stroke-width="16" d="M33 4v37q0 28 31 28h73q17 0 28 15l6 8h13"/>
+  <path fill="none" stroke="url(#copper)" stroke-width="12" d="M33 4v37q0 28 31 28h73q17 0 28 15l6 8h13"/>
+  <path fill="none" stroke="url(#trace)" stroke-width="9" d="M33 4v37q0 28 31 28h73q17 0 28 15l6 8h13"/>
+  <rect x="168" y="84" width="23" height="16" rx="2" fill="#745442"/>
+  <rect x="170" y="85" width="18" height="11" rx="1" fill="#d0b098"/>
+  <path stroke="#63422d" stroke-dasharray="1 1.5" d="M172 97h15"/>
+</g>
+<use href="#ribbon" transform="translate(400 0) scale(-1 1)"/>
+
+</svg>

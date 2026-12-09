@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+
+<defs><filter id="frost"><feGaussianBlur stdDeviation="1.6"/></filter></defs>
+<g filter="url(#frost)">
+  <rect x="4" y="4" width="92" height="92" rx="13" fill="#b69377" fill-opacity=".45" stroke="#d7b498" stroke-opacity=".4" stroke-width="2"/>
+  <path fill="#3b291f" fill-opacity=".45" d="M18 22q0-5 5-5h54q5 0 5 5v56q0 5-5 5H23q-5 0-5-5z"/>
+  <path stroke="#c8a386" stroke-width="7" stroke-linecap="round" d="M14 14h1m70 0h1m-72 72h1m70 0h1"/>
+</g>
+
+</svg>

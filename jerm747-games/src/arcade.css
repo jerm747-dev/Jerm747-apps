@@ -113,6 +113,8 @@ button { font: inherit; color: inherit; }
 .hints { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
 .hints > span { display: inline-flex; align-items: center; gap: 6px; }
 .sb-note { color: var(--dim); }
+.site-ver { color: var(--muted); text-decoration: none; font-variant-numeric: tabular-nums; border-bottom: 1px dotted transparent; transition: color .15s, border-color .15s; }
+.site-ver:hover, .site-ver:focus-visible { color: var(--focus); border-bottom-color: currentColor; }
 .glyph { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; font: 600 .72rem/1 var(--ui); color: var(--text); }
 .glyph-key { border: 1px solid var(--muted); border-bottom-width: 2px; border-radius: 5px; }
 .glyph-pad { border-radius: 999px; border: 1.5px solid var(--muted); }

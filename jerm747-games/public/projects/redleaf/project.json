@@ -5,17 +5,9 @@
   "kind": "game",
   "status": "prototype",
   "version": "0.1.0",
-  "controls": [
-    "gamepad",
-    "keyboard",
-    "touch"
-  ],
+  "controls": ["gamepad", "keyboard", "touch"],
   "credit": "Game by Jerm747. Shadow from GS Fighter.",
   "accent": "#d2232f",
   "order": 3,
-  "new": true,
-  "download": {
-    "label": "Android · Jerm747 Arcade 2.0.10",
-    "url": "/download/arcade/"
-  }
+  "new": true
 }

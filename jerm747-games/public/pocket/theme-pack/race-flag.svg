@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 33">
+<defs>
+  <linearGradient id="white" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".57" stop-color="#f6f6f3"/><stop offset="1" stop-color="#c6cacb"/></linearGradient>
+  <linearGradient id="black" x2="0" y2="1"><stop stop-color="#292c30"/><stop offset=".6" stop-color="#121315"/><stop offset="1" stop-color="#050607"/></linearGradient>
+  <linearGradient id="lip" x2="0" y2="1"><stop stop-color="#101316"/><stop offset=".5" stop-color="#5b6062"/><stop offset="1" stop-color="#d8dddd"/></linearGradient>
+  <clipPath id="well"><rect x="5" y="5" width="54" height="23" rx="1.5"/></clipPath>
+</defs>
+<rect x="1" y="1" width="62" height="31" rx="5" fill="url(#lip)"/>
+<rect x="3" y="3" width="58" height="27" rx="3" fill="#16191b"/>
+<g clip-path="url(#well)">
+  <path fill="url(#white)" d="M5 5h54v23H5z"/>
+  <path fill="url(#black)" d="M5 5h13.5v11.5H5zm27 0h13.5v11.5H32zM18.5 16.5H32V28H18.5zm27 0H59V28H45.5z"/>
+  <path stroke="#030405" opacity=".64" d="M5 5.5h54"/>
+  <path stroke="#fff" opacity=".45" d="M5 27.5h54"/>
+</g>
+</svg>
