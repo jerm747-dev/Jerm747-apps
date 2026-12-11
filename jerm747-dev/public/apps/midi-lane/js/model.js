@@ -4,7 +4,7 @@ import { defaultPatch as avionyxPatch } from './avionyx.js';
 import { defaultKit, KIT_ROWS } from './drumway.js';
 
 /** App version: bump here only; it shows in the header, the File sheet and saved projects. */
-export const VERSION = '1.0';
+export const VERSION = '1.1';
 export const PPQ = 480, BAR = PPQ * 4, STEP = PPQ / 4;
 export const MAX_TRACKS = 16;
 export const SNAPS = [
@@ -27,7 +27,7 @@ export function makeTrack(o = {}) {
     id: uid(), name: o.name || (drum ? 'Drums' : 'Keys'), ch: drum ? 9 : (o.ch ?? 0), drum,
     inst: o.inst || (drum ? 'drumway' : 'avionyx'),
     patch: o.patch || (drum ? defaultKit() : avionyxPatch()),
-    fx: o.fx || defaultFx(), vol: o.vol ?? 0.8, mute: false, solo: false, midiOut: o.midiOut ?? true,
+    fx: o.fx || defaultFx(), vol: o.vol ?? 0.8, mute: false, solo: false, midiOut: o.midiOut ?? true, midiIn: o.midiIn ?? !drum,
     rows: o.rows || [], notes: o.notes || [],
   };
 }

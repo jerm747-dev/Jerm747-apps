@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="../app-nameplate.css">
 <script src="../android-tools.js"></script><script src="../tool-nav.js" defer></script>
+
 </head>
 <body>
 <div id="app">
@@ -89,11 +90,16 @@
         <button class="big" id="newBtn"><b>New project</b><small>Empty Drums + Keys. Undo brings this one back.</small></button>
         <button class="big" id="demoBtn"><b>Load demo</b><small>A short drums + chords groove to test the sounds.</small></button>
         <label class="big"><b>Open…</b><small>.mlane project, or a .mid to map onto tracks. Drop a file anywhere too.</small><input type="file" id="openInput" accept=".mlane,.json,.mid,.midi,audio/midi" hidden></label>
-        <button class="big" id="saveBtn"><b>Save project</b><small>.mlane: every track, note, sound and setting.</small></button>
+        <button class="big lib-save" id="libSaveBtn"><b>Save to library</b><small>Keeps it here in this browser under its name. Save again to update it.</small></button>
+        <button class="big" id="saveBtn"><b>Save project file</b><small>.mlane download: every track, note, sound and setting.</small></button>
         <button class="big" id="midBtn"><b>Export MIDI</b><small>.mid type 1, one track per lane, drums on their channel.</small></button>
         <button class="big" id="mp3Btn"><b>Export MP3</b><small>Bounce the song through the built-in sounds, 192 kbps.</small></button>
       </div>
       <p class="note" id="fileMsg"></p>
+      <div class="lib">
+        <div class="lib-head"><div class="seg" id="libTabs"><button data-lib="projects" class="on">Projects</button><button data-lib="snaps">Restore points</button><button data-lib="exports">Exports</button></div><span class="note" id="autoMsg"></span></div>
+        <ol class="lib-list" id="libList"></ol>
+      </div>
       <p class="note about">MIDI Lane <b id="verAbout"></b> · by Jerm747 · Avionyx, Drumway, Black Box, 747 Drive</p>
     </div>
   </div>
@@ -101,7 +107,8 @@
   <div class="sheet" id="midiSheet" hidden>
     <div class="sheet-card" role="dialog" aria-label="MIDI setup">
       <div class="sheet-head"><h2>MIDI setup</h2><button class="ib" data-close aria-label="Close">×</button></div>
-      <div class="row"><button class="tb accent" id="connect">Connect USB MIDI</button><select id="outSel" aria-label="MIDI output"></select></div>
+      <div class="row"><button class="tb accent" id="connect">Connect USB MIDI</button><select id="outSel" aria-label="MIDI output"></select><select id="inSel" aria-label="MIDI input"></select></div>
+      <p class="note" id="inMsg"></p>
       <p class="note" id="midiMsg">Plug in a USB MIDI device (USB OTG on a phone), then Connect. Needs Chrome or Edge.</p>
       <div class="row">
         <button class="tg" id="sBuiltIn"><i></i>Built-in sounds</button>
