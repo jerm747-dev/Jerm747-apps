@@ -20,7 +20,8 @@ const routes = [
  {id:"gs-fighter-2",start:[["play","Play GS Fighter II"]]},
  {id:'wave-run-747',start:[['play','Launch Wave Run 747']]},
  {id:'pulse-runner',start:[['play','Choose operator']]},
- {id:'sound-test',start:[['play','Open Game Music']]}
+ {id:'sound-test',start:[['play','Open Game Music']]},
+ {id:'redleaf',start:[['play','Open Red Leaf']]}
 ];
 let titleShowing=false, heldByVisor=false, releasePadGate=false;
 const entryArt=byId('entry-art'), titleScreen=byId('game-entry');

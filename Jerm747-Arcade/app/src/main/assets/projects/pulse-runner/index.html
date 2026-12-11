@@ -450,7 +450,7 @@ body.immersive .console-stage {
  <footer><span><i></i>JERM747 POCKET SERIES</span><span><svg><use href="#i-trophy"/></svg>Personal best <strong id="best">000000</strong></span></footer>
 </main>
 <dialog id="recordsDialog"><h2>General’s List</h2><p id="recordTime"></p><ol id="runRecords"></ol><button class="launch" id="closeRecords">Back</button></dialog>
-<dialog id="guide" aria-labelledby="guideTitle"><div class="guide-top"><h2 id="guideTitle">Pocket controls</h2><button class="navbtn" id="closeGuide" aria-label="Close controls"><svg><use href="#i-cross"/></svg></button></div><p>Head north through the jungle, cross the bridge and secure the helipad. Hold Fire to track raiders, incoming missiles and the helicopter crew.</p><table><thead><tr><th>Action</th><th>Pocket / pad</th><th>Keyboard</th></tr></thead><tbody><tr><td>Move</td><td>Left stick</td><td>WASD / arrows</td></tr><tr><td>Fire</td><td>A / RT</td><td>Space / J</td></tr><tr><td>Run</td><td>Tap Run / hold LB</td><td>Hold R</td></tr><tr><td>Dive</td><td>B</td><td>Shift / K</td></tr><tr><td>Grenade</td><td>Y</td><td>G / I</td></tr><tr><td>Melee</td><td>X</td><td>F / U</td></tr><tr><td>Pause / start</td><td>Start</td><td>Enter / Esc</td></tr></tbody></table><p>Catch a floating heart to recover one armor segment. Shoot the two fence relays and enter the control room to pick up a rescue signal. On Relay Ridge, watch the brush, dodge wildlife, and reach the beacon to bring the patrol home. Faster clears and more raider defeats earn higher ranks.</p><button id="guideBack" class="launch">Back to player</button></dialog>
+<dialog id="guide" aria-labelledby="guideTitle"><div class="guide-top"><h2 id="guideTitle">Pocket controls</h2><button class="navbtn" id="closeGuide" aria-label="Close controls"><svg><use href="#i-cross"/></svg></button></div><p>Head north through the jungle, cross the bridge and secure the helipad. Hold Fire to track raiders, incoming missiles and the helicopter crew.</p><table><thead><tr><th>Action</th><th>Pocket / pad</th><th>Keyboard</th></tr></thead><tbody><tr><td>Move</td><td>Left stick</td><td>WASD / arrows</td></tr><tr><td>Fire</td><td>A / RT</td><td>Space / J</td></tr><tr><td>Run</td><td>Tap Run / hold LB</td><td>Hold R</td></tr><tr><td>Dive</td><td>B</td><td>Shift / K</td></tr><tr><td>Crawl (stay low under fire)</td><td>Keep holding B after a dive</td><td>Keep holding Shift / K</td></tr><tr><td>Grenade</td><td>Y</td><td>G / I</td></tr><tr><td>Melee</td><td>X</td><td>F / U</td></tr><tr><td>Pause / start</td><td>Start</td><td>Enter / Esc</td></tr></tbody></table><p>Catch a floating heart to recover one armor segment. Shoot the two fence relays and enter the control room to pick up a rescue signal. On Relay Ridge, watch the brush, dodge wildlife, and reach the beacon to bring the patrol home. Faster clears and more raider defeats earn higher ranks.</p><button id="guideBack" class="launch">Back to player</button></dialog>
 <script>'use strict';
 
 const WORLD_W = 724, WORLD_H = 2172;
@@ -587,7 +587,16 @@ const OPERATOR_DATA = [
   {name:'Scout', size:48, art:'art/scout.png', tips:[[41,30],[22,37],[7,33],[4,27],[2,25],[12,24],[35,21],[45,26]]}
 ];
 const RAIDER_ART=['art/raider.png','art/heavy-raider.png'];
+// Dive + crawl strips per operator (4 frames each, same cell size as the operator sheet).
+const MOVE_STRIPS=['dive-left','dive-right','crawl-up','crawl-down','crawl-left','crawl-right'];
+const CRAWL_SPEED=46;   // hold B after a dive to stay down and crawl; small-arms fire passes overhead
 const PLAYER_SIZE=44;
+// Alpha bounds in source pixels, in frame order, for each operator's move strips.
+const MOVE_BOUNDS=[
+  {"dive-left":[[12,5,42,37],[8,6,51,29],[7,12,53,33],[6,18,52,36]],"dive-right":[[14,5,44,37],[5,6,48,29],[3,12,49,33],[4,18,50,36]],"crawl-up":[[14,7,44,51],[13,7,44,51],[12,7,43,51],[14,7,43,51]],"crawl-down":[[13,9,45,50],[13,9,42,48],[12,9,43,50],[14,9,43,48]],"crawl-left":[[5,18,53,36],[8,18,49,36],[3,18,52,36],[9,18,50,36]],"crawl-right":[[3,18,51,36],[7,18,48,36],[4,18,53,36],[6,18,47,36]]},
+  {"dive-left":[[13,7,37,30],[7,4,44,22],[6,15,45,30],[5,19,46,30]],"dive-right":[[11,7,35,30],[4,4,41,22],[3,15,42,30],[2,19,43,30]],"crawl-up":[[11,7,38,45],[11,7,37,45],[12,7,39,45],[12,7,37,45]],"crawl-down":[[10,8,38,43],[11,8,37,41],[11,8,37,43],[12,7,37,41]],"crawl-left":[[4,19,42,31],[8,18,44,31],[4,19,44,31],[8,19,44,31]],"crawl-right":[[6,19,44,31],[4,18,40,31],[4,19,44,31],[4,19,40,31]]},
+  {"dive-left":[[11,8,36,30],[4,5,42,25],[6,15,45,29],[5,19,45,30]],"dive-right":[[12,8,37,30],[6,5,44,25],[3,15,42,29],[3,19,43,30]],"crawl-up":[[12,8,36,44],[14,8,35,44],[13,8,36,44],[14,8,35,44]],"crawl-down":[[11,8,38,42],[13,8,35,39],[11,9,37,44],[13,8,36,39]],"crawl-left":[[5,20,44,32],[8,19,43,32],[6,20,45,32],[8,20,43,32]],"crawl-right":[[4,20,43,32],[5,19,40,32],[3,20,42,32],[5,20,40,32]]}
+];
 
 const clamp=(value,low,high)=>Math.max(low,Math.min(high,value));
 const unit=(x,y)=>{const len=Math.hypot(x,y);return len>0.001?{x:x/len,y:y/len}:{x:0,y:0}};
@@ -681,7 +690,10 @@ class PulseGame {
     }
   loadArt(){
     return Promise.all([loadMissionMap(),loadPic(SENTRY_ART),loadPic(HELI_ART),
-      ...OPERATOR_DATA.map(s=>loadPic(s.art)),...RAIDER_ART.map(loadPic)]).then(([map,sentry,helicopter,...images])=>{
+      ...OPERATOR_DATA.map(s=>loadPic(s.art)),...RAIDER_ART.map(loadPic)]).then(async([map,sentry,helicopter,...images])=>{
+      // dive/crawl strips are optional: if one fails to load, the old squash dive is used for that move
+      this.moves=await Promise.all(OPERATOR_DATA.map(s=>Promise.all(MOVE_STRIPS.map(n=>loadPic('art/moves/'+s.name.toLowerCase()+'/'+n+'.png').catch(()=>null)))
+        .then(list=>Object.fromEntries(MOVE_STRIPS.map((n,i)=>[n,list[i]])))));
         this.deck=map;this.sentryArt=sentry;this.heliArt=helicopter;
         this.actors=images.slice(0,3);this.raiders=images.slice(3);this.draw();
       });
@@ -925,7 +937,7 @@ class PulseGame {
     for(let k=0;k<n;k++){const a=Math.random()*Math.PI*2,s=(.3+Math.random())*energy,life=.10+Math.random()*.25;this.fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life,color:pick(colors),size:1+Math.random()*2.2})}
   }
   fire(){
-    const p=this.p;if(p.fireCD>0||p.diveTime>0)return;
+    const p=this.p;if(p.fireCD>0||p.diveTime>0||p.prone)return;
     let best=null,weight=Infinity;
     for(const target of this.targets()){
       const d=Math.hypot(target.x-p.x,target.y-(p.y-14));
@@ -1002,14 +1014,17 @@ class PulseGame {
     if(this.wave===4)return this.gateOpen?176:FENCE_Y+12;
     return this.zoneClear?this.zone.exit-12:this.zone.exit+3;
   }
-  step(dt,move,firing,running=false,elapsed=dt){
+  step(dt,move,firing,running=false,elapsed=dt,crawlHeld=false){
     if(this.phase!=='play')return;
     this.t+=elapsed;const p=this.p;
     for(const prop of ['immune','fireCD','diveCD','grenadeCD','meleeCD','diveTime','slash','flash'])p[prop]=Math.max(0,p[prop]-dt);
-    const sliding=p.diveTime>0,speed=sliding?190:running?166:89;
-    p.running=running&&!sliding;
+    // Dive lands prone; keep holding B to stay down and crawl (release B to stand back up).
+    if(p.diveTime>0)p.wasDiving=true;else if(p.wasDiving){p.wasDiving=false;p.prone=crawlHeld}
+    if(p.prone&&!crawlHeld)p.prone=false;
+    const sliding=p.diveTime>0,speed=sliding?190:p.prone?CRAWL_SPEED:running?166:89;
+    p.running=running&&!sliding&&!p.prone;
     p.moving=!sliding&&Math.hypot(move.x,move.y)>.05;
-    if(p.moving){p.walk+=dt*(running?20:13);if(!firing&&p.slash===0)this.setFacing(unit(move.x,move.y))}
+    if(p.moving){p.walk+=dt*(p.prone?6:running?20:13);if(p.prone)p.crawlDir=Math.abs(move.x)>Math.abs(move.y)?(move.x<0?'left':'right'):(move.y<0?'up':'down');if(!firing&&p.slash===0)this.setFacing(unit(move.x,move.y))}
     moveOnTrail(p,(sliding?p.dx:move.x)*dt*speed,(sliding?p.dy:move.y)*dt*speed,this.northLimit());
     if(this.gateOpen&&p.y<=204&&p.x>=336&&p.x<=389){this.phase='cleared';this.score+=500;this.hooks.updateHud();this.hooks.sound('win');this.hooks.change();return}
     if(this.level===2)this.stepWildlife(dt);
@@ -1033,7 +1048,7 @@ class PulseGame {
     }
     for(const s of this.incoming){
       s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;
-      if(Math.hypot(s.x-p.x,s.y-p.y+14)<10){
+      if(!p.prone&&Math.hypot(s.x-p.x,s.y-p.y+14)<10){   // prone: rifle fire passes overhead
         s.life=0;this.damagePlayer({x:s.x-s.vx*.01,y:s.y+14-s.vy*.01});if(this.phase!=='play')return;
       }
     }
@@ -1087,8 +1102,34 @@ class PulseGame {
   playerSprite(){
     const p=this.p,c=this.ctx,op=OPERATOR_DATA[this.skin];const bob=this.bob();
     c.save();c.translate(Math.round(p.x),Math.round(p.y));
-    c.fillStyle='#101b1ec0';c.beginPath();c.ellipse(0,0,p.diveTime>0?16:11,3,0,0,Math.PI*2);c.fill();
+    const moves=this.moves?.[this.skin];
+    const diving=p.diveTime>0;
+    const progress=diving?clamp(1-p.diveTime/.44,0,1):1;
+    const direction=(diving&&Math.abs(p.dx)>.2?p.dx:p.fx)<0?'left':'right';
+    const move=diving?'dive-'+direction:p.prone?'crawl-'+(p.crawlDir||direction):null;
+    const strip=move&&moves?.[move];
+    const frame=diving?Math.min(3,Math.floor(progress*4.6)):p.moving?Math.floor(p.walk)%4:0;
+    let spriteX=-PLAYER_SIZE/2,spriteY=2-PLAYER_SIZE,lift=0,rx=11,ry=3;
+    if(strip){
+      const [left,top,right,bottom]=MOVE_BOUNDS[this.skin][move][frame];
+      const scale=PLAYER_SIZE/op.size;
+      const width=(right-left)*scale,height=(bottom-top)*scale;
+      // Anchor the body to its footprint. Only the dive lift moves above ground.
+      spriteX=-(left+right)*scale/2;
+      const groundCenter=diving&&frame===0?2-height/2:height*.13;
+      spriteY=groundCenter-(top+bottom)*scale/2;
+      lift=diving?-5*Math.sin(Math.PI*Math.min(1,progress*1.4)):0;
+      rx=Math.max(7,width*.48);
+      ry=diving&&frame<2?3:Math.max(3,height*.39);
+    }else if(diving){rx=16;}
+    c.fillStyle=lift<-2?'#101b1e92':'#101b1ec0';
+    c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.fill();
     if(p.immune>0&&Math.floor(p.immune*13)%2===0)c.globalAlpha=.65;
+    if(strip){
+      c.drawImage(strip,frame*op.size,0,op.size,op.size,spriteX,spriteY+lift,PLAYER_SIZE,PLAYER_SIZE);
+      c.restore();
+      if(p.slash>0){const a=Math.atan2(p.fy,p.fx),end=a+1.45-2.8*(p.slash/.22);c.strokeStyle='#c2f5dc';c.lineWidth=3;c.beginPath();c.arc(p.x,p.y-12,24,end-1,end);c.stroke();c.lineWidth=1}
+      return}
     c.translate(0,-PLAYER_SIZE/2+2+bob);
     if(p.diveTime>0){
       const t=1-p.diveTime/.44,stretch=Math.min(t/.24,1,(1-t)/.31);
@@ -1186,6 +1227,7 @@ class PulseGame {
  $('records').onclick=showRecords;$('closeRecords').onclick=()=>$('recordsDialog').close();
  function record(score){if(score>best){best=score;save('best',best);$('best').textContent=padScore(best)}}
  const game=new PulseGame($('playfield'),{sound,rumble,updateHud,banner,record,completed,change:render});
+ if(/[?&]debug\b/.test(location.search))window.__pulse=game;   // test hook
  const cards=$('cards');
  function confirmOperator(index){
    choose(index,true);selected=true;game.phase='title';resetInput();render();$('launch').focus({preventScroll:true});
@@ -1321,7 +1363,7 @@ class PulseGame {
  function tick(now){
    const elapsed=Math.max(0,(now-(lastFrame||now))/1000),dt=Math.min(.2,elapsed);lastFrame=now;readPad();
    if(game.phase==='play'&&!document.hidden){const active=new Set(held.values()),firing=active.has('fire'),running=runToggle||active.has('run'),move=movement();const steps=Math.max(1,Math.ceil(dt*120));
-     for(let i=0;i<steps&&game.phase==='play';i++)game.step(dt/steps,move,firing,running,elapsed/steps);
+     for(let i=0;i<steps&&game.phase==='play';i++)game.step(dt/steps,move,firing,running,elapsed/steps,active.has('dive'));
      game.draw()}
    requestAnimationFrame(tick);
  }
