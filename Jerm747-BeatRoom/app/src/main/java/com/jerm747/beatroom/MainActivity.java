@@ -10,6 +10,10 @@ import android.bluetooth.le.ScanFilter;
 import android.bluetooth.le.ScanResult;
 import android.bluetooth.le.ScanSettings;
 import android.os.Build;
+import android.content.res.Configuration;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.os.ParcelUuid;
 import android.media.AudioManager;
 import android.app.Activity;
@@ -180,6 +184,35 @@ public final class MainActivity extends Activity {
         });
 
         web.loadUrl(ORIGIN + "/index.html?app=android");
+    }
+
+    @Override public void onConfigurationChanged(Configuration configuration) {
+        super.onConfigurationChanged(configuration);
+        updateSystemBars();
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) updateSystemBars();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void updateSystemBars() {
+        boolean wide = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController controller = getWindow().getInsetsController();
+            if (controller == null) return;
+            if (wide) {
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
+            } else {
+                controller.show(WindowInsets.Type.systemBars());
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(wide
+                    ? View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    : View.SYSTEM_UI_FLAG_VISIBLE);
+        }
     }
 
     // ---------- assets ----------
@@ -488,13 +521,23 @@ public final class MainActivity extends Activity {
 
     // ---------- the page's bridge ----------
     private final class Bridge {
-        /** Save a file the page made (bounce, MIDI): Android's "Save to…" picker, then __beatRoomSaved(ok). */
+        /** Save a file the page made (song, MIDI, project) into Download/Beat Room, then __beatRoomSaved(ok, where). */
         @JavascriptInterface public void saveFile(String name, String mime, String base64) {
             if (!trusted) return;
             final byte[] bytes;
             try { bytes = Base64.decode(base64, Base64.DEFAULT); }
             catch (IllegalArgumentException e) { ui.post(() -> js("window.__beatRoomSaved && window.__beatRoomSaved(false)")); return; }
-            ui.post(() -> {
+            // Android 10+: straight into Download/Beat Room, no picker; older Android uses the picker
+            new Thread(() -> {
+                final String where = BeatRoomFolder.save(MainActivity.this, name, mime, bytes);
+                ui.post(() -> {
+                    if (where != null) { js("window.__beatRoomSaved && window.__beatRoomSaved(true," + BeatRoomFolder.quote(where) + ")"); return; }
+                    pickAndSave(name, mime, bytes);
+                });
+            }, "beatroom-save").start();
+        }
+        private void pickAndSave(String name, String mime, byte[] bytes) {
+            {
                 pendingSave = bytes;
                 Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT);
                 save.addCategory(Intent.CATEGORY_OPENABLE);
@@ -502,7 +545,7 @@ public final class MainActivity extends Activity {
                 save.putExtra(Intent.EXTRA_TITLE, name);
                 try { startActivityForResult(save, SAVE_REQUEST); }
                 catch (ActivityNotFoundException e) { pendingSave = null; js("window.__beatRoomSaved && window.__beatRoomSaved(false)"); }
-            });
+            }
         }
         @JavascriptInterface public void midiBluetooth() { if (trusted) ui.post(MainActivity.this::bluetoothMidi); }
         @JavascriptInterface public void midiConnect() { if (trusted) ui.post(MainActivity.this::midiConnect); }

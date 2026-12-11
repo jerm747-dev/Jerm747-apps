@@ -1,3 +1,13 @@
+Jerm747 Beat Room 1.1.1 test build (Android version code 6)
+
+Install Jerm747-Beat-Room-1.1.1-test.apk over 1.1.0. The package is com.jerm747.beatroom.debug and uses the same Beat Room development signing certificate. Restore your existing Beat Room test keystore to test-signing/beatroom-test.jks before rebuilding a compatible update.
+
+The title and loading screen use landscape art when the window is wide and the original poster in portrait. Android hides system bars in landscape. Swipe from an edge to reveal them. The browser title has a Fullscreen control where supported. Arrange mode, the note and drum editors, Punch, MIDI and .beatroom project files are included. The bundled MP3 encoder works offline. On Android 10 and later, saves normally go to Download/Beat Room. Older versions open the system save picker.
+
+The compiled app is in app/src/main/assets. To reproduce this web release at 1.1.1, run npm ci and npx vite build in beat-room-source, then node scripts/copy-to-android.mjs. From the Android project root run ./gradlew assembleDebug. The npm run build and npm run android commands increment the studio patch version before building.
+
+Earlier build notes
+
 Jerm747 Beat Room — Android 1.0.3 test build
 
 INSTALL
@@ -49,8 +59,7 @@ Bluetooth MIDI are separate connections. The app cannot eliminate wireless audio
 latency. Use the phone speaker, wired headphones or a USB interface to assess live
 playing responsiveness. No physical-device latency measurements were made.
 
-Core app assets are bundled. Optional online fonts and the MP3 encoder still
-require a connection, as in the supplied project.
+Core app assets and the MP3 encoder are bundled. The optional online fonts use a network connection.
 
 BUILD SOURCE
 Android SDK 35, Java 17+, Gradle wrapper included. From Jerm747-BeatRoom:
