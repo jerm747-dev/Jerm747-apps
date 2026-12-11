@@ -1,0 +1,104 @@
+# One-tap deploy of jerm747.games and jerm747.dev to GoDaddy.
+# Run it from GitHub: Actions tab > "Deploy websites" > Run workflow (works in the GitHub mobile app).
+# Setup and the secrets it needs: .github/DEPLOY.md
+name: Deploy websites
+
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Which site to deploy
+        type: choice
+        options: [both, jerm747.games, jerm747.dev]
+        default: both
+      dry_run:
+        description: Dry run (build and list changed files, upload nothing)
+        type: boolean
+        default: false
+      full_upload:
+        description: Upload every file, not just the ones that changed
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-websites
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: ${{ matrix.domain }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - domain: jerm747.games
+            dir: jerm747-games
+            key: games
+          - domain: jerm747.dev
+            dir: jerm747-dev
+            key: dev
+    steps:
+      - name: Skip if not selected
+        id: pick
+        run: echo "run=${{ inputs.site == 'both' || inputs.site == matrix.domain }}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.pick.outputs.run == 'true'
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        if: steps.pick.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
+
+      - name: Build
+        if: steps.pick.outputs.run == 'true'
+        working-directory: ${{ matrix.dir }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Install lftp
+        if: steps.pick.outputs.run == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      # The list of file hashes from the last successful deploy, so only changes are uploaded.
+      - name: Restore last deploy record
+        if: steps.pick.outputs.run == 'true' && !inputs.full_upload
+        uses: actions/cache/restore@v4
+        with:
+          path: deploy-record-${{ matrix.key }}.txt
+          key: deploy-record-${{ matrix.key }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: deploy-record-${{ matrix.key }}-
+
+      - name: Upload to GoDaddy (never deletes, skips api/data/)
+        if: steps.pick.outputs.run == 'true'
+        env:
+          FTP_HOST: ${{ secrets.GODADDY_FTP_HOST }}
+          FTP_USER: ${{ secrets.GODADDY_FTP_USER }}
+          FTP_PASSWORD: ${{ secrets.GODADDY_FTP_PASSWORD }}
+          FTP_VERIFY_CERT: ${{ vars.GODADDY_FTP_VERIFY_CERT || 'no' }}
+          GAMES_DIR: ${{ secrets.GODADDY_GAMES_DIR }}
+          DEV_DIR: ${{ secrets.GODADDY_DEV_DIR }}
+        run: |
+          if [[ "${{ matrix.key }}" == games ]]; then export FTP_DIR="$GAMES_DIR"; else export FTP_DIR="$DEV_DIR"; fi
+          OLD=deploy-record-${{ matrix.key }}.txt
+          [[ -f "$OLD" ]] || OLD=""
+          .github/scripts/ftp-upload.sh "${{ matrix.dir }}/dist" "$OLD" new-record.txt "${{ inputs.dry_run }}"
+          mv new-record.txt deploy-record-${{ matrix.key }}.txt
+
+      - name: Save deploy record
+        if: steps.pick.outputs.run == 'true' && !inputs.dry_run
+        uses: actions/cache/save@v4
+        with:
+          path: deploy-record-${{ matrix.key }}.txt
+          key: deploy-record-${{ matrix.key }}-${{ github.run_id }}-${{ github.run_attempt }}
