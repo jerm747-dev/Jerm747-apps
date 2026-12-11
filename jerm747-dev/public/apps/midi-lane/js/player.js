@@ -94,8 +94,12 @@ export async function connectMidi() {
   if (typeof navigator.requestMIDIAccess !== 'function') { midiSet({ state: 'error', msg: 'This browser has no Web MIDI. Chrome or Edge (desktop or Android) has it; Safari doesn’t.' }); return; }
   if (!window.isSecureContext) { midiSet({ state: 'error', msg: 'MIDI needs the site on https (or localhost).' }); return; }
   midiSet({ state: 'wait', msg: 'Asking for MIDI access…' });
-  try { access = await navigator.requestMIDIAccess({ sysex: false }); access.onstatechange = pickOut; pickOut(); }
+  try { access = await navigator.requestMIDIAccess({ sysex: false }); access.onstatechange = pickOut; pickOut(); setSetting('auto', true); }
   catch { access = null; midiSet({ state: 'error', msg: 'MIDI access was blocked here. Allow MIDI for the site, or open MIDI Lane from your own site (embedded previews can’t reach USB).' }); }
+}
+/** Reconnect quietly on start when MIDI worked here before (the browser remembers the permission). */
+export function autoConnect() {
+  if (androidOut() || (settings.auto && typeof navigator !== 'undefined' && navigator.requestMIDIAccess && window.isSecureContext)) connectMidi();
 }
 export function chooseOut(id) { setSetting('outId', id); pickOut(); }
 function send(bytes, when) {
@@ -131,13 +135,31 @@ function pumpRec() {
   const horizon = (c.currentTime + LOOK - t0) / s;
   if (horizon <= sched) return;
   if (rec.click) for (let b = Math.ceil(sched / PPQ) * PPQ; b < horizon; b += PPQ) click(t0 + b * s, ((b % BAR) + BAR) % BAR === 0);
-  if (rec.song) for (const t of P.tracks) {
-    if (t.id === rec.exclude || !audible(t)) continue;
-    const r = settings.builtIn ? rig(t) : null;
-    for (const x of t.notes) {
-      if (x.t < sched || x.t >= horizon || x.t >= len) continue;
-      const when = t0 + x.t * s, dur = Math.min(x.d, len - x.t) * s;
-      r?.inst?.play(x.n, x.v, when, dur); midiNote(t, x.n, x.v, when, dur);
+  if (rec.song) {
+    // looped take: past the start, song time wraps inside [from, from + loopLen)
+    const segs = [];
+    if (!rec.loopLen) segs.push([sched, horizon, 0]);
+    else {
+      let a = sched;
+      if (a < rec.from) { segs.push([a, Math.min(horizon, rec.from), 0]); a = rec.from; }
+      while (a < horizon) {
+        const pass = Math.floor((a - rec.from) / rec.loopLen), base = rec.from + pass * rec.loopLen, end = Math.min(horizon, base + rec.loopLen);
+        segs.push([a - pass * rec.loopLen, end - pass * rec.loopLen, pass * rec.loopLen]);
+        a = end;
+      }
+    }
+    for (const t of P.tracks) {
+      if (!audible(t)) continue;
+      // the track being recorded: its lane notes only with Overdub on; layers already taken always
+      const target = t.id === rec.exclude, extra = target && rec.extra ? rec.extra() : [];
+      const list = target ? (rec.overdub ? t.notes.concat(extra) : extra) : t.notes;
+      if (!list.length) continue;
+      const r = settings.builtIn ? rig(t) : null;
+      for (const [a, b, off] of segs) for (const x of list) {
+        if (x.t < a || x.t >= b || x.t >= len) continue;
+        const when = t0 + (x.t + off) * s, dur = Math.min(x.d, len - x.t) * s;
+        r?.inst?.play(x.n, x.v, when, dur); midiNote(t, x.n, x.v, when, dur);
+      }
     }
   }
   sched = horizon;
@@ -170,12 +192,12 @@ export function play() {
   playing = true; pump(); clearInterval(timer); timer = setInterval(pump, TICK_MS);
 }
 /** Recording pass: one run from `from` (ticks) with optional count-in beats, click and the song playing along. */
-export function playRec({ from = 0, countIn = 0, click: ck = true, song = true, exclude = null }) {
+export function playRec({ from = 0, countIn = 0, click: ck = true, song = true, exclude = null, overdub = false, loopLen = 0, extra = null }) {
   const c = audio(); if (!c) return null;
   if (c.state !== 'running') c.resume().catch(() => {});
   if (playing) stop();
   refreshAll();
-  rec = { click: ck, song, exclude };
+  rec = { click: ck, song, exclude, overdub, loopLen, from, extra };
   sched = from - countIn * PPQ;
   t0 = c.currentTime + 0.1 - sched * spt();
   playing = true; pumpRec(); clearInterval(timer); timer = setInterval(pump, TICK_MS);
@@ -221,16 +243,16 @@ export const audioCtx = () => audio();
 /** Schedule one note on a track's sound at an audio time (take preview). */
 export function previewAt(t, n, v, when, dur) { if (settings.builtIn) { refresh(t); rig(t)?.inst?.play(n, v, when, dur); } midiNote(t, n, v, when, dur); }
 /** Live input monitoring: key down starts a held note on the track's sound, key up lets it go. */
-const held = new Map();
+const held = new Map(); // `${track id}:${note}` -> voice handle
 export function monitorOn(t, n, v, thru = false) {
   const c = audio(); if (!c) return;
   if (c.state !== 'running') c.resume().catch(() => {});
   monitorOff(t, n, thru);
-  if (settings.builtIn) { refresh(t); const r = rig(t); const h = r?.inst?.play(n, v, c.currentTime + 0.003, t.inst === 'drumway' ? 0.1 : 30); if (h) held.set(n, h); }
+  if (settings.builtIn) { refresh(t); const r = rig(t); const h = r?.inst?.play(n, v, c.currentTime + 0.003, t.inst === 'drumway' ? 0.1 : 30); if (h) held.set(t.id + ':' + n, h); }
   if (thru && t.midiOut) send([0x90 | t.ch, n, v], c.currentTime);
 }
 export function monitorOff(t, n, thru = false) {
-  held.get(n)?.release?.(); held.delete(n);
+  const k = t.id + ':' + n; held.get(k)?.release?.(); held.delete(k);
   if (thru && t.midiOut) send([0x80 | t.ch, n, 0], audio().currentTime);
 }
 

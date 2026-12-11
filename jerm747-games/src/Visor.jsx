@@ -87,6 +87,17 @@ export function useVisor({projects, playing, launch, onExit, live, pocket, onVis
   return host;
 }
 
+// Adds the arcade's pause-screen helper (HUD button next to the game's own Resume) to same-origin games.
+function injectPauseHud(frame) {
+  try {
+    const doc = frame.contentDocument;
+    if (!doc?.documentElement || doc.querySelector('script[data-j747-pause-hud]')) return;
+    const s = doc.createElement('script');
+    s.src = '/arcade-hud/pause-hud.js?v=1';s.dataset.j747PauseHud = '';
+    (doc.head || doc.documentElement).append(s);
+  } catch { /* other-origin game */ }
+}
+
 export function useGameFrame(project, stage, live, pocket) {
   useLayoutEffect(() => {
     if (!project) return;
@@ -96,6 +107,7 @@ export function useGameFrame(project, stage, live, pocket) {
     live.current=frame;
     const attachPocket=()=>pocket.current?.setGame(frame,project.slug,{title:project.title,cover:project.cover});
     const focus=()=>{
+      injectPauseHud(frame);
       if (live.current===frame) attachPocket();
       if(live.current===frame && !window.Arcade?.holding(frame.contentWindow))frame.focus();
       else sessions.hold(frame);

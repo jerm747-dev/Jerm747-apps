@@ -8,6 +8,7 @@ import { saveFile, encodeMp3 } from './files.js';
 import { initRecorder, openRecorder } from './recorder.js';
 import { initImporter, openImport } from './importer.js';
 import { initLive, openLive } from './live.js';
+import * as Lib from './library.js';
 
 const $ = (s) => document.querySelector(s);
 const ui = { tab: load('tab', 'keys'), trackId: null, tool: 'draw', snap: +load('snap', 2), vel: 100 };
@@ -175,13 +176,14 @@ function renderTracks() {
     const on = t.id === cur.id;
     return `<li class="trk ${on ? 'cur' : ''}" data-id="${t.id}" style="--c:${M.color(t)}">
       <div class="trk-l1"><span class="trk-dot"></span><input class="trk-name" value="${t.name.replace(/"/g, '&quot;')}" aria-label="Track name" ${on ? '' : 'readonly tabindex="-1"'}>
-        <span class="trk-ch">${t.drum ? 'DR · ' : ''}CH ${t.ch + 1}</span>
+        <span class="trk-ch">${t.midiIn ? '<i class="in-dot" title="MIDI In on"></i>' : ''}${t.drum ? 'DR · ' : ''}CH ${t.ch + 1}</span>
         <button class="ms m ${t.mute ? 'on' : ''}" data-mute aria-pressed="${t.mute}" aria-label="Mute">M</button>
         <button class="ms s ${t.solo ? 'on' : ''}" data-solo aria-pressed="${t.solo}" aria-label="Solo">S</button></div>
       ${on ? `<div class="trk-l2">
         <select data-ch aria-label="MIDI channel">${Array.from({ length: 16 }, (_, i) => `<option value="${i}" ${i === t.ch ? 'selected' : ''}>Ch ${i + 1}${i === 9 ? ' (drums)' : ''}</option>`).join('')}</select>
         <button class="tg ${t.drum ? 'on' : ''}" data-drum aria-pressed="${t.drum}"><i></i>Drum</button>
         <select data-inst aria-label="Sound"><option value="avionyx" ${t.inst === 'avionyx' ? 'selected' : ''}>Avionyx</option><option value="drumway" ${t.inst === 'drumway' ? 'selected' : ''}>Drumway</option><option value="none" ${t.inst === 'none' ? 'selected' : ''}>MIDI only</option></select>
+        <button class="tg ${t.midiIn ? 'on' : ''}" data-in aria-pressed="${!!t.midiIn}" title="MIDI In: play this track's sound from your keyboard or pads"><i></i>In</button>
         <button class="tg ${t.midiOut ? 'on' : ''}" data-out aria-pressed="${t.midiOut}"><i></i>Out</button>
         ${M.P.tracks.length > 1 ? '<button class="x" data-rm aria-label="Delete track">×</button>' : ''}</div>` : ''}</li>`;
   }).join('');
@@ -193,6 +195,12 @@ $('#tracks').addEventListener('click', (e) => {
   if (e.target.closest('[data-solo]')) { t.solo = !t.solo; player.refreshAll(); M.changed('tracks'); return; }
   if (e.target.closest('[data-drum]')) { M.setDrum(t, !t.drum); say(t.drum ? `${t.name} is a drum track on channel 10 with Drumway.` : `${t.name} is a keys track on channel ${t.ch + 1} with Avionyx.`); return; }
   if (e.target.closest('[data-out]')) { t.midiOut = !t.midiOut; M.changed('tracks'); return; }
+  if (e.target.closest('[data-in]')) {
+    t.midiIn = !t.midiIn; M.changed('tracks');
+    if (t.midiIn && player.midi.state !== 'on') player.connectMidi();
+    say(t.midiIn ? `MIDI In on: your keyboard plays ${t.name} (${t.inst === 'drumway' ? 'Drumway' : t.inst === 'avionyx' ? 'Avionyx' : 'MIDI only'}). Turn In on for more tracks to layer them.` : `MIDI In off for ${t.name}.`);
+    return;
+  }
   if (e.target.closest('[data-rm]')) { const name = t.name; M.removeTrack(t.id); say(`Deleted ${name}. Undo brings it back.`); return; }
   if (t.id !== ui.trackId) { ui.trackId = t.id; sel.clear(); renderAll(); refit(); }
 });
@@ -213,21 +221,23 @@ bindRack(rackEl, { track, refresh: (t) => player.refresh(t), preview: (t, n, v) 
 // ---------- file sheet ----------
 const openSheet = (id) => { $(id).hidden = false; };
 document.querySelectorAll('.sheet').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s || e.target.closest('[data-close]')) s.hidden = true; }));
-$('#fileBtn').addEventListener('click', () => { $('#projName').value = M.P.name; $('#fileMsg').textContent = ''; openSheet('#fileSheet'); });
+$('#fileBtn').addEventListener('click', () => { $('#projName').value = M.P.name; $('#fileMsg').textContent = ''; openSheet('#fileSheet'); libUI(); });
 $('#projName').addEventListener('change', (e) => { M.P.name = e.target.value.trim().slice(0, 60) || 'Untitled'; M.changed('song'); });
 const fname = (ext) => `${(M.P.name || 'MIDI Lane').replace(/[\\/:*?"<>|]+/g, '').trim() || 'MIDI Lane'}.${ext}`;
 const fileMsg = (s) => { $('#fileMsg').textContent = s; say(s); };
 async function guard(fn) { try { fileMsg(await fn()); } catch (e) { fileMsg(e.message || String(e)); } }
-$('#newBtn').addEventListener('click', () => { if (player.isPlaying()) setPlay(false); M.replaceProject(M.newProject(true)); ui.trackId = null; V.x0 = 0; renderAll(); refit(); fileMsg('New project. Undo brings the last one back.'); });
-$('#demoBtn').addEventListener('click', () => { if (player.isPlaying()) setPlay(false); M.replaceProject(M.newProject(false)); ui.trackId = null; V.x0 = 0; renderAll(); refit(); fileMsg('Demo loaded. Undo brings your project back.'); });
-$('#saveBtn').addEventListener('click', () => guard(() => saveFile(fname('mlane'), new TextEncoder().encode(M.projectJson()))));
-$('#midBtn').addEventListener('click', () => guard(() => saveFile(fname('mid'), writeMidi(M.P, M.lenTicks()))));
+$('#newBtn').addEventListener('click', () => { snap('before new'); if (player.isPlaying()) setPlay(false); M.replaceProject(M.newProject(true)); ui.trackId = null; V.x0 = 0; renderAll(); refit(); fileMsg('New project. Undo brings the last one back.'); });
+$('#demoBtn').addEventListener('click', () => { snap('before demo'); if (player.isPlaying()) setPlay(false); M.replaceProject(M.newProject(false)); ui.trackId = null; V.x0 = 0; renderAll(); refit(); fileMsg('Demo loaded. Undo brings your project back.'); });
+// every export is also kept in the library's Exports list
+async function exportFile(name, bytes, kind) { const msg = await saveFile(name, bytes); await Lib.addExport(name, bytes, kind).catch(() => {}); if (libTab === 'exports') libUI(); return msg; }
+$('#saveBtn').addEventListener('click', () => guard(() => exportFile(fname('mlane'), new TextEncoder().encode(M.projectJson()), 'mlane')));
+$('#midBtn').addEventListener('click', () => guard(() => exportFile(fname('mid'), writeMidi(M.P, M.lenTicks()), 'mid')));
 $('#mp3Btn').addEventListener('click', () => guard(async () => {
   if (!M.P.tracks.some((t) => t.notes.length && t.inst !== 'none')) throw new Error('Nothing to bounce yet: no notes on a built-in sound.');
   fileMsg('Bouncing…');
   const buf = await player.render((f) => fileMsg(`Bouncing… ${Math.round(f * 100)}%`));
   const mp3 = await encodeMp3(buf, (f) => fileMsg(`Encoding MP3… ${Math.round(f * 100)}%`));
-  return saveFile(fname('mp3'), mp3);
+  return exportFile(fname('mp3'), mp3, 'mp3');
 }));
 $('#openInput').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) openFile(f); });
 window.addEventListener('dragover', (e) => e.preventDefault());
@@ -240,15 +250,62 @@ async function openFile(f) {
       const m = readMidi(buf); if (!m.parts.length) throw new Error('No notes in that file.');
       $('#fileSheet').hidden = true; openImport(m, f.name); return;
     }
-    M.replaceProject(JSON.parse(new TextDecoder().decode(buf)));
+    const np = JSON.parse(new TextDecoder().decode(buf)); snap('before open'); M.replaceProject(np);
     ui.trackId = null; sel.clear(); V.x0 = 0; player.setStart(0); renderAll(); lanes.keys.centerOn(64); refit();
     $('#fileSheet').hidden = true;
     say(`Opened ${f.name}: ${M.P.tracks.length} track${M.P.tracks.length > 1 ? 's' : ''}, ${M.P.bars} bars at ${M.P.bpm} BPM. Undo goes back.`);
   } catch (e) { fileMsg(`Couldn’t open ${f.name}: ${e.message}`); }
 }
+// ---------- library: projects, restore points, exports ----------
+let libTab = 'projects', autoAt = 0;
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function snap(why = 'auto') { return Lib.snapshot(M.P, JSON.stringify(M.P), why).then((r) => { if (r) autoAt = r.at; return r; }).catch(() => null); }
+setInterval(() => snap('auto'), 3 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) snap('auto'); });
+function loadJson(json, label) {
+  if (player.isPlaying()) setPlay(false);
+  snap('before open'); M.replaceProject(JSON.parse(json));
+  ui.trackId = null; sel.clear(); V.x0 = 0; player.setStart(0); renderAll(); lanes.keys.centerOn(64); refit();
+  $('#fileSheet').hidden = true;
+  say(`Opened ${label}. Undo goes back to what you had.`);
+}
+async function libUI() {
+  document.querySelectorAll('[data-lib]').forEach((b) => b.classList.toggle('on', b.dataset.lib === libTab));
+  $('#autoMsg').textContent = `Autosaved on every edit${autoAt ? ` · restore point ${Lib.when(autoAt)}` : ''}`;
+  const list = $('#libList');
+  try {
+    const rows = libTab === 'projects' ? await Lib.listProjects() : libTab === 'snaps' ? await Lib.listSnaps() : await Lib.listExports();
+    if (!rows.length) {
+      list.innerHTML = `<li class="lib-empty">${libTab === 'projects' ? 'No saved projects yet. Save to library keeps this one here.' : libTab === 'snaps' ? 'Restore points appear here as you work (every few minutes, and before New or Open).' : 'Your MIDI, MP3 and project exports show up here so you can download them again.'}</li>`;
+      return;
+    }
+    list.innerHTML = rows.map((r) => libTab === 'exports'
+      ? `<li data-id="${r.id}"><span class="lib-kind k-${r.kind}">${r.kind.toUpperCase()}</span><div class="lib-txt"><b>${esc(r.name)}</b><small>${Lib.when(r.at)} · ${Lib.size(r.size)}</small></div><button class="tb" data-act="dl">Download</button><button class="x" data-act="rmx" aria-label="Remove from list">×</button></li>`
+      : `<li data-id="${r.id}"><div class="lib-txt"><b>${esc(r.name)}${r.why && r.why !== 'auto' ? ` <em>${esc(r.why)}</em>` : ''}</b><small>${Lib.when(r.at)} · ${r.tracks} track${r.tracks === 1 ? '' : 's'} · ${r.notes} notes · ${r.bars} bars · ${r.bpm} BPM</small></div><button class="tb accent" data-act="open">Open</button>${libTab === 'projects' ? '<button class="x" data-act="rm" aria-label="Delete">×</button>' : ''}</li>`).join('');
+  } catch (e) { list.innerHTML = `<li class="lib-empty">${esc(e.message || e)}</li>`; }
+}
+$('#libTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-lib]'); if (b) { libTab = b.dataset.lib; libUI(); } });
+$('#libList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act]'), li = e.target.closest('li[data-id]'); if (!b || !li) return;
+  const id = li.dataset.id, act = b.dataset.act;
+  try {
+    if (act === 'open') { const r = libTab === 'projects' ? await Lib.getProject(id) : await Lib.getSnap(id); if (r) loadJson(r.json, `${r.name} (${Lib.when(r.at)})`); }
+    else if (act === 'rm') { const r = await Lib.getProject(id); if (r && confirmTap(b)) { await Lib.deleteProject(id); fileMsg(`Deleted ${r.name} from the library.`); libUI(); } }
+    else if (act === 'dl') { const r = await Lib.getExport(id); if (r) fileMsg(await saveFile(r.name, r.bytes)); }
+    else if (act === 'rmx') { await Lib.deleteExport(id); libUI(); }
+  } catch (err) { fileMsg(err.message || String(err)); }
+});
+// delete asks for a second tap instead of a browser dialog
+function confirmTap(b) { if (b.classList.contains('arm')) return true; b.classList.add('arm'); b.textContent = 'Delete?'; setTimeout(() => { b.classList.remove('arm'); b.textContent = '×'; }, 2500); return false; }
+$('#libSaveBtn').addEventListener('click', () => guard(async () => {
+  M.P.name = ($('#projName').value.trim() || M.P.name || 'Untitled').slice(0, 60); M.changed('song');
+  const r = await Lib.saveProject(M.P, JSON.stringify(M.P)); libTab = 'projects'; libUI();
+  return `${r.updated ? 'Updated' : 'Saved'} “${r.name}” in the library.`;
+}));
+
 // ---------- import + record ----------
 initImporter({ done: (p, msg, selId) => {
-  M.replaceProject(p); ui.trackId = selId; sel.clear(); V.x0 = 0; player.setStart(0);
+  snap('before import'); M.replaceProject(p); ui.trackId = selId; sel.clear(); V.x0 = 0; player.setStart(0);
   renderAll(); lanes.keys.centerOn(64); refit(); say(msg);
 } });
 initRecorder({
@@ -273,10 +330,29 @@ initLive();
 const goLive = () => { if (player.isPlaying()) setPlay(false); $('#midiSheet').hidden = true; openLive(); };
 $('#liveBtn').addEventListener('click', goLive); $('#liveOpen').addEventListener('click', goLive);
 
+// ---------- MIDI In on the main screen ----------
+// Every track with In on plays its own sound from incoming notes (USB, Android bridge). The Record
+// and Live screens handle input themselves while they're open.
+const busy = () => !document.getElementById('recScreen')?.hidden || !document.getElementById('liveScreen')?.hidden;
+const inHeld = new Map(); // note -> tracks it started on
+player.onMidiIn((ev) => {
+  if (busy()) return;
+  const led = $('#midiLed'); led.classList.add('in'); clearTimeout(led._t); led._t = setTimeout(() => led.classList.remove('in'), 90);
+  if (ev.type === 'on') {
+    const ts = M.P.tracks.filter((t) => t.midiIn && (t.inCh == null || t.inCh < 0 || t.inCh === ev.ch));
+    inHeld.get(ev.n)?.forEach((t) => player.monitorOff(t, ev.n));
+    ts.forEach((t) => player.monitorOn(t, ev.n, ev.v));
+    inHeld.set(ev.n, ts);
+  } else {
+    inHeld.get(ev.n)?.forEach((t) => player.monitorOff(t, ev.n)); inHeld.delete(ev.n);
+  }
+});
+
 // ---------- MIDI sheet ----------
 $('#midiBtn').addEventListener('click', () => { midiUI(); openSheet('#midiSheet'); });
 $('#connect').addEventListener('click', () => player.connectMidi());
 $('#outSel').addEventListener('change', (e) => player.chooseOut(e.target.value));
+$('#inSel').addEventListener('change', (e) => { player.chooseIn(e.target.value); midiUI(); });
 $('#sBuiltIn').addEventListener('click', () => { player.setSetting('builtIn', !player.settings.builtIn); if (!player.settings.builtIn) player.panic(); midiUI(); });
 $('#sMidiOut').addEventListener('click', () => { player.setSetting('midiOut', !player.settings.midiOut); midiUI(); });
 $('#panic').addEventListener('click', () => { player.panic(); say('All notes off sent.'); });
@@ -285,11 +361,16 @@ function midiUI() {
   $('#midiLed').className = 'led' + (m.state === 'on' && m.outputs.length ? ' on' : m.state === 'error' ? ' err' : '');
   $('#outSel').innerHTML = m.outputs.length ? m.outputs.map((o) => `<option value="${o.id}" ${o.id === player.settings.outId ? 'selected' : ''}>${o.name}</option>`).join('') : '<option>No output</option>';
   $('#outSel').disabled = !m.outputs.length;
+  $('#inSel').innerHTML = `<option value="">In: every device</option>` + m.inputs.map((i) => `<option value="${i.id}" ${i.id === player.settings.inId ? 'selected' : ''}>In: ${i.name}</option>`).join('');
+  $('#inSel').disabled = !m.inputs.length;
+  const ins = M.P.tracks.filter((t) => t.midiIn).map((t) => t.name);
+  $('#inMsg').textContent = m.inputs.length ? (ins.length ? `Incoming notes play ${ins.join(' + ')}. Switch In on or off in each track.` : 'No track has In on yet. Tap In on a track to hear it when you play.') : 'No MIDI input yet.';
   $('#connect').textContent = m.state === 'on' ? 'Rescan' : 'Connect USB MIDI';
   if (m.msg) $('#midiMsg').textContent = m.msg; else if (m.state === 'on') $('#midiMsg').textContent = `Sending to ${m.outputs.find((o) => o.id === player.settings.outId)?.name || 'MIDI out'}.`;
   $('#sBuiltIn').classList.toggle('on', player.settings.builtIn); $('#sMidiOut').classList.toggle('on', player.settings.midiOut);
 }
 player.onMidi(midiUI);
+player.autoConnect();
 
 // ---------- full screen ----------
 $('#fsBtn').addEventListener('click', async () => {

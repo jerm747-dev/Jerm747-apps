@@ -1,0 +1,34 @@
+/* Header controller badge */
+.pad-badge{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:4px 10px 4px 6px;border-radius:999px;border:1px solid #ffffff22;background:#ffffff0a;color:var(--dim,#958b90);font:600 12px var(--ui,system-ui);cursor:pointer;max-width:260px}
+.pad-badge:hover,.pad-badge:focus-visible{border-color:var(--focus,#ffdfa8);color:var(--text,#fff)}
+.pad-badge.is-live{color:var(--text,#f4f0ea)}
+.pad-icons{display:inline-flex;gap:4px}
+.pad-icon{position:relative;display:inline-grid;place-items:center;width:30px;height:22px}
+.pad-icon svg{width:100%;height:100%;fill:#ffffff10;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;transition:filter .08s,stroke .08s,fill .08s}
+.pad-icon .pad-face{fill:currentColor;stroke:none}
+.pad-remote{width:16px}
+.pad-off{opacity:.45}
+.is-live .pad-icon svg{stroke:#7FC29B}
+.pad-icon[data-live="1"] svg{stroke:#c9ffe0;fill:#7FC29B55;filter:drop-shadow(0 0 5px #7FC29B)}
+.pad-icon b{position:absolute;right:-3px;bottom:-4px;min-width:13px;height:13px;border-radius:7px;background:#7FC29B;color:#08110c;font:800 9px/13px system-ui;text-align:center}
+.pad-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1050px){.pad-label{display:none}.pad-badge{padding-right:6px}}
+.cabinet .pad-badge{display:inline-flex!important}
+
+.pad-map-tip{font-size:12px;color:var(--muted,#b0a6a5);margin-right:auto}
+.pad-map-tip b{color:var(--focus,#ffdfa8);font-weight:600}
+
+/* Floating Play: appears when the page's own Play button is out of view */
+.float-play{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:40;transform:translate(-50%,140%);opacity:0;pointer-events:none;transition:transform .2s ease,opacity .2s ease}
+.float-play.is-on{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.float-play .sb-launch{box-shadow:0 10px 30px #000a,0 0 0 2px #0008;white-space:nowrap;max-width:88vw;overflow:hidden;text-overflow:ellipsis}
+.player:not([hidden]) ~ .sb .float-play{display:none}
+@media (prefers-reduced-motion:reduce){.float-play{transition:none}}
+
+/* TV-size shelf: bigger focus ring and type so the selection reads from the couch */
+@media (min-width:1600px) and (orientation:landscape){
+  .tile.is-on{box-shadow:0 0 0 3px var(--focus),0 0 24px color-mix(in srgb,var(--focus) 40%,transparent),0 10px 30px rgba(0,0,0,.45)}
+  .sb-launch{font-size:1.15rem;min-height:56px}
+  .hints{font-size:1rem}
+}
+.sb :focus-visible{outline:3px solid var(--focus,#ffdfa8);outline-offset:2px}

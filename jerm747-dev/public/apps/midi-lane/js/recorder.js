@@ -11,11 +11,17 @@ import { KIT_ROWS, drumName } from './drumway.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const OPT = (() => { try { return { mode: 'take', bars: 4, countIn: 1, click: true, song: true, monitor: true, inCh: -1, ...JSON.parse(localStorage.getItem('midilane.rec')) }; } catch { return { mode: 'take', bars: 4, countIn: 1, click: true, song: true, monitor: true, inCh: -1 }; } })();
+const OPT = (() => { try { return { mode: 'take', bars: 4, countIn: 1, click: true, song: true, monitor: true, inCh: -1, overdub: true, loop: false, ...JSON.parse(localStorage.getItem('midilane.rec')) }; } catch { return { mode: 'take', bars: 4, countIn: 1, click: true, song: true, monitor: true, inCh: -1, overdub: true, loop: false }; } })();
 const saveOpt = () => { try { localStorage.setItem('midilane.rec', JSON.stringify(OPT)); } catch { /* off */ } };
 
 let picked = new Set(), box = null, layout = null, offMidi = null;
 let el, hooks, state = 'setup', target = null, fromTick = 0, take = [], open = new Map(), raf = 0, offIn = null, endTick = 0, kbBase = 48;
+// layers: every note carries the pass it came in on (loop passes, or Add a layer). Undo takes the
+// newest layer back off, Redo puts it back.
+let pass = 0, loopLen = 0, takeRedo = [];
+const looping = () => OPT.mode === 'take' && OPT.loop;
+const lastPass = () => take.reduce((m, x) => Math.max(m, x.pass || 0), -1);
+const layers = () => new Set(take.map((x) => x.pass || 0)).size;
 
 export function initRecorder(h) {
   hooks = h;
@@ -49,7 +55,7 @@ function boxUp(e) {
 }
 
 export function openRecorder() {
-  target = hooks.track(); state = 'setup'; take = []; open.clear();
+  target = hooks.track(); state = 'setup'; take = []; open.clear(); takeRedo = []; pass = 0;
   fromTick = Math.floor(player.startTick / M.BAR) * M.BAR;
   if (player.isPlaying()) hooks.stopPlay();
   el.hidden = false; render();
@@ -76,6 +82,8 @@ function render() {
     <h2>Record</h2>
     <label class="rec-target"><i></i><select data-k="target" ${live ? 'disabled' : ''} aria-label="Record onto">${trackOpts()}</select></label>
     <span class="rec-led" id="recLed" title="MIDI in"></span>
+    <button class="ib" data-a="tundo" aria-label="Undo last layer" title="Undo the last take or layer" ${take.length ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M9 7V3L3 9l6 6v-4h5a4 4 0 010 8h-3v2h3a6 6 0 000-12z"/></svg></button>
+    <button class="ib" data-a="tredo" aria-label="Redo layer" title="Put the layer back" ${takeRedo.length ? '' : 'disabled'}><svg viewBox="0 0 24 24"><path d="M15 7V3l6 6-6 6v-4h-5a4 4 0 000 8h3v2h-3a6 6 0 010-12z"/></svg></button>
     <button class="ib" data-a="close" aria-label="Close record screen">×</button>
   </div>
   ${state === 'review' ? reviewHtml() : setupHtml(live)}
@@ -93,25 +101,27 @@ function setupHtml(live) {
     ${OPT.mode === 'take' ? `<select data-k="bars" ${live ? 'disabled' : ''} aria-label="Take length">${[1, 2, 4, 8, 16].map((b) => `<option value="${b}" ${b === OPT.bars ? 'selected' : ''}>${b} bar${b > 1 ? 's' : ''}</option>`).join('')}</select>` : '<span class="note">until you press Stop</span>'}
     <select data-k="from" ${live ? 'disabled' : ''} aria-label="Start at">${bars}</select>
     ${seg('countIn', [[0, 'No count'], [1, 'Count 1 bar']])}
+    ${OPT.mode === 'take' ? tg('loop', 'Loop') : ''}${tg('overdub', 'Overdub')}
     ${tg('click', 'Click')}${tg('song', 'Play song')}${tg('monitor', 'Hear input')}
     <select data-k="inCh" ${live ? 'disabled' : ''} aria-label="Input channel"><option value="-1">In: all ch</option>${Array.from({ length: 16 }, (_, i) => `<option value="${i}" ${OPT.inCh === i ? 'selected' : ''}>In: ch ${i + 1}</option>`).join('')}</select>
   </div>
   <div class="rec-go">
-    <button class="recbtn ${live ? 'live' : ''}" data-a="${live ? 'stop' : 'rec'}"><span></span>${live ? 'Stop' : 'Record'}</button>
-    <div class="rec-pos"><b id="recPos">${barBeat(fromTick)}</b><small id="recSub">${live ? '' : OPT.mode === 'take' ? `${OPT.bars}-bar take onto ${esc(target.name)}` : `free take onto ${esc(target.name)}`}</small></div>
+    <button class="recbtn ${live ? 'going' : ''}" data-a="${live ? 'stop' : 'rec'}"><span></span>${live ? 'Stop' : 'Record'}</button>
+    <div class="rec-pos"><b id="recPos">${barBeat(fromTick)}</b><small id="recSub">${live ? '' : OPT.mode === 'take' ? `${OPT.bars}-bar ${OPT.loop ? 'loop, every pass layers' : 'take'} onto ${esc(target.name)}${OPT.overdub ? ', hearing what’s there' : ''}` : `free take onto ${esc(target.name)}`}</small></div>
   </div></div>`;
 }
 function reviewHtml() {
   const n = take.length, len = takeLen(), bars = len / M.BAR, part = picked.size && picked.size < n;
   const startOpts = Array.from({ length: 64 }, (_, i) => `<option value="${i * M.BAR}" ${i * M.BAR === fromTick ? 'selected' : ''}>at bar ${i + 1}</option>`).join('');
   return `<div class="rec-review">
-    <div class="rec-sum"><b>${n ? `${n} note${n > 1 ? 's' : ''}` : 'No notes'}</b><small>${bars} bar${bars > 1 ? 's' : ''} recorded${n ? ` · ${part ? `${picked.size} selected` : 'all selected'}. Drag a box over the take to send part of it.` : '. Play something while recording.'}</small></div>
+    <div class="rec-sum"><b>${n ? `${n} note${n > 1 ? 's' : ''}${layers() > 1 ? ` · ${layers()} layers` : ''}` : 'No notes'}</b><small>${bars} bar${bars > 1 ? 's' : ''} recorded${n ? ` · ${part ? `${picked.size} selected` : 'all selected'}. Drag a box over the take to send part of it.` : '. Play something while recording.'}</small></div>
     <label class="field mini"><small>Send to</small><select data-k="target">${trackOpts()}</select></label>
     <label class="field mini"><small>Place</small><select data-k="place">${startOpts}</select></label>
     <div class="field mini"><small>Into the lane</small><div class="seg"><button data-set="how" data-v="merge" class="${OPT.how !== 'replace' ? 'on' : ''}">Merge</button><button data-set="how" data-v="replace" class="${OPT.how === 'replace' ? 'on' : ''}">Replace bars</button></div></div>
     <label class="field mini"><small>Timing</small><select data-k="q">${[['', 'As played'], ['q120', 'Quantize 1/16'], ['q240', 'Quantize 1/8'], ['h120', 'Half quantize 1/16'], ['h240', 'Half quantize 1/8']].map(([v, l]) => `<option value="${v}" ${(OPT.q || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <div class="rec-acts">
       <button class="tb" data-a="hear" ${n ? '' : 'disabled'}>Hear take</button>
+      <button class="tb" data-a="layer" title="Record over this take: you hear it and the new notes join it">Add a layer</button>
       <button class="tb" data-a="again">Record again</button>
       <button class="tb danger" data-a="discard">Discard</button>
       <button class="tb accent big-send" data-a="send" ${n ? '' : 'disabled'}>${part ? `Send ${picked.size} selected` : 'Send to lane'}</button>
@@ -140,7 +150,10 @@ function onClick(e) {
   else if (a === 'rec') startRec();
   else if (a === 'stop') stopRec();
   else if (a === 'rescan') { player.connectMidi().then(render); }
-  else if (a === 'again' || a === 'discard') { take = []; state = 'setup'; render(); if (a === 'discard') hooks.say('Take discarded.'); }
+  else if (a === 'again' || a === 'discard') { if (take.length) takeRedo = [take.slice()]; take = []; state = 'setup'; render(); if (a === 'discard') hooks.say('Take discarded. The undo arrow up top brings it back.'); }
+  else if (a === 'layer') startRec(true);
+  else if (a === 'tundo') takeUndo();
+  else if (a === 'tredo') takeRedoFn();
   else if (a === 'hear') hear();
   else if (a === 'send') send();
 }
@@ -178,30 +191,48 @@ function onNote(ev) {
   const led = $('#recLed', el); if (led) { led.classList.add('on'); clearTimeout(led._t); led._t = setTimeout(() => led.classList.remove('on'), 90); }
   if (OPT.monitor || state !== 'rec') { if (ev.type === 'on') player.monitorOn(target, ev.n, ev.v); else player.monitorOff(target, ev.n); }
   if (state !== 'rec' && state !== 'count') return;
-  let t = player.tickAt(ev.ts);
+  const u = player.tickAt(ev.ts);
+  let t = u;
   if (ev.type === 'on') {
     if (t < fromTick - M.PPQ / 2) return;        // too early in the count-in
     t = Math.max(fromTick, t);                    // a hair early counts as the downbeat
-    open.set(ev.n, { t, v: ev.v });
+    let p = pass;
+    if (loopLen) {
+      let k = Math.floor((t - fromTick) / loopLen), w = t - fromTick - k * loopLen;
+      if (w > loopLen - M.PPQ / 8) { k++; w = 0; } // just before the top of the loop: the next downbeat
+      t = fromTick + w; p = pass + k;
+    }
+    open.set(ev.n, { t, u: Math.max(fromTick, u), v: ev.v, p });
   } else {
     const o = open.get(ev.n); if (!o) return;
     open.delete(ev.n);
-    take.push({ t: o.t, d: Math.max(15, t - o.t), n: ev.n, v: o.v });
+    let d = Math.max(15, u - o.u); if (loopLen) d = Math.min(d, loopLen - (o.t - fromTick));
+    take.push({ t: o.t, d, n: ev.n, v: o.v, pass: o.p });
+    if (loopLen && takeRedo.length) { takeRedo = []; }
   }
 }
-function startRec() {
-  take = []; open.clear();
-  endTick = OPT.mode === 'take' ? fromTick + OPT.bars * M.BAR : Infinity;
-  if (!player.playRec({ from: fromTick, countIn: OPT.countIn ? 4 : 0, click: OPT.click, song: OPT.song, exclude: target.id })) { hooks.say('Audio isn’t available here.'); return; }
+function startRec(keep = false) {
+  open.clear();
+  if (keep && take.length) {
+    // layer over the take just reviewed: back to song time, the new notes get the next pass number
+    fromTick = recFrom; take.forEach((x) => { x.t += fromTick; }); pass = lastPass() + 1;
+  } else { take = []; pass = 0; }
+  takeRedo = [];
+  loopLen = looping() ? OPT.bars * M.BAR : 0;
+  endTick = loopLen ? Infinity : OPT.mode === 'take' ? fromTick + OPT.bars * M.BAR : Infinity;
+  const extra = () => take; // layers already down play back on the target's sound
+  if (!player.playRec({ from: fromTick, countIn: OPT.countIn ? 4 : 0, click: OPT.click, song: OPT.song || OPT.overdub || keep || !!loopLen, exclude: target.id, overdub: OPT.overdub, loopLen, extra })) { hooks.say('Audio isn’t available here.'); return; }
+  if (!OPT.song) hooks.say('Play song is off: only the track you’re recording plays back.');
   state = 'rec'; recFrom = fromTick; // notes in the last half beat of the count-in still land on the downbeat
   render(); loop();
 }
 function stopRec(silent = false) {
   const now = Math.min(player.position(), endTick);
-  for (const [n, o] of open) take.push({ t: o.t, d: Math.max(15, now - o.t), n, v: o.v });
+  for (const [n, o] of open) take.push({ t: o.t, d: loopLen ? Math.max(15, Math.min(now - o.u, loopLen - (o.t - fromTick))) : Math.max(15, now - o.t), n, v: o.v, pass: o.p });
   open.clear();
   hooks.stopPlay(); cancelAnimationFrame(raf);
-  endTick = OPT.mode === 'take' ? fromTick + OPT.bars * M.BAR : Math.max(fromTick + M.BAR, Math.ceil(Math.max(now, ...take.map((x) => x.t + x.d)) / M.BAR) * M.BAR);
+  if (loopLen) { endTick = fromTick + loopLen; loopLen = 0; }
+  else endTick = OPT.mode === 'take' ? fromTick + OPT.bars * M.BAR : Math.max(fromTick + M.BAR, Math.ceil(Math.max(now, ...take.map((x) => x.t + x.d)) / M.BAR) * M.BAR);
   take.forEach((x) => { x.t -= fromTick; if (x.t + x.d > endTick - fromTick) x.d = Math.max(15, endTick - fromTick - x.t); });
   take = take.filter((x) => x.t < endTick - fromTick).sort((a, b) => a.t - b.t);
   picked = new Set(take);
@@ -215,12 +246,30 @@ function loop() {
     const p = player.position();
     const big = $('#recBig', el), pos = $('#recPos', el), sub = $('#recSub', el);
     if (p < fromTick) { big.textContent = String(Math.ceil((fromTick - p) / M.PPQ)); big.classList.add('show'); sub.textContent = 'count-in'; }
+    else if (loopLen) { const k = Math.floor((p - fromTick) / loopLen); big.classList.remove('show'); pos.textContent = barBeat(fromTick + (p - fromTick) % loopLen); sub.textContent = `loop pass ${k + 1} · every pass layers · Stop when done`; }
     else { big.classList.remove('show'); pos.textContent = barBeat(p); sub.textContent = OPT.mode === 'take' ? `recording · ends bar ${endTick / M.BAR + 1}` : 'recording · press Stop when done'; }
-    draw(p);
+    draw(loopLen && p >= fromTick ? fromTick + (p - fromTick) % loopLen : p);
+    const ub = el.querySelector('[data-a="tundo"]'); if (ub) ub.disabled = !take.length;
     if (p >= endTick) { stopRec(); return; }
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
+}
+function takeUndo() {
+  const lp = lastPass(); if (lp < 0) return;
+  const gone = take.filter((x) => (x.pass || 0) === lp);
+  take = take.filter((x) => (x.pass || 0) !== lp); takeRedo.push(gone);
+  if (state === 'rec' || state === 'count') pass = Math.max(pass, lp); // the next pass keeps counting up
+  picked = new Set(take);
+  hooks.say(`Took ${gone.length} note${gone.length === 1 ? '' : 's'} back off. Redo puts them back.`);
+  if (state === 'rec') { const ub = el.querySelector('[data-a="tredo"]'); if (ub) ub.disabled = false; draw(); } else render();
+}
+function takeRedoFn() {
+  const back = takeRedo.pop(); if (!back) return;
+  if (state === 'setup' && !take.length) state = 'review';
+  take.push(...back); take.sort((a, b) => a.t - b.t); picked = new Set(take);
+  hooks.say(`Put ${back.length} note${back.length === 1 ? '' : 's'} back.`);
+  if (state === 'rec') draw(); else render();
 }
 function hear() {
   // play the take once through the target's sound, from now

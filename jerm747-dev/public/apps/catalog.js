@@ -1,13 +1,13 @@
 const TOOLS = [
   {
-    id:"midi-lane", name:"MIDI Lane", version:"1.0",
+    id:"midi-lane", name:"MIDI Lane", version:"1.1",
     category:"music", status:"live", href:"./midi-lane/index.html",
     desc:"Full-screen MIDI editor. Import, edit, play back and send live to USB MIDI. Ships with Drumway and Avionyx.",
     specs:["MIDI in / out","Piano roll","Rhythm sequencer","Export MIDI + MP3"],
     icon:"lane"
   },
   {
-    id:"beat-room", name:"Beat Room", version:"1.1.0",
+    id:"beat-room", name:"Beat Room", version:"1.1.1",
     category:"music", status:"live", href:"./beat-room/index.html",
     desc:"The virtual boombox kit. Sequencer, tape deck, vinyl, synth keys, metronome and tuner in one room.",
     specs:["Sequencer","Tape deck","Synth","Tuner"],
@@ -29,7 +29,7 @@ const TOOLS = [
     icon:"rhythm"
   },
   {
-    id:"vox-lane", name:"Vox Lane", version:"0.2.0",
+    id:"vox-lane", name:"Vox Lane", version:"0.5.0",
     category:"music", status:"live", href:"./vox-lane.html",
     desc:"Turn a vocal take or voice memo into an editable piano-roll melody and export it as MIDI.",
     specs:["Voice recording","Pitch editing","MIDI export"],

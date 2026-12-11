@@ -19,7 +19,8 @@ const games = [
  ["GS Fighter II", "Groove Squad · Fighter", "Fourteen fighters, cinematic intros, and the Parallax Run.", "projects/gs-fighter-2/index.html", "projects/gs-fighter-2/cover.jpg"],
  ['Wave Run 747','Racing · Jet ski','Race the jet ski through buoy gates, chase a ghost, or try an endless course.','projects/wave-run-747/index.html','projects/wave-run-747/case.webp'],
  ['Pulse Runner','Arcade · Run and gun','Pick an operator and push through the jungle to the Dustline Outpost.','projects/pulse-runner/index.html','projects/pulse-runner/case.webp'],
- ['Game Music','Music · Arcade soundtrack','Play 60 original game themes by Jerm747 or load music from your device.','projects/sound-test/index.html','projects/sound-test/case.webp']
+ ['Game Music','Music · Arcade soundtrack','Play 60 original game themes by Jerm747 or load music from your device.','projects/sound-test/index.html','projects/sound-test/case.webp'],
+ ['Red Leaf','Platformer · Shadow’s Ascent','Cross the Redleaf forest and climb Windbreak Mountain.','projects/redleaf/index.html','projects/redleaf/case.webp']
 ];
 const shelfArt = [
  'encore/assets/encore-sleeve.webp','encore/assets/cd-arcade.webp','images/groove-squad/level10/coat-gift.webp','gs3/game/menu-logo.png',
@@ -30,7 +31,8 @@ const shelfArt = [
  "projects/gs-fighter-2/cover.jpg",
  "projects/wave-run-747/cover.webp",
  "projects/pulse-runner/cover.webp",
- 'projects/sound-test/cover.jpg'
+ 'projects/sound-test/cover.jpg',
+ 'projects/redleaf/cover.webp'
 ];
 // Display order is independent of game IDs used by saves, routes and controls.
 const gameOrder=games.map((game,id)=>id).filter(id=>!games[id][3].includes("/cyborg-coliseum/")).sort((a,b)=>

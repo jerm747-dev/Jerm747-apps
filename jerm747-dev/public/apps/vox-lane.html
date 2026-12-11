@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vox Lane</title>
-<meta name="version" content="0.4.0">
+<meta name="version" content="0.5.0">
 
 <style>
 /* VOICE: a working studio tool, warm and confident, never a toy
@@ -117,6 +117,13 @@ body.focus .status,body.focus h1,body.focus .pb-up{display:none}
 @media(max-width:400px){.top .app-nameplate{width:140px}.tools{gap:4px}.tools .gl{display:none}.tools .ib{padding:0 6px;font-size:12px;min-width:32px}.util .ib{padding:0 8px}.strip .ib{padding:0 6px}.bpm{min-width:64px}.tun{min-width:78px}}
 @media(max-width:640px){.strip{flex-wrap:wrap;justify-content:space-between;row-gap:5px}.strip .mod{border-right:0;padding-right:0}.strip .mod.tm{flex:1 1 110px;order:9}.strip .mod:last-child{order:10}.strip .mod.tm .tun{flex:1;justify-content:flex-start}.tools{order:3;flex-basis:100%}.tools .ib{flex:1 0 auto;padding:0 7px;font-size:13px;gap:4px}.tools .file svg{display:none}.tools .clr svg{width:14px;height:14px}.edit .lbl{display:none}.edit .ib{flex:1 0 38px;padding:0 6px}.hide-s{display:none}}
 @media(max-height:500px){.prow .ib{height:40px}.tap{height:16vh}.giant{font-size:clamp(56px,16vh,120px)}}
+.seg3{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.seg3 button{height:32px;padding:0 10px;background:none;border:0;border-right:1px solid var(--line);color:var(--mute);font:600 12px/1 Inter,sans-serif;cursor:pointer}
+.seg3 button:last-child{border-right:0}
+.seg3 button.on{background:var(--note);color:var(--bg)}
+.strip select#rnote{max-width:150px}
+.edit #learnBtn{color:var(--trace)}
+.ib[hidden],select[hidden]{display:none}
 </style><link rel="stylesheet" href="./app-nameplate.css"><link rel="stylesheet" href="./tap-clean.css"><script src="./android-tools.js"></script><script src="./tool-nav.js" defer></script>
 </head><body><div class="app" id="app">
 <div class="top">
@@ -153,8 +160,13 @@ body.focus .status,body.focus h1,body.focus .pb-up{display:none}
  <div class="mod tm">
   <button class="ib tun" id="tunBtn" title="Open the tuner"><b id="tunN">–</b><span class="c" id="tunC">tuner</span></button>
  </div>
+ <div class="mod modes">
+  <div class="seg3" id="modeSeg" role="tablist" aria-label="What to capture"><button data-mode="melody" title="Sing a melody: notes and pitch">Melody</button><button data-mode="rhythm" title="Sing, clap or tap a rhythm onto one note">Rhythm</button><button data-mode="beatbox" title="Beatbox: buh = kick, ch / psh = snare, t / ts = hi-hat">Beatbox</button></div>
+  <select id="mode" hidden aria-hidden="true"><option value="melody">melody</option><option value="rhythm">rhythm</option><option value="beatbox">beatbox</option></select>
+  <select id="rnote" aria-label="Rhythm note" title="Every hit lands on this note"><option value="56">Cowbell</option><option value="36">Kick</option><option value="38">Snare</option><option value="39">Clap</option><option value="37">Rim</option><option value="42">Closed hat</option><option value="46">Open hat</option><option value="45">Tom</option><option value="51">Ride</option><option value="49">Crash</option><option value="54">Tambourine</option><option value="70">Shaker</option><option value="60">Note C4</option><option value="48">Note C3</option></select>
+ </div>
  <div class="mod">
-  <select id="key" aria-label="Key" title="Key: notes snap or latch to it"></select>
+  <select id="key" aria-label="Key" title="Key or chord: notes snap or latch to it"></select>
   <select id="gridSel" aria-label="Quantize grid" title="Quantize: the grid notes snap to"><option value="4">Q 1/4</option><option value="2">Q 1/8</option><option value="1" selected>Q 1/16</option><option value="0.5">Q 1/32</option></select>
   <select id="bars" aria-label="Phrase length" title="Phrase length"><option value="2">2 bars</option><option value="4" selected>4 bars</option><option value="8">8 bars</option><option value="16">16 bars</option><option value="open">Open</option></select>
  </div>
@@ -169,6 +181,7 @@ body.focus .status,body.focus h1,body.focus .pb-up{display:none}
  <button class="ib" data-e="left" aria-label="Move earlier one grid step" title="Earlier">◀</button><button class="ib" data-e="right" aria-label="Move later one grid step" title="Later">▶</button>
  <button class="ib" data-e="short" aria-label="Shorter" title="Shorter">−</button><button class="ib" data-e="long" aria-label="Longer" title="Longer">+</button>
  <button class="ib" data-e="del" aria-label="Delete note" title="Delete"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+ <button class="ib" id="learnBtn" hidden title="Learn your own kick, snare and hi-hat from this take's hits">Learn</button>
  <button class="ib" id="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
 </div>
 </div>
@@ -196,15 +209,21 @@ body.focus .status,body.focus h1,body.focus .pb-up{display:none}
 </div>
 
 <div class="sheet" id="sheet" role="dialog" aria-label="Take settings">
-<div class="shead"><h2>Take settings<small>Vox Lane 0.4.0</small></h2><button class="ib" id="setClose">Done</button></div>
+<div class="shead"><h2>Take settings<small>Vox Lane 0.5.0</small></h2><button class="ib" id="setClose">Done</button></div>
 <div class="grid">
  <h3 class="gh">Tighten the take</h3>
  <div class="card"><label for="ashift">Auto shift: <span id="ashiftV"></span></label><input type="range" id="ashift" min="-16" max="8" step="1" value="0"><div class="small">Moves every mic take as it comes in, in 32nds. Left = earlier, for notes that land late.</div></div>
  <div class="card"><label for="sens">Pitch sensitivity: <span id="sensV"></span></label><input type="range" id="sens" min="0" max="100" value="50"><div class="small">Higher catches soft starts and quiet notes sooner. Lower ignores breath and room noise.</div></div>
  <div class="card"><label for="clean">Cleanup: <span id="cleanV"></span></label><input type="range" id="clean" min="0" max="100" value="17"><div class="small">Clears blips shorter than this. A blip right before a note becomes that note's start.</div></div>
  <div class="card"><div class="row"><input type="checkbox" id="latch"><label for="latch"><b>Latch to key</b></label></div><label for="hold" style="margin-top:6px">Latch hold: <span id="holdV"></span></label><input type="range" id="hold" min="0" max="100" value="50"><div class="small">Pick a key in the tool strip. Each note locks onto the nearest key note and stays there until you clearly sing the next one. Tight = steadier notes.</div><div class="small" id="keyHint"></div></div>
+ <div class="card"><div class="row"><input type="checkbox" id="attack" checked><label for="attack"><b>Attack align</b></label></div><div class="small">A second pass over the take: each note starts where its sound hits (the "d" of "da"), not where the pitch settles a moment later. A strong re-attack on one pitch splits into two notes.</div><div class="small" id="passHint"></div></div>
  <div class="card wide"><label for="lat">Timing fix (latency): <span id="latV"></span></label><input type="range" id="lat" min="0" max="400" value="90"><div class="row"><button class="ib" id="calBtn" title="Measure your device's delay with the speaker and mic">Calibrate</button><button class="ib" id="autoLat" title="Use the delay the device reports">Auto</button></div><div class="small" id="latHint"></div><div class="row" style="margin-top:4px"><input type="checkbox" id="align" checked><label for="align">Fine-align to grid</label></div></div>
  <div class="card"><label>Shift this take only</label><div class="row"><button class="ib" id="nL" aria-label="Shift take earlier one 16th">◀ 16th</button><button class="ib" id="nR" aria-label="Shift take later one 16th">16th ▶</button></div></div>
+ <h3 class="gh">Velocity</h3>
+ <div class="card"><label for="velMode">Velocity</label><select id="velMode"><option value="steady">Steady</option><option value="tiers">3 levels from how loud you sang</option></select><label for="vSteady" style="margin-top:6px">Steady: <span id="vSteadyV"></span></label><input type="range" id="vSteady" min="5" max="100" step="5" value="100"><div class="small">Steady gives every note the same velocity.</div></div>
+ <div class="card"><label for="vSoft">Soft: <span id="vSoftV"></span></label><input type="range" id="vSoft" min="5" max="100" step="5" value="25"><label for="vMid">Medium: <span id="vMidV"></span></label><input type="range" id="vMid" min="5" max="100" step="5" value="50"><label for="vLoud">Loud: <span id="vLoudV"></span></label><input type="range" id="vLoud" min="5" max="100" step="5" value="100"><div class="small">With 3 levels: your loudest notes get Loud, notes a little quieter (3 to 10 dB down) get Medium, quiet ones Soft.</div></div>
+ <h3 class="gh">Rhythm and Beatbox</h3>
+ <div class="card wide"><label>Beatbox sounds</label><div class="small">Kick: "buh" or "b". Snare: "ch", "psh", "chat" or "k". Hi-hat: "t" or "ts". Sorted by their sound when you stop. A wrong one? Tap it and use ▲▼, then Learn, and your own sounds sort that way from then on. Rhythm mode puts every hit (sung, clapped or tapped) on the one note picked in the strip. Both export on MIDI channel 10.</div><div class="row"><button class="ib" id="learn2">Learn from this take</button><button class="ib" id="forget">Forget my sounds</button></div><div class="small" id="bbHint"></div></div>
  <h3 class="gh">Vocoder playback</h3>
  <div class="card"><label for="vocSound">Vocoder sound</label><select id="vocSound"><option value="saw">Bright saw</option><option value="hollow">Hollow square</option><option value="choir">Wide choir</option></select><div class="small">▶ Vocoder plays your take through a synth that sings the snapped notes, so it comes back in key.</div></div>
  <div class="card"><label for="vocOct">Vocoder octave: <span id="vocOctV"></span></label><input type="range" id="vocOct" min="-1" max="1" step="1" value="0"><label for="vocDry" style="margin-top:6px">Your voice in the mix: <span id="vocDryV"></span></label><input type="range" id="vocDry" min="0" max="60" step="5" value="0"></div>
@@ -221,7 +240,11 @@ body.focus .status,body.focus h1,body.focus .pb-up{display:none}
 // ===== Vox Lane analysis core (pure functions, no DOM) =====
 const SR = 16000, HOP = 160, WIN = 512, TAUMAX = 240, TAUMIN = 8; // 66 Hz to 2 kHz
 const NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-const SCALES = { major: [0,2,4,5,7,9,11], minor: [0,2,3,5,7,8,10] };
+const SCALES = { major: [0,2,4,5,7,9,11], minor: [0,2,3,5,7,8,10],
+  // chords: sung notes latch or snap to the chord tones instead of the scale
+  'ch-maj': [0,4,7], 'ch-min': [0,3,7], 'ch-7': [0,4,7,10], 'ch-maj7': [0,4,7,11], 'ch-m7': [0,3,7,10], 'ch-sus4': [0,5,7], 'ch-sus2': [0,2,7] };
+const CHORDS = { 'ch-maj': '', 'ch-min': 'm', 'ch-7': '7', 'ch-maj7': 'maj7', 'ch-m7': 'm7', 'ch-sus4': 'sus4', 'ch-sus2': 'sus2' };
+const keyLabel = k => k.mode in CHORDS ? NAMES[k.root] + CHORDS[k.mode] + ' chord' : NAMES[k.root] + ' ' + k.mode;
 const noteName = m => NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
 const median = a => { if (!a.length) return 0; const s = a.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
 
@@ -400,7 +423,7 @@ function quantize(raw, downbeat, S) {
       if (prev.d >= (o.trip ? 320 : 240 * S.grid) && nudged < total) s = nudged;
       else { if (o.n.pk > prev.pk) { prev.m = Math.round(o.n.mf); prev.mf = o.n.mf; } continue; }
     }
-    out.push({ s, q1: o.q1, trip: o.trip, mf: o.n.mf, m: Math.round(o.n.mf), pk: o.n.pk, d: 0 });
+    out.push({ s, q1: o.q1, trip: o.trip, mf: o.n.mf, m: Math.round(o.n.mf), pk: o.n.pk, d: 0, hid: o.n.hid, f: o.n.f });
   }
   // durations: nearest musical length, legato-capped at the next note
   const straight = [60, 120, 180, 240, 360, 480, 720, 960, 1440, 1920].filter(d => d >= 120 * S.grid && (S.grid < 1 || d % 120 === 0));
@@ -481,7 +504,7 @@ function countIn(raw, S) {
 }
 
 // Standard MIDI file, type 0, 480 PPQ
-function toMidi(notes, S, title) {
+function toMidi(notes, S, title, ch = 0) {
   const M = meter(S.sig, S.bpm), tr = [];
   const vlq = n => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; };
   const nm = Array.from(title).map(c => c.charCodeAt(0) & 0x7f);
@@ -490,7 +513,7 @@ function toMidi(notes, S, title) {
   tr.push(0, 0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255);
   tr.push(0, 0xff, 0x58, 4, M.num, Math.log2(M.den), 24, 8);
   const ev = [];
-  notes.forEach(n => { ev.push([n.s, 0x90, n.m, n.v]); ev.push([n.s + n.d, 0x80, n.m, 0]); });
+  notes.forEach(n => { ev.push([n.s, 0x90 | ch, n.m, n.v]); ev.push([n.s + n.d, 0x80 | ch, n.m, 0]); });
   ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   let last = 0;
   for (const e of ev) { tr.push(...vlq(e[0] - last), e[1], e[2], e[3]); last = e[0]; }
@@ -583,7 +606,108 @@ function vocoderGraph(ac, buf, o) {
     stop(t) { nodes.forEach(n => { try { n.stop(t); } catch (e) {} }); }
   };
 }
-if (typeof module !== 'undefined') module.exports = { yinOne, yinFrames, voicing, segment, cleanup, quantize, detectKey, snapKey, latchFrames, countIn, toMidi, zipOne, demoTake, noteName, meter };
+
+// ===== 0.5.0: progressive passes over the take =====
+// Pass 1 (rhythm): find every attack in the audio itself (energy jumps, with a low band so a soft
+//   "buh" counts), separate from pitch. The pitch tracker needs 20-80 ms to lock on; attacks don't.
+// Pass 2 (melody): the YIN notes above.
+// Pass 3 (alignment): each note's start moves to the attack it grew out of; a strong second attack
+//   on the same pitch splits the note ("da-da" sung without a gap).
+// Pass 4 (feel): quantize() measures the take's steady push or drag against the grid and removes it
+//   before snapping, so every note keeps its place relative to the others.
+const OHOP = 80, OWIN = 256;                                 // 5 ms hop, 16 ms window at 16 kHz
+function onsetFrames(x, sens = 50) {
+  const n = Math.max(0, Math.floor((x.length - OWIN) / OHOP));
+  const eh = new Float32Array(n), el = new Float32Array(n), er = new Float32Array(n), low = new Float32Array(x.length);
+  const a = Math.exp(-2 * Math.PI * 300 / SR); let lp = 0;
+  for (let i = 0; i < x.length; i++) { lp = a * lp + (1 - a) * x[i]; low[i] = lp; }
+  let mx = -200;
+  for (let f = 0; f < n; f++) {
+    const o = f * OHOP; let sh = 0, sl = 0, sr = 0;
+    for (let j = 0; j < OWIN; j++) { const v = x[o + j], h = v - 0.95 * (o + j ? x[o + j - 1] : 0); sh += h * h; sl += low[o + j] * low[o + j]; sr += v * v; }
+    eh[f] = 10 * Math.log10(sh / OWIN + 1e-10); el[f] = 10 * Math.log10(sl / OWIN + 1e-10); er[f] = Math.sqrt(sr / OWIN);
+    if (eh[f] > mx) mx = eh[f];
+  }
+  const gate = Math.max(mx - 42, -62), k = sens / 100, thr = 9 - 5 * k, d = new Float32Array(n);
+  const rise = (e, f) => { const m = Math.min(e[Math.max(0, f - 1)], e[Math.max(0, f - 2)], e[Math.max(0, f - 3)]); return Math.max(0, e[f] - m); };
+  for (let f = 1; f < n; f++) d[f] = rise(eh, f) + 0.6 * rise(el, f);
+  const out = [];
+  for (let f = 3; f < n - 3; f++) {
+    if (d[f] < thr || Math.max(eh[f], eh[Math.min(n - 1, f + 2)]) < gate) continue;
+    let peak = true; for (let j = f - 3; j <= f + 3; j++) if (d[j] > d[f] || (d[j] === d[f] && j < f)) { peak = false; break; }
+    if (!peak) continue;
+    // walk back to where the rise begins; the attack sits in the newest hop of that window
+    let g = f; while (g > 0 && f - g < 6 && eh[g - 1] < eh[g] - 0.5) g--;
+    const t = (g * OHOP + OWIN) / SR;
+    let pk = 0; for (let j = f; j < Math.min(n, f + 14); j++) pk = Math.max(pk, er[j]);
+    const last = out[out.length - 1];
+    if (last && t - last.t < 0.055) { if (d[f] > last.s) out[out.length - 1] = { t, s: d[f], pk }; continue; }
+    out.push({ t, s: d[f], pk });
+  }
+  return out;
+}
+// Pass 3: note starts onto their attacks, plus re-attack splits. Returns new notes and a report.
+function attackAlign(raw, ons) {
+  const out = raw.map(n => ({ ...n })); let moved = 0, sum = 0, splits = 0;
+  for (let i = 0; i < out.length; i++) {
+    const n = out[i], floor = i ? out[i - 1].t0 + 0.04 : -1;
+    let best = null, bs = 0;
+    for (const o of ons) {
+      const dt = o.t - n.t0; if (dt < -0.12 || dt > 0.06 || o.t <= floor) continue;
+      const w = o.s * (1 - Math.abs(dt + 0.02) / 0.16); if (w > bs) { bs = w; best = o; }
+    }
+    if (!best) continue;
+    const dt = best.t - n.t0; if (Math.abs(dt) > 0.004) { moved++; sum += dt; }
+    n.t0 = best.t; n.att = true; if (n.pk < best.pk) n.pk = Math.max(n.pk, best.pk * 0.8);
+    if (i && out[i - 1].t1 > n.t0) out[i - 1].t1 = n.t0;
+  }
+  // a strong attack well inside a note, on the same pitch: two notes
+  for (let i = 0; i < out.length; i++) {
+    const n = out[i];
+    const hit = ons.find(o => o.t > n.t0 + 0.08 && o.t < n.t1 - 0.08 && o.s >= 10);
+    if (!hit) continue;
+    out.splice(i + 1, 0, { ...n, t0: hit.t, att: true, pk: Math.max(n.pk * 0.8, hit.pk) });
+    n.t1 = hit.t - 0.005; splits++;
+  }
+  return { raw: out, info: { onsets: ons.length, moved, avgMs: moved ? Math.round(sum / moved * 1000) : 0, splits } };
+}
+// Beatbox: describe the first ~32 ms of a hit (band balance, brightness, buzz, how fast it dies).
+function fftMag(re) {
+  const n = re.length, im = new Float32Array(n);
+  for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { const t = re[i]; re[i] = re[j]; re[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) { let cr = 1, ci = 0; for (let j = 0; j < len / 2; j++) {
+      const a = i + j, b = a + len / 2, xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+      re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi; const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t; } }
+  }
+  const m = new Float32Array(n / 2); for (let i = 0; i < n / 2; i++) m[i] = re[i] * re[i] + im[i] * im[i]; return m;
+}
+function bbFeatures(x, t) {
+  const N = 512, i0 = Math.max(0, Math.round(t * SR) - 16), buf = new Float32Array(N);
+  for (let i = 0; i < N; i++) buf[i] = (x[i0 + i] || 0) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (N - 1)));
+  const m = fftMag(buf); let lo = 0, mid = 0, hi = 0, tot = 0, cen = 0;
+  for (let b = 1; b < N / 2; b++) { const f = b * SR / N, e = m[b]; tot += e; cen += f * e; if (f < 250) lo += e; else if (f < 2000) mid += e; else hi += e; }
+  tot = tot || 1e-12;
+  let z = 0; for (let i = i0 + 1; i < i0 + 400; i++) if ((x[i] || 0) * (x[i - 1] || 0) < 0) z++;
+  const en = (a, b) => { let e = 0; for (let i = a; i < b; i++) e += (x[i] || 0) ** 2; return e; };
+  const e1 = en(i0, i0 + 400), e2 = en(i0 + 400, i0 + 1200);
+  return [lo / tot, mid / tot, hi / tot, cen / tot / (SR / 2), z / 400, Math.min(2, e2 / (2 * e1 + 1e-12))];
+}
+const BB_ROWS = [42, 38, 36], BB_NAME = { 36: 'Kick', 38: 'Snare', 42: 'Hi-hat' }, BBW = [1.4, 1, 1.4, 1.6, 1.2, 0.8];
+/** model: { 36: centroid, 38: centroid, 42: centroid } learned from your own corrected hits, or null for the built-in rules */
+function bbClassify(f, model) {
+  if (model && model[36] && model[38] && model[42]) {
+    let best = 38, bd = 1e9;
+    for (const k of [36, 38, 42]) { const c = model[k]; let d = 0; for (let i = 0; i < f.length; i++) d += ((f[i] - c[i]) * BBW[i]) ** 2; if (d < bd) { bd = d; best = k; } }
+    return best;
+  }
+  const [lo, , hi, cen, zcr, dec] = f;
+  if (lo >= 0.42 || (lo >= 0.25 && cen < 0.1 && zcr < 0.12)) return 36;   // "buh": low and round
+  if (hi >= 0.5 && dec < 0.55) return 42;                                // "t": bright and gone fast
+  return 38;                                                             // "ch / psh / chat": noisy and longer
+}
+if (typeof module !== 'undefined') module.exports = { yinOne, yinFrames, voicing, segment, cleanup, quantize, detectKey, snapKey, latchFrames, countIn, toMidi, zipOne, demoTake, noteName, meter, onsetFrames, attackAlign, bbFeatures, bbClassify, fftMag };
 
 {
 const $ = id => document.getElementById(id);
@@ -600,12 +724,15 @@ const store = {
 // ---- settings ----
 const keySel = $('key');
 keySel.innerHTML = '<option value="auto">Key: auto</option><option value="chrom">Key: off</option>' +
-  ['major', 'minor'].map(md => `<optgroup label="${md[0].toUpperCase() + md.slice(1)}">` + NAMES.map((n, i) => `<option value="${i}:${md}">${n} ${md === 'major' ? 'maj' : 'min'}</option>`).join('') + '</optgroup>').join('');
+  ['major', 'minor'].map(md => `<optgroup label="${md[0].toUpperCase() + md.slice(1)}">` + NAMES.map((n, i) => `<option value="${i}:${md}">${n} ${md === 'major' ? 'maj' : 'min'}</option>`).join('') + '</optgroup>').join('') +
+  Object.keys(CHORDS).map(md => `<optgroup label="Chord ${CHORDS[md] || 'major'}">` + NAMES.map((n, i) => `<option value="${i}:${md}">Chord ${n}${CHORDS[md]}</option>`).join('') + '</optgroup>').join('');
 function S() {
   const bv = $('bars').value;
   return { sig: $('sig').value, bpm: Math.min(220, Math.max(40, +$('bpm').value || 96)), bars: bv === 'open' ? (take && take.bars) || 4 : +bv, open: bv === 'open',
     grid: +$('gridSel').value, trip: $('trip').value === 'auto', aff: +$('aff').value, align: $('align').checked, start: $('start').value, lat: +$('lat').value / 1000,
-    ash: +$('ashift').value, sens: +$('sens').value, clean: +$('clean').value, hold: +$('hold').value };
+    ash: +$('ashift').value, sens: +$('sens').value, clean: +$('clean').value, hold: +$('hold').value,
+    mode: $('mode').value, rnote: +$('rnote').value, attack: $('attack').checked,
+    velMode: $('velMode').value, vSteady: +$('vSteady').value, vSoft: +$('vSoft').value, vMid: +$('vMid').value, vLoud: +$('vLoud').value };
 }
 const cleanSec = c => (20 + c * 2.3) / 1000;                 // Cleanup slider 0..100 -> 20..250 ms
 const QNAME = { 4: '1/4', 2: '1/8', 1: '1/16', 0.5: '1/32' };
@@ -618,6 +745,9 @@ function labels() {
   $('ashiftV').textContent = s.ash ? sixteenths(s.ash) + (s.ash < 0 ? ' earlier' : ' later') : 'off';
   $('sensV').textContent = s.sens; $('cleanV').textContent = Math.round(cleanSec(s.clean) * 1000) + ' ms';
   $('holdV').textContent = s.hold < 25 ? 'loose' : s.hold < 65 ? 'medium' : 'tight'; $('hold').disabled = !$('latch').checked;
+  ['vSteady', 'vSoft', 'vMid', 'vLoud'].forEach(id => $(id + 'V').textContent = $(id).value + '%');
+  $('vSteady').disabled = s.velMode === 'tiers'; ['vSoft', 'vMid', 'vLoud'].forEach(id => $(id).disabled = s.velMode !== 'tiers');
+  modeUI(s.mode);
   $('vocOctV').textContent = (+$('vocOct').value > 0 ? '+' : '') + $('vocOct').value + ' oct'; $('vocDryV').textContent = $('vocDry').value + '%';
   $('latHint').textContent = latMode === 'cal' ? 'Measured with Calibrate on this device.' : latMode === 'manual' ? 'Set by hand.' : 'Estimated from what the device reports. Calibrate is more exact.';
   $('startHint').textContent = s.start === 'voice' ? 'Your first ' + meter(s.sig, 120).num + ' sounds set the tempo and beat 1.' : 'Loaded memos: the first note is beat 1.';
@@ -630,6 +760,8 @@ function saveSettings() {
   const s = S(); store.set('bpm', s.bpm); store.set('sig', s.sig); store.set('bars', $('bars').value); store.set('lat', Math.round(s.lat * 1000));
   store.set('grid', $('gridSel').value); store.set('ashift', s.ash); store.set('sens', s.sens); store.set('clean', s.clean);
   store.set('key', keySel.value); store.set('latch', $('latch').checked); store.set('hold', s.hold);
+  store.set('mode', s.mode); store.set('rnote', $('rnote').value); store.set('attack', s.attack);
+  store.set('velMode', s.velMode); store.set('vSteady', s.vSteady); store.set('vSoft', s.vSoft); store.set('vMid', s.vMid); store.set('vLoud', s.vLoud);
   store.set('vocSound', $('vocSound').value); store.set('vocOct', $('vocOct').value); store.set('vocDry', $('vocDry').value);
 }
 function setBpm(v, quiet) {
@@ -641,12 +773,12 @@ function setBpm(v, quiet) {
 
 // ---- undo: every step saves the whole lane (take, notes, shift and the settings that shape them),
 // so it can bring back a take wiped by Rec, Clear, a new memo or a settings change ----
-const UNDO_IDS = ['bpm', 'sig', 'bars', 'gridSel', 'trip', 'aff', 'key', 'align', 'start', 'lat', 'ashift', 'sens', 'clean', 'latch', 'hold'];
+const UNDO_IDS = ['bpm', 'sig', 'bars', 'gridSel', 'trip', 'aff', 'key', 'align', 'start', 'lat', 'ashift', 'sens', 'clean', 'latch', 'hold', 'mode', 'rnote', 'attack', 'velMode', 'vSteady', 'vSoft', 'vMid', 'vLoud'];
 const uiNow = () => UNDO_IDS.map(id => $(id).type === 'checkbox' ? $(id).checked : $(id).value);
 let lastUI = null, lastSetPush = 0;
 function snap(what, ui) {
   return { what, take, notes: JSON.stringify(notes), keyInfo, shiftQ, ui: ui || uiNow(),
-    tk: take && { db: take.db, qSec: take.qSec, shift: take.shift, bars: take.bars, bpm: take.bpm } };
+    tk: take && { db: take.db, qSec: take.qSec, shift: take.shift, bars: take.bars, bpm: take.bpm, bbFix: { ...(take.bbFix || {}) } } };
 }
 function undoUI() { $('undo').disabled = !undoStack.length; }
 function pushUndo(what, ui, force) {
@@ -668,7 +800,7 @@ function undo() {
   if (take && u.tk) Object.assign(take, u.tk);
   saveSettings(); lastUI = uiNow(); lastSetPush = 0;
   if (take) prepRaw(take, S(), null);
-  $('keyHint').textContent = keySel.value === 'auto' && keyInfo && notes.length ? 'Hearing ' + NAMES[keyInfo.root] + ' ' + keyInfo.mode : '';
+  $('keyHint').textContent = keySel.value === 'auto' && keyInfo && notes.length ? 'Hearing ' + keyLabel(keyInfo) : '';
   sel = -1; labels(); selLabel(); draw();
   say(`Undid the ${u.what}. ${notes.length} notes back in the lane.`);
 }
@@ -696,7 +828,8 @@ function analyze(x, info) {
       take = { ...info, x, frames }; notes = [];
       shiftQ = 0; rebuild();
       const undoTip = had ? ' Undo brings back the last take.' : '';
-      say(notes.length ? `Found ${notes.length} notes. Tap one to fix it, then export.${undoTip}`
+      const ph = passHint(S());
+      say(notes.length ? `Found ${notes.length} ${S().mode === 'melody' ? 'notes' : 'hits'}${ph ? ' (' + ph + ')' : ''}. Tap one to fix it, then export.${undoTip}`
         : take.raw.length ? 'Heard you, but nothing landed inside the bars (stopped during the count-in?). Tap Rec to go again.' + undoTip
         : 'No clear notes found. Try singing louder, closer, or on "da" or "doo".');
     } catch (e) { say(`Something went wrong reading the notes (${e.message}). Tap Rec to try again.`); }
@@ -706,16 +839,55 @@ function analyze(x, info) {
 // Raw notes per (sensitivity, latch key, cleanup), cached so Auto key + latch doesn't redo work
 function prepRaw(tk, s, lk) {
   if (tk.vSens !== s.sens) { voicing(tk.frames, s.sens); tk.vSens = s.sens; tk.rawCache = {}; }
-  const ck = (lk ? `${lk.root}:${lk.mode}:${s.hold}` : '-') + '|' + s.clean;
+  const ck = (lk ? `${lk.root}:${lk.mode}:${s.hold}` : '-') + '|' + s.clean + '|' + (s.attack ? 'a' : '');
   if (!tk.rawCache) tk.rawCache = {};
-  if (!tk.rawCache[ck]) tk.rawCache[ck] = cleanup(segment(lk ? latchFrames(tk.frames, lk, holdSemis(s.hold)) : tk.frames, s.sens), cleanSec(s.clean));
+  if (!tk.rawCache[ck]) {
+    let raw = cleanup(segment(lk ? latchFrames(tk.frames, lk, holdSemis(s.hold)) : tk.frames, s.sens), cleanSec(s.clean)), info = null;
+    if (s.attack) { const a = attackAlign(raw, getOnsets(tk, s)); raw = a.raw; info = a.info; }
+    raw.info = info; tk.rawCache[ck] = raw;
+  }
   tk.raw = tk.rawCache[ck];
   return tk.raw;
+}
+// pass 1, once per take and sensitivity
+function getOnsets(tk, s) {
+  if (!tk.onsets || tk.oSens !== s.sens) { tk.onsets = onsetFrames(tk.x, s.sens); tk.oSens = s.sens; }
+  return tk.onsets;
+}
+// Rhythm / Beatbox: the attacks are the notes
+function hitRaw(tk, s) {
+  const ons = getOnsets(tk, s), bb = s.mode === 'beatbox', model = bb ? store.get('bbModel', null) : null, fix = tk.bbFix || {};
+  return ons.map((o, i) => {
+    const nx = ons[i + 1], t1 = Math.min(nx ? nx.t - 0.01 : o.t + 0.2, o.t + 0.2);
+    let m = s.rnote, f;
+    if (bb) { f = o.f || (o.f = bbFeatures(tk.x, o.t)); m = fix[i] != null ? fix[i] : bbClassify(f, model); }
+    return { t0: o.t, t1: Math.max(o.t + 0.03, t1), mf: m, pk: o.pk, hid: i, f };
+  });
+}
+// Velocity: steady, or three levels from how loud each note was against the loudest
+function applyVel(ns, s) {
+  const pct = p => Math.max(1, Math.min(127, Math.round(p * 1.27)));
+  if (s.velMode !== 'tiers') { ns.forEach(n => { n.v = pct(s.vSteady); delete n.tier; }); return; }
+  let mx = 0; ns.forEach(n => { if (!n.added) mx = Math.max(mx, n.pk || 0); });
+  ns.forEach(n => {
+    if (n.added || !mx || !n.pk) { n.tier = 1; n.v = pct(s.vMid); return; }
+    const db = 20 * Math.log10(n.pk / mx); n.tier = db >= -3.5 ? 2 : db >= -10 ? 1 : 0; n.v = pct([s.vSoft, s.vMid, s.vLoud][n.tier]);
+  });
+}
+function passHint(s) {
+  const i = take && take.raw && take.raw.info, sh = take && take.shift ? Math.round(take.shift * (take.qSec || 0.6) * 1000) : 0;
+  const parts = [];
+  if (s.mode !== 'melody' && take && take.onsets) parts.push(`${take.onsets.length} hits heard`);
+  else if (i) parts.push(`${i.onsets} attacks heard, ${i.moved} note start${i.moved === 1 ? '' : 's'} moved onto ${i.moved === 1 ? 'its' : 'their'} attack${i.moved ? ` (${Math.abs(i.avgMs)} ms ${i.avgMs <= 0 ? 'earlier' : 'later'} on average)` : ''}${i.splits ? `, ${i.splits} re-attack${i.splits > 1 ? 's' : ''} split` : ''}`);
+  if (sh) parts.push(`whole take pulled ${Math.abs(sh)} ms ${sh > 0 ? 'later' : 'earlier'} to the grid`);
+  $('passHint').textContent = parts.length ? 'This take: ' + parts.join('; ') + '.' : '';
+  return parts.join('; ');
 }
 const holdSemis = h => 0.05 + h * 0.004;                    // Latch hold 0..100 -> 0.05..0.45 semitone past halfway
 function rebuild() {
   labels(); lastUI = uiNow(); if (!take) return draw();
   const added = notes.filter(n => n.added);     // notes placed with ♪+ survive a re-snap
+  if ($('mode').value !== 'melody') return rebuildHits(added);
   const kv = keySel.value, fixed = kv === 'auto' || kv === 'chrom' ? null : { root: +kv.split(':')[0], mode: kv.split(':')[1] };
   const latchOn = $('latch').checked && kv !== 'chrom';
   // Auto key + latch: hear the key from a plain pass, then latch to it
@@ -724,13 +896,27 @@ function rebuild() {
   if (latchOn && !fixed && keyInfo) r = buildPass(keyInfo);
   notes = r.notes; take.shift = r.shift; take.latched = latchOn && !!keyInfo;
   snapKey(notes, keyInfo);
-  if (added.length) { notes.push(...added); notes.sort((a, b) => a.s - b.s); }
-  $('keyHint').textContent = !notes.length ? '' : (kv === 'auto' && keyInfo ? 'Hearing ' + NAMES[keyInfo.root] + ' ' + keyInfo.mode + '. ' : '') + (take.latched ? 'Notes are latched to the key.' : kv === 'chrom' ? 'No key: notes stay where you sang them.' : 'Off-key notes snap to the nearest key note.');
+  if (added.length) { notes.push(...added.filter(n => !n.drum)); notes.sort((a, b) => a.s - b.s); }
+  applyVel(notes, S()); passHint(S());
+  const chord = keyInfo && keyInfo.mode in CHORDS;
+  $('keyHint').textContent = !notes.length ? '' : (kv === 'auto' && keyInfo ? 'Hearing ' + keyLabel(keyInfo) + '. ' : '') + (take.latched ? `Notes are latched to the ${chord ? 'chord tones' : 'key'}.` : kv === 'chrom' ? 'No key: notes stay where you sang them.' : chord ? 'Notes snap to the nearest chord tone.' : 'Off-key notes snap to the nearest key note.');
   sel = -1; selLabel(); draw();
 }
-function buildPass(lk) {
+function rebuildHits(added) {
+  const s = S();
+  const r = buildPass(null, hitRaw(take, s));
+  notes = r.notes; take.shift = r.shift; take.latched = false; keyInfo = null;
+  notes.forEach(n => { n.drum = true; if (s.mode === 'rhythm') n.m = s.rnote; });
+  if (added.length) { notes.push(...added.filter(n => n.drum).map(n => s.mode === 'rhythm' ? { ...n, m: s.rnote } : n)); notes.sort((a, b) => a.s - b.s); }
+  applyVel(notes, s); passHint(s);
+  const c = { 36: 0, 38: 0, 42: 0 }; notes.forEach(n => { if (n.m in c) c[n.m]++; });
+  $('keyHint').textContent = '';
+  $('bbHint').textContent = s.mode === 'beatbox' ? `${c[36]} kick, ${c[38]} snare, ${c[42]} hi-hat · sorting with ${store.get('bbModel', null) ? 'your learned sounds' : 'the built-in rules'}.` : '';
+  sel = -1; selLabel(); draw();
+}
+function buildPass(lk, rawIn) {
   let s = S();
-  let raw = prepRaw(take, s, lk), db = take.downbeat;
+  let raw = rawIn || prepRaw(take, s, lk), db = take.downbeat;
   if (s.start === 'voice' && take.source !== 'demo') {
     if (raw.ci === undefined || raw.ciSig !== s.sig) { raw.ci = countIn(raw, s); raw.ciSig = s.sig; }
     const c = raw.ci;
@@ -761,36 +947,52 @@ function draw() {
   if (!W || !H) return;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
-  const s = S(), M = meter(s.sig, s.bpm), total = s.bars * M.ticksPerBar;
+  const s = S(), M = meter(s.sig, s.bpm), total = s.bars * M.ticksPerBar, md = s.mode, melody = md === 'melody';
+  // Rhythm / Beatbox: fixed drum rows instead of a piano roll
+  const drumRows = md === 'beatbox' ? BB_ROWS : md === 'rhythm' ? [s.rnote] : null;
   let lo = 60, hi = 72;
   const ms = notes.map(n => n.m); if (rec && live.pts.length) live.pts.forEach(p => ms.push(Math.round(p.m)));
   if (ms.length) { lo = Math.min(...ms) - 3; hi = Math.max(...ms) + 3; }
   while (hi - lo < 14) { lo--; hi++; }
   hud(s);
-  const L = 40, T = $('hud').offsetHeight + 16, B = 22, rows = hi - lo + 1, rh = (H - T - B) / rows, X = t => L + t / total * (W - L - 8), Y = m => T + (hi - m) * rh;
-  geo = { X, Y, rh, total, lo, hi, L, T, B, W, H };
+  const ladder = rec && melody, R = ladder ? 58 : 8;
+  const L = drumRows ? 64 : 40, T = $('hud').offsetHeight + 16, B = 22, rows = drumRows ? drumRows.length : hi - lo + 1;
+  const rh = drumRows ? Math.min(110, (H - T - B) / rows) : (H - T - B) / rows, X = t => L + t / total * (W - L - R);
+  const Y = drumRows ? m => T + Math.max(0, drumRows.indexOf(m)) * rh : m => T + (hi - m) * rh;
+  geo = { X, Y, rh, total, lo, hi, L, T, B, W, H, R, drumRows };
   // latched: shade the notes outside the key, and mark the root, so the lane shows the scale
-  const latchSet = take && take.latched && keyInfo ? SCALES[keyInfo.mode].map(i => (keyInfo.root + i) % 12) : null;
-  for (let m = lo; m <= hi; m++) {
+  const latchSet = take && keyInfo && (take.latched || keyInfo.mode in CHORDS) ? SCALES[keyInfo.mode].map(i => (keyInfo.root + i) % 12) : null;
+  if (drumRows) drumRows.forEach((m, i) => {
+    if (i % 2) { cx.fillStyle = col('--key'); cx.fillRect(L, Y(m), W - L, rh); }
+    cx.fillStyle = col('--mute'); cx.font = '600 12px Inter,sans-serif'; cx.fillText(BB_NAME[m] || drumName(m), 4, Y(m) + rh / 2 + 4);
+  });
+  else for (let m = lo; m <= hi; m++) {
     const pc = ((m % 12) + 12) % 12;
     if (latchSet ? !latchSet.includes(pc) : [1, 3, 6, 8, 10].includes(pc)) { cx.fillStyle = col('--key'); cx.fillRect(L, Y(m), W - L, rh); }
     if (latchSet && pc === keyInfo.root) { cx.fillStyle = 'rgba(198,161,238,.08)'; cx.fillRect(L, Y(m), W - L, rh); }
     if (m % 12 === 0 || rows < 20) { cx.fillStyle = col('--mute'); cx.font = '11px Inter,sans-serif'; cx.fillText(noteName(m), 4, Y(m) + rh / 2 + 4); }
   }
   const tb = new Set(notes.filter(n => n.trip).map(n => Math.floor(n.s / 480)));
-  cx.fillStyle = 'rgba(31,167,151,.10)'; tb.forEach(b => cx.fillRect(X(b * 480), T, X(480) - X(0), H - T - B));
+  cx.fillStyle = 'rgba(31,167,151,.10)'; tb.forEach(b => cx.fillRect(X(b * 480), T, X(480) - X(0), drumRows ? rows * rh : H - T - B));
   // grid lines follow the quantize setting (thinned out on long phrases)
   const st = Math.max(Math.round(120 * s.grid), total > 16 * M.ticksPerBar ? 480 : total > 8 * M.ticksPerBar ? 240 : 0), beatT = M.compound ? 720 : 480;
   for (let t = 0; t <= total; t += st) {
     const bar = t % M.ticksPerBar === 0, beat = t % beatT === 0;
     cx.strokeStyle = col('--line'); cx.globalAlpha = bar ? 1 : beat ? .75 : t % 120 ? .14 : .3; cx.lineWidth = bar ? 2 : 1;
-    cx.beginPath(); cx.moveTo(Math.round(X(t)) + .5, T); cx.lineTo(Math.round(X(t)) + .5, H - B); cx.stroke();
+    cx.beginPath(); cx.moveTo(Math.round(X(t)) + .5, T); cx.lineTo(Math.round(X(t)) + .5, drumRows ? T + rows * rh : H - B); cx.stroke();
     const bn = t / M.ticksPerBar + 1;
     if (bar && t < total && (s.bars <= 16 || bn % 2 === 1)) { cx.globalAlpha = 1; cx.fillStyle = col('--mute'); cx.font = '12px Inter,sans-serif'; cx.fillText(String(bn), X(t) + 4, H - 6); }
   }
   cx.globalAlpha = 1;
   // pitch trace from the analysis (bend data, display only)
-  if (take && take.frames && !rec) {
+  // attacks heard in the take (pass 1): small marks along the bottom
+  if (take && take.onsets && !rec && take.qSec) {
+    const k = 480 / take.qSec, sh = (take.shift || 0) * 480;
+    cx.fillStyle = col('--trace'); cx.globalAlpha = .55;
+    for (const o of take.onsets) { const t = (o.t - take.db) * k + sh; if (t < 0 || t > total) continue; const px = X(t); cx.beginPath(); cx.moveTo(px, H - B); cx.lineTo(px - 3, H - B + 6); cx.lineTo(px + 3, H - B + 6); cx.fill(); }
+    cx.globalAlpha = 1;
+  }
+  if (take && take.frames && !rec && melody) {
     const k = 480 / take.qSec, sh = (take.shift || 0) * 480;
     cx.strokeStyle = col('--trace'); cx.lineWidth = 2; cx.globalAlpha = .75; cx.beginPath(); let pen = false;
     for (const f of take.frames) {
@@ -807,10 +1009,31 @@ function draw() {
     cx.fillStyle = col('--note'); cx.globalAlpha = (rec ? .25 : 1) * (.55 + .45 * (n.v / 110));
     cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, 4) : cx.rect(x, y, w, h); cx.fill(); cx.globalAlpha = 1;
     if (i === sel) { cx.strokeStyle = col('--ink'); cx.lineWidth = 2.5; cx.stroke(); }
-    if (w > 26 && h > 12 && !rec) { cx.fillStyle = '#fff'; cx.font = '600 11px Inter,sans-serif'; cx.fillText(noteName(n.m), x + 4, y + h / 2 + 4); }
+    if (w > 26 && h > 12 && !rec && !drumRows) { cx.fillStyle = '#fff'; cx.font = '600 11px Inter,sans-serif'; cx.fillText(noteName(n.m), x + 4, y + h / 2 + 4); }
   });
+  // live notes while singing: what Vox Lane is hearing, snapped to the grid, before you stop
+  if (rec && melody && rec.downbeatCtx != null) {
+    const k = 480 / M.qSec, step = Math.round(120 * s.grid), kv = keySel.value, fk = kv === 'auto' || kv === 'chrom' ? null : { root: +kv.split(':')[0], mode: kv.split(':')[1] };
+    const list = live.notes.slice(); if (live.cur && live.cur.ms.length >= 4) list.push(liveNote(live.cur));
+    cx.lineWidth = 2; cx.setLineDash([5, 3]);
+    list.forEach((ln, i) => {
+      const a = (ln.t0 - rec.downbeatCtx - s.lat) * k, b = (ln.t1 - rec.downbeatCtx - s.lat) * k;
+      if (a < -step / 2 || a > total) return;
+      const st = Math.max(0, Math.round(a / step) * step), en = Math.max(st + step, Math.round(b / step) * step);
+      const m = snapOne(ln.mf, fk), x = X(st) + 1, w = Math.max(5, X(Math.min(total, en)) - X(st) - 2), y = Y(m) + 1, h = Math.max(4, rh - 2), now = live.cur && i === list.length - 1;
+      cx.strokeStyle = now ? col('--trace') : col('--note'); cx.fillStyle = now ? 'rgba(31,167,151,.18)' : 'rgba(198,161,238,.16)';
+      cx.beginPath(); cx.roundRect ? cx.roundRect(x, y, w, h, 4) : cx.rect(x, y, w, h); cx.fill(); cx.stroke();
+      if (w > 24 && h > 11) { cx.fillStyle = col('--ink'); cx.font = '600 11px Inter,sans-serif'; cx.fillText(noteName(m), x + 4, y + h / 2 + 4); }
+    });
+    cx.setLineDash([]);
+  }
+  // live hits while beatboxing / tapping a rhythm
+  if (rec && !melody && rec.downbeatCtx != null) {
+    const k = 480 / M.qSec; cx.fillStyle = col('--trace');
+    live.hits.forEach(t0 => { const t = (t0 - rec.downbeatCtx - s.lat) * k; if (t < 0 || t > total) return; cx.fillRect(X(t) - 1.5, T, 3, rows * rh); });
+  }
   // live pitch trace while recording
-  if (rec && rec.downbeatCtx != null && live.pts.length) {
+  if (rec && melody && rec.downbeatCtx != null && live.pts.length) {
     const k = 480 / M.qSec;
     cx.strokeStyle = col('--trace'); cx.lineWidth = 3; cx.beginPath(); let pen = false, lastT = -1;
     for (const p of live.pts) {
@@ -827,17 +1050,38 @@ function draw() {
   if (playKind && ctx) { ph = (ctx.currentTime - playT0) / playQ * 480; if (playKind === 'midi' && loopOn && ph > 0) ph %= total; }
   if (rec && rec.downbeatCtx != null && ctx) ph = (ctx.currentTime - rec.downbeatCtx) / M.qSec * 480;
   if (ph != null && ph >= 0 && ph <= total) { cx.strokeStyle = rec ? col('--rec') : col('--ink'); cx.lineWidth = 2; cx.beginPath(); cx.moveTo(X(ph), T); cx.lineTo(X(ph), H - B); cx.stroke(); }
+  // graphical tuner while singing: a ladder at the right edge, the row you're on lit across the lane
+  if (ladder) {
+    const lx = W - R + 8, lw = R - 10, fresh = live.m != null && ctx && ctx.currentTime - live.last < 0.2;
+    cx.fillStyle = col('--panel'); cx.fillRect(lx, T, lw, H - T - B);
+    for (let m = lo; m <= hi; m++) { const pc = ((m % 12) + 12) % 12; if ([1, 3, 6, 8, 10].includes(pc)) { cx.fillStyle = col('--key'); cx.fillRect(lx, Y(m), lw, rh); } }
+    if (fresh) {
+      const nm = Math.round(live.m), c = Math.round((live.m - nm) * 100), ok = Math.abs(c) <= 15, tone = ok ? col('--trace') : '#e8a33d';
+      cx.fillStyle = ok ? 'rgba(31,167,151,.16)' : 'rgba(232,163,61,.12)'; cx.fillRect(L, Y(nm), lx - L - 4, rh);
+      const py = Math.max(T, Math.min(H - B, Y(live.m) + rh / 2));
+      cx.fillStyle = tone; cx.fillRect(lx, py - 1.5, lw, 3);
+      cx.beginPath(); cx.moveTo(lx - 7, py - 6); cx.lineTo(lx - 1, py); cx.lineTo(lx - 7, py + 6); cx.fill();
+      cx.font = '700 12px Sora,Inter,sans-serif'; cx.fillText(noteName(nm), lx + 2, Math.max(T + 12, py - 6));
+      cx.font = '600 10px Inter,sans-serif'; cx.fillText((c > 0 ? '+' : '') + c + '¢', lx + 2, Math.min(H - B - 2, py + 14));
+    }
+  }
 }
+const DRUM_NAMES = { 56: 'Cowbell', 36: 'Kick', 38: 'Snare', 39: 'Clap', 37: 'Rim', 42: 'Closed hat', 46: 'Open hat', 45: 'Tom', 51: 'Ride', 49: 'Crash', 54: 'Tambourine', 70: 'Shaker' };
+const drumName = m => DRUM_NAMES[m] || noteName(m);
+function snapOne(mf, key) { const o = [{ mf, m: 0 }]; snapKey(o, key); return o[0].m; }
+function liveNote(c) { return { t0: c.t0, t1: c.t1, mf: median(c.ms.slice(Math.min(3, c.ms.length >> 2))) }; }
 function hud(s) {
   const trip = notes.filter(n => n.trip).length;
   const tn = take && take.bpm && take.bpm !== s.bpm ? ` (sung at ${take.bpm})` : '';
   const chips = [take ? take.name : 'No take', s.bpm + ' BPM' + tn + ' · ' + s.sig, s.bars + ' bars', notes.length + ' notes'];
-  if (keyInfo && notes.length) chips.push(NAMES[keyInfo.root] + ' ' + keyInfo.mode + (take && take.latched ? ' · latched' : ''));
+  if (s.mode !== 'melody') chips.push(s.mode === 'beatbox' ? 'Beatbox · ch 10' : 'Rhythm · ' + drumName(s.rnote));
+  if (keyInfo && notes.length) chips.push(keyLabel(keyInfo) + (take && take.latched ? ' · latched' : ''));
+  if (s.velMode === 'tiers') chips.push('Vel 3 levels');
   if (trip) chips.push(trip + ' triplet notes');
   chips.push('Q ' + QNAME[s.grid]);
   if (s.ash && take && take.source === 'mic') chips.push('Auto shift ' + (s.ash < 0 ? '−' : '+') + sixteenths(s.ash));
   let h = chips.map(c => `<span class="chip">${String(c).replace(/</g, '&lt;')}</span>`).join('');
-  const n = notes[sel]; if (n) h += `<span class="chip sel">${noteName(n.m)} · ${durName(n.d)}</span>`;
+  const n = notes[sel]; if (n) h += `<span class="chip sel">${s.mode === 'melody' ? noteName(n.m) : drumName(n.m)} · ${durName(n.d)} · vel ${n.v}</span>`;
   if (rec) h += '<span class="chip live">● Recording</span>';
   else if (addMode) h += '<span class="chip live">♪+ Tap the lane to add a note</span>';
   $('hud').innerHTML = h;
@@ -855,13 +1099,15 @@ function setAdd(on) {
 function addNoteAt(px, py) {
   const g = geo, s = S(), step = Math.round(120 * s.grid);
   if (px < g.L || py < g.T || py > g.H - g.B) return false;
-  const t = (px - g.L) / (g.W - g.L - 8) * g.total;
+  const t = (px - g.L) / (g.W - g.L - g.R) * g.total;
   if (t < 0 || t >= g.total) return false;
-  const st = Math.floor(t / step) * step, m = Math.max(0, Math.min(127, g.hi - Math.floor((py - g.T) / g.rh)));
+  if (g.drumRows && py > g.T + g.drumRows.length * g.rh) return false;
+  const st = Math.floor(t / step) * step, m = g.drumRows ? g.drumRows[Math.min(g.drumRows.length - 1, Math.floor((py - g.T) / g.rh))] : Math.max(0, Math.min(127, g.hi - Math.floor((py - g.T) / g.rh)));
   const next = notes.reduce((a, n) => n.s > st ? Math.min(a, n.s) : a, g.total);
   const d = Math.max(Math.min(step, g.total - st), Math.min(Math.max(step, 240), next - st, g.total - st));
   pushUndo('added note', null, true);
-  const n = { s: st, d, m, mf: m, v: 96, pk: 0, trip: false, added: true };
+  const n = { s: st, d: g.drumRows ? Math.min(d, step) : d, m, mf: m, v: 96, pk: 0, trip: false, added: true, drum: !!g.drumRows };
+  applyVel([n], s);
   notes.push(n); notes.sort((a, b) => a.s - b.s); sel = notes.indexOf(n);
   selLabel(); draw(); blip(m);
   return true;
@@ -886,6 +1132,7 @@ $('addBtn').addEventListener('click', () => setAdd(!addMode));
 function selLabel() {
   const n = notes[sel];
   if (!n) { $('selLbl').textContent = addMode ? 'Tap the lane to place a note.' : 'Tap a note to fix it. Double-tap to add one.'; return; }
+  if (n.drum) { $('selLbl').textContent = `${drumName(n.m)}, bar ${Math.floor(n.s / meter(S().sig, S().bpm).ticksPerBar) + 1}, vel ${n.v}${S().mode === 'beatbox' ? ' · ▲▼ changes the drum' : ''}`; return; }
   const c = Math.round((n.mf - n.m) * 100), how = n.added ? 'added by hand' : Math.abs(c) < 8 ? 'sung dead on' : `sung ${Math.abs(c)}¢ ${c > 0 ? 'sharp' : 'flat'}`;
   $('selLbl').textContent = `${noteName(n.m)}, bar ${Math.floor(n.s / meter(S().sig, S().bpm).ticksPerBar) + 1}, ${durName(n.d)} · ${how}`;
 }
@@ -894,12 +1141,19 @@ document.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', (
   const n = notes[sel]; if (!n) return say('Tap a note in the lane first.');
   pushUndo('note fix'); const s = S(), st = n.trip ? 160 : 120 * s.grid, total = s.bars * meter(s.sig, s.bpm).ticksPerBar;
   const op = b.dataset.e;
-  if (op === 'up') n.m++; if (op === 'down') n.m--;
+  if (n.drum && (op === 'up' || op === 'down')) {
+    if (s.mode !== 'beatbox') { undoStack.pop(); undoUI(); return say('Rhythm hits all use one note: pick it in the strip.'); }
+    const i = BB_ROWS.indexOf(n.m), j = Math.max(0, Math.min(BB_ROWS.length - 1, (i < 0 ? 1 : i) + (op === 'up' ? -1 : 1)));
+    n.m = n.mf = BB_ROWS[j];
+    if (n.hid != null) { take.bbFix = take.bbFix || {}; take.bbFix[n.hid] = n.m; }
+  }
+  else if (op === 'up') n.m++; else if (op === 'down') n.m--;
   if (op === 'left') n.s = Math.max(0, n.s - st); if (op === 'right') n.s = Math.min(total - n.d, n.s + st);
   if (op === 'short') n.d = Math.max(st, n.d - st); if (op === 'long') n.d = Math.min(total - n.s, n.d + st);
   if (op === 'del') { notes.splice(sel, 1); sel = -1; }
   notes.sort((a, c) => a.s - c.s); if (n && op !== 'del') sel = notes.indexOf(n);
   selLabel(); draw(); if (op === 'up' || op === 'down') blip(n.m);
+  if (n.drum && (op === 'up' || op === 'down')) $('bbHint').textContent = 'Fixed. Tap Learn when the hits are right, and your sounds sort that way next time.';
 }));
 $('undo').addEventListener('click', undo);
 
@@ -921,7 +1175,27 @@ function click(t, accent, loud) {
   s.buffer = clickBuf; f.type = 'bandpass'; f.frequency.value = accent ? 5200 : 3200; f.Q.value = .8; g.gain.value = loud ? 1.6 : accent ? .9 : .5;
   s.connect(f); f.connect(g); g.connect(ctx.destination); s.start(t); track(s);
 }
-const blip = m => { ensureCtx(); voice(m, ctx.currentTime + .01, .25, 90); };
+const blip = m => { ensureCtx(); if ($('mode').value !== 'melody') drumVoice(m, ctx.currentTime + .01, 100); else voice(m, ctx.currentTime + .01, .25, 90); };
+// small drum kit for playing back Rhythm and Beatbox lanes
+let noiseBuf = null;
+function drumVoice(m, t, v) {
+  if (!noiseBuf || noiseBuf.sampleRate !== ctx.sampleRate) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const out = ctx.createGain(); out.gain.value = Math.min(1.2, v / 105) * .7; out.connect(ctx.destination);
+  const env = (g, a, len) => { g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); };
+  const noise = (type, f, q, a, len) => { const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; fl.type = type; fl.frequency.value = f; fl.Q.value = q; env(g, a, len); s.connect(fl); fl.connect(g); g.connect(out); s.start(t); s.stop(t + len + .02); track(s); };
+  const tone = (type, f0, f1, a, len) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + len * .5); env(g, a, len); o.connect(g); g.connect(out); o.start(t); o.stop(t + len + .02); track(o); };
+  if (m === 36 || m === 35) { tone('sine', 160, 46, 1, .38); noise('lowpass', 1200, .5, .25, .015); }
+  else if (m === 38 || m === 40) { noise('bandpass', 1900, .7, .7, .19); tone('triangle', 200, 170, .45, .09); }
+  else if (m === 39) { [0, .011, .022].forEach(d => { const tt = t; t = tt + d; noise('bandpass', 1300, 1.2, .6, .1); t = tt; }); }
+  else if (m === 37) { tone('square', 1700, 1700, .25, .03); noise('highpass', 3000, .5, .3, .02); }
+  else if (m === 42 || m === 44) noise('highpass', 7200, .6, .45, .05);
+  else if (m === 46) noise('highpass', 6800, .6, .4, .32);
+  else if (m === 49 || m === 51) noise('highpass', m === 49 ? 5000 : 8000, .5, .35, m === 49 ? 1.1 : .5);
+  else if (m === 54 || m === 70) noise('highpass', 9000, .8, .35, m === 54 ? .14 : .07);
+  else if (m === 45) tone('sine', 140, 95, .9, .3);
+  else if (m === 56) { tone('square', 540, 540, .16, .26); tone('square', 800, 800, .16, .26); }
+  else voice(m, t, .14, v);
+}
 const outLat = () => ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 0;
 
 // ---- shared clock: metronome, playback clicks, count-in. Lookahead scheduler so tempo stays tight. ----
@@ -970,7 +1244,8 @@ function playMidi() {
   playQ = M.qSec; playLen = s.bars * M.ticksPerBar / 480 * M.qSec; playT0 = t0; playKind = 'midi';
   clockStart({ t0, limit: loopOn ? Infinity : s.bars * M.clicksPerBar, perBar: M.clicksPerBar, beat: M.clickSec, audible: clickOn, kind: 'play' });
   const pass = start => {
-    notes.forEach(n => voice(n.m, start + n.s / 480 * playQ, n.d / 480 * playQ, n.v));
+    const drums = $('mode').value !== 'melody';
+    notes.forEach(n => drums ? drumVoice(n.m, start + n.s / 480 * playQ, n.v) : voice(n.m, start + n.s / 480 * playQ, n.d / 480 * playQ, n.v));
     const end = start + playLen;
     playTimer = setTimeout(() => {
       if (playKind !== 'midi') return;
@@ -1057,10 +1332,10 @@ $('metroGo').addEventListener('click', () => {
 });
 
 // ---- live pitch: tuner + live trace while recording ----
-const live = { an: null, buf: null, src: null, stream: null, own: false, raf: 0, hist: [], last: 0, pts: [], m: null };
+const live = { an: null, buf: null, src: null, stream: null, own: false, raf: 0, hist: [], last: 0, pts: [], m: null, notes: [], cur: null, hits: [], env: 0, lastHit: 0 };
 function liveAttach(src) {
   live.an = ctx.createAnalyser(); live.an.fftSize = 4096; live.buf = new Float32Array(4096);
-  src.connect(live.an); live.hist = []; live.pts = [];
+  src.connect(live.an); live.hist = []; live.pts = []; live.notes = []; live.cur = null; live.hits = []; live.env = 0; live.lastHit = 0;
   if (!live.raf) liveLoop();
 }
 function liveDetach() { if (live.an) { try { live.an.disconnect(); } catch (e) {} } live.an = null; cancelAnimationFrame(live.raf); live.raf = 0; showPitch(null); }
@@ -1080,10 +1355,28 @@ function liveLoop() {
     live.hist.push(r.m); if (live.hist.length > 5) live.hist.shift();
     if (live.hist.length >= 2) { const md = median(live.hist); live.hist = live.hist.map(v => v - 12 * Math.round((v - md) / 12)); }
     live.m = median(live.hist); live.last = now; showPitch(live.m, r.f0);
-    if (rec) { live.pts.push({ t: now - 0.04, m: live.m }); if (live.pts.length > 9000) live.pts.shift(); }
+    if (rec) { const p = { t: now - 0.04, m: live.m }; live.pts.push(p); if (live.pts.length > 9000) live.pts.shift(); liveSeg(p); }
   } else if (now - live.last > .18) { live.hist = []; showPitch(null); }
+  if (rec && live.cur && now - 0.04 - live.cur.t1 > 0.09) closeSeg();
+  // rhythm modes: mark hits as they happen (sorted into drums when you stop)
+  if (rec && $('mode').value !== 'melody') {
+    const b = live.buf, n = b.length; let e = 0; for (let i = n - 800; i < n; i++) e += b[i] * b[i];
+    const rms = Math.sqrt(e / 800);
+    if (rms > 0.015 && rms > live.env * 2.2 && now - live.lastHit > 0.07) { live.hits.push(now - 0.025); live.lastHit = now; }
+    live.env = live.env * 0.8 + rms * 0.2;
+  }
   if (rec && rec.cap) { $('meter').style.width = Math.min(100, rec.cap.peak * 140) + '%'; rec.cap.peak *= .85; draw(); }
 }
+// live note splitting (a light version of segment()): a new note when the pitch moves away and stays away
+function liveSeg(p) {
+  const c = live.cur;
+  if (!c) { live.cur = { t0: p.t, t1: p.t, ms: [p.m], dev: 0 }; return; }
+  const ref = median(c.ms.slice(-12));
+  if (Math.abs(p.m - ref) > 0.8) { if (++c.dev >= 4) { closeSeg(); live.cur = { t0: p.t - 0.05, t1: p.t, ms: [p.m], dev: 0 }; return; } }
+  else c.dev = 0;
+  c.ms.push(p.m); c.t1 = p.t;
+}
+function closeSeg() { const c = live.cur; live.cur = null; if (c && c.t1 - c.t0 >= 0.06) live.notes.push(liveNote(c)); }
 function showPitch(m, f0) {
   const on = m != null, nm = on ? Math.round(m) : 0, c = on ? Math.round((m - nm) * 100) : 0, ok = on && Math.abs(c) <= 8;
   $("tunN").textContent = on ? noteName(nm) : "–"; $('tunC').textContent = on ? (c > 0 ? '+' : '') + c + '¢' : live.an ? 'listening' : 'tuner';
@@ -1329,7 +1622,7 @@ if (window.claude && window.claude.use) window.claude.use('downloads').then(d =>
 $('export').addEventListener('click', async () => {
   if (!notes.length) return say('No notes to export yet.');
   const s = S(), key = keyInfo ? NAMES[keyInfo.root].replace('#', 's') + (keyInfo.mode === 'minor' ? 'm' : '') : 'chrom';
-  const base = `voxlane-${s.bpm}bpm-${key}`, mid = toMidi(notes, s, 'Vox Lane');
+  const drums = s.mode !== 'melody', base = drums ? `voxlane-${s.mode}-${s.bpm}bpm` : `voxlane-${s.bpm}bpm-${key}`, mid = toMidi(notes, s, 'Vox Lane', drums ? 9 : 0);
   if (dl) {
     try { await dl.save({ filename: base + '.zip', data: zipOne(base + '.mid', mid) }); say('Saved ' + base + '.zip with the .mid inside. Unzip it and drop the .mid into MIDI Lane.'); }
     catch (err) { say(err && err.code === 'declined' ? 'Save cancelled.' : 'Saving is not available in this view.'); }
@@ -1364,9 +1657,32 @@ $('fs').addEventListener('click', async () => {
   document.body.classList.toggle('focus', on); $('fs').setAttribute('aria-pressed', on);
 }));
 
+// ---- capture mode: Melody / Rhythm / Beatbox ----
+function modeUI(md) {
+  document.querySelectorAll('#modeSeg [data-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mode === md); b.setAttribute('aria-selected', b.dataset.mode === md); });
+  $('rnote').hidden = md !== 'rhythm'; $('learnBtn').hidden = md !== 'beatbox';
+  keySel.disabled = md !== 'melody'; $('playVoc').disabled = md !== 'melody';
+}
+$('modeSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-mode]'); if (!b || b.dataset.mode === $('mode').value) return;
+  if (rec) return say('Stop the recording first.');
+  settingUndo(); $('mode').value = b.dataset.mode; saveSettings(); stopAll(); rebuild();
+  say(b.dataset.mode === 'melody' ? 'Melody: sing a line and it becomes notes.' : b.dataset.mode === 'rhythm' ? `Rhythm: sing, clap or tap. Every hit lands on ${drumName(+$('rnote').value)}.` : 'Beatbox: "buh" is the kick, "ch" or "psh" the snare, "t" or "ts" the hi-hat.');
+});
+function learnSounds() {
+  const by = { 36: [], 38: [], 42: [] };
+  notes.forEach(n => { if (n.f && by[n.m]) by[n.m].push(n.f); });
+  if (!by[36].length || !by[38].length || !by[42].length) return say('To learn, the take needs at least one kick, one snare and one hi-hat. Fix any wrong hits with ▲▼ first.');
+  const model = {}; for (const k of [36, 38, 42]) model[k] = by[k][0].map((_, i) => by[k].reduce((a, f) => a + f[i], 0) / by[k].length);
+  store.set('bbModel', model); rebuild();
+  say(`Learned your sounds from ${by[36].length} kick, ${by[38].length} snare and ${by[42].length} hi-hat hits. New takes sort with them.`);
+}
+$('learnBtn').addEventListener('click', learnSounds); $('learn2').addEventListener('click', learnSounds);
+$('forget').addEventListener('click', () => { store.set('bbModel', null); if (take) rebuild(); say('Back to the built-in beatbox sorting.'); });
+
 // ---- settings wiring ----
 ['vocSound', 'vocOct', 'vocDry'].forEach(id => $(id).addEventListener('input', () => { saveSettings(); labels(); }));
-['sig', 'bars', 'gridSel', 'trip', 'aff', 'key', 'align', 'start', 'ashift', 'sens', 'clean', 'latch', 'hold'].forEach(id => $(id).addEventListener('input', () => { settingUndo(); saveSettings(); rebuild(); }));
+['sig', 'bars', 'gridSel', 'trip', 'aff', 'key', 'align', 'start', 'ashift', 'sens', 'clean', 'latch', 'hold', 'rnote', 'attack', 'velMode', 'vSteady', 'vSoft', 'vMid', 'vLoud'].forEach(id => $(id).addEventListener('input', () => { settingUndo(); saveSettings(); rebuild(); }));
 $('lat').addEventListener('input', () => { settingUndo(); latMode = 'manual'; store.set('latMode', 'manual'); saveSettings(); rebuild(); });
 $('bpm').addEventListener('change', () => setBpm(+$('bpm').value || 96));
 $('nL').addEventListener('click', () => { pushUndo('shift'); shiftQ -= .25; rebuild(); });
@@ -1377,6 +1693,9 @@ $('bpm').value = store.get('bpm', 96); $('sig').value = store.get('sig', '4/4');
 keySel.value = store.get('key', 'auto'); if (!keySel.value) keySel.value = 'auto';
 $('latch').checked = store.get('latch', false); $('hold').value = store.get('hold', 50);
 $('vocSound').value = store.get('vocSound', 'saw'); $('vocOct').value = store.get('vocOct', 0); $('vocDry').value = store.get('vocDry', 0);
+$('mode').value = store.get('mode', 'melody'); $('rnote').value = store.get('rnote', '56'); if (!$('rnote').value) $('rnote').value = '56';
+$('attack').checked = store.get('attack', true); $('velMode').value = store.get('velMode', 'steady');
+$('vSteady').value = store.get('vSteady', 100); $('vSoft').value = store.get('vSoft', 25); $('vMid').value = store.get('vMid', 50); $('vLoud').value = store.get('vLoud', 100);
 $('gridSel').value = store.get('grid', '1'); $('ashift').value = store.get('ashift', 0); $('sens').value = store.get('sens', 50); $('clean').value = store.get('clean', 17);
 const demo = demoTake();
 const frames = yinFrames(demo.x, S().sens);

@@ -1,4 +1,4 @@
-# MIDI Lane 1.0 (Jerm747)
+# MIDI Lane 1.1 (Jerm747)
 
 See CHANGELOG.md for versions. The version number lives in js/model.js (VERSION).
 
@@ -16,6 +16,7 @@ For local testing: `python3 -m http.server` in this folder, then open http://loc
 - js/rack.js: the fold-out rack UI
 - js/recorder.js: Record screen (take / free, click, count-in, review, send to lane)
 - js/importer.js: MIDI import mapping (parts to channels / tracks)
+- js/library.js: saved projects, restore points and exports list (IndexedDB)
 - js/live.js: Live MIDI routing (input → output routes, monitor, presets, loop guard)
 - vendor/lame.min.js: MP3 encoder (lamejs 1.2.1, LGPL; license files alongside)
 
