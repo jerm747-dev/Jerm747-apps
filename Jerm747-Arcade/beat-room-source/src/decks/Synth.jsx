@@ -508,6 +508,7 @@ function NoteLane() {
           </select>
           <button type="button" className="switch" onClick={() => { blip(800); lane.snap(); }} disabled={!notes.length} title={`Snap every note in this section to ${v.grid} now`}>Snap {v.grid}</button>
           <button type="button" className="switch" onClick={() => { blip(520); lane.undo(); }} disabled={!v.canUndo}>Undo</button>
+          <button type="button" className="switch" onClick={() => { blip(600); lane.redo(); }} disabled={!v.canRedo}>Redo</button>
           <button type="button" className="switch" onClick={() => { blip(330); lane.clear(); }} disabled={!notes.length}>Clear</button>
           <button type="button" className="switch" onClick={() => midiFile.current?.click()} title="Load a .mid phrase into this section">Import MIDI</button>
           <input ref={midiFile} type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden onChange={importMidi} />
