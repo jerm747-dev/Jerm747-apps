@@ -1,0 +1,92 @@
+name: Build Patch Bay APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      signed:
+        description: "Sign with the PATCHBAY_* secrets (off = unsigned APK for signing elsewhere)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-patchbay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: PatchBay
+    steps:
+      - name: Check out only the Patch Bay project
+        uses: actions/checkout@v5
+        with:
+          sparse-checkout: PatchBay
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Android SDK 35
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - name: Write keystore from secrets
+        if: inputs.signed
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PATCHBAY_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PATCHBAY_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PATCHBAY_KEY_ALIAS }}
+        run: |
+          missing=()
+          [ -n "$KEYSTORE_BASE64" ] || missing+=(PATCHBAY_KEYSTORE_BASE64)
+          [ -n "$KEYSTORE_PASSWORD" ] || missing+=(PATCHBAY_KEYSTORE_PASSWORD)
+          [ -n "$KEY_ALIAS" ] || missing+=(PATCHBAY_KEY_ALIAS)
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::The signed build needs these repository secrets: ${missing[*]}. Add them under Settings > Secrets and variables > Actions, or run with Signed turned off."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/patchbay.jks"
+
+      - name: Build APK
+        env:
+          SIGNED: ${{ inputs.signed }}
+          PATCH_BAY_KEY_PASS: ${{ secrets.PATCHBAY_KEYSTORE_PASSWORD }}
+          PATCH_BAY_KEY_ALIAS: ${{ secrets.PATCHBAY_KEY_ALIAS }}
+        run: |
+          export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          export ANDROID_PLATFORM_JAR="$ANDROID_HOME/platforms/android-35/android.jar"
+          if [ "$SIGNED" = true ]; then
+            PATCH_BAY_KEYSTORE="$RUNNER_TEMP/patchbay.jks" bash ./build-apk.sh
+          else
+            bash ./build-apk.sh --unsigned
+          fi
+
+      - name: Collect APK
+        id: apk
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          apks=(build/PatchBay-*.apk)
+          [ -e "${apks[0]}" ] || { echo "::error::No APK found in PatchBay/build"; exit 1; }
+          cp "${apks[@]}" "$RUNNER_TEMP/out/"
+          name=$(basename "${apks[0]}" .apk)
+          echo "name=${name}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/*.jks
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ runner.temp }}/out/*.apk
+          retention-days: 14
+          if-no-files-found: error
