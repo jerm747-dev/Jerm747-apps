@@ -1,0 +1,40 @@
+# Patch inbox: commit a .patch or .diff file into patches/ on main (from the GitHub
+# app or github.com, "Add file → Upload files") and this opens a pull request for it.
+name: Patch to PR
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'patches/*.patch'
+      - 'patches/*.diff'
+      - 'patches/*.PATCH'
+      - 'patches/*.DIFF'
+  workflow_dispatch: # "Run workflow" button: retries anything still sitting in patches/
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: patch-to-pr
+  cancel-in-progress: false
+
+jobs:
+  open-prs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1 # the repo history is large; only the latest main is needed
+
+      - name: Apply each patch on its own branch and open a PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: main
+        run: |
+          git config user.name  "${GITHUB_ACTOR}"
+          git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
+          bash .github/scripts/patch-to-pr.sh
