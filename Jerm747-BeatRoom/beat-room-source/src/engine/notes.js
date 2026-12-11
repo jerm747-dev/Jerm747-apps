@@ -22,6 +22,7 @@ const toGrid = (x, g) => Math.round(Math.round(x / g) * g * 1000) / 1000;
 const blankSong = () => ({ sections: [[], [], [], []], on: true, quant: true, grid: '1/16' });
 let song = load();
 const history = [];   // snapshots for Undo (last few takes / edits)
+const future = [];    // snapshots Undo stepped back from, for Redo (cleared by any new edit)
 
 function load() {
   try {
@@ -37,7 +38,7 @@ function load() {
 const subs = new Set();
 let view = null;
 function refresh() {
-  view = { on: song.on, quant: song.quant, grid: song.grid, rec: rec.state, edit: pads.getEdit(), len: pads.getSecLen(pads.getEdit()), notes: song.sections[pads.getEdit()] || [], counts: song.sections.map((s) => s.length), canUndo: history.length > 0 };
+  view = { on: song.on, quant: song.quant, grid: song.grid, rec: rec.state, edit: pads.getEdit(), len: pads.getSecLen(pads.getEdit()), notes: song.sections[pads.getEdit()] || [], counts: song.sections.map((s) => s.length), canUndo: history.length > 0, canRedo: future.length > 0 };
   subs.forEach((fn) => fn(view));
 }
 export const subscribe = (fn) => (subs.add(fn), () => subs.delete(fn));
@@ -45,7 +46,7 @@ export const get = () => view;
 
 let saveT = 0;
 function commit(next, { undoable = true } = {}) {
-  if (undoable) { history.push(JSON.stringify(song.sections)); if (history.length > 20) history.shift(); }
+  if (undoable) { history.push(JSON.stringify(song.sections)); if (history.length > 20) history.shift(); future.length = 0; }
   song = next;
   pads.refresh();
   refresh();
@@ -176,7 +177,15 @@ export function snap() {
 }
 export function undo() {
   const prev = history.pop(); if (!prev) return;
+  future.push(JSON.stringify(song.sections)); if (future.length > 20) future.shift();
   song = { ...song, sections: JSON.parse(prev) };
+  commit(song, { undoable: false });
+}
+/** Put back what the last Undo took away. Any new edit after an Undo clears Redo. */
+export function redo() {
+  const next = future.pop(); if (!next) return;
+  history.push(JSON.stringify(song.sections)); if (history.length > 20) history.shift();
+  song = { ...song, sections: JSON.parse(next) };
   commit(song, { undoable: false });
 }
 /** Hear one note from the lane (tapping it in the roll). */

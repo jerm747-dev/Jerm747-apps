@@ -14,7 +14,8 @@ export const WAVE_NAMES = { sawtooth: 'Saw', square: 'Square', sine: 'Sine' };
 export const COARSE = 24;      // semitones either way
 export const FINE = 50;        // cents either way
 export const BEND = 2;         // pitch-bend range in semitones
-const MAX_VOICES = 16;
+const MAX_VOICES = 24;         // live keys / touch / MIDI; past this the oldest note gives way
+const SEQ_VOICES = 24;         // note lane playback; past this the note closest to finishing gives way
 const PEAK = 0.28;             // per-voice headroom so chords don't slam the limiter
 
 // Envelope times are stored as knob positions (0..1) and squared, so the short end has detail.
@@ -253,9 +254,21 @@ function releaseLater(p, off, rSec) {
 // ---------- scheduled notes (the note lane) ----------
 // Played from the transport at exact audio times; separate from the live voices so a recorded
 // part and live playing never cut each other off.
-let seqCount = 0;
+// Each scheduled note is kept until its release tail ends. When the lane is full, the note
+// closest to finishing fades out fast (where the new one starts) instead of the new note going silent.
+const seq = [];   // { parts, end }, soonest to finish first
+function stealSeq(at) {
+  const v = seq.shift(); if (!v) return;
+  v.parts.forEach((p) => {
+    p.env.gain.setTargetAtTime(0, at, 0.006);
+    p.oscs.forEach((o) => { try { o.n.stop(at + 0.05); } catch { /* already stopped */ } });
+  });
+}
 export function playAt(note, vel, t, dur) {
-  const g = graph(); if (!g || g.ac.state !== 'running' || seqCount >= 24) return;
+  const g = graph(); if (!g || g.ac.state !== 'running') return;
+  const now = g.ac.currentTime;
+  while (seq.length && seq[0].end <= now) seq.shift();
+  while (seq.length >= SEQ_VOICES) stealSeq(Math.max(now, t));
   const mix = cur.layer ? cur.layer.mix : 0;
   const mainAmt = cur.layer ? Math.min(1, 2 * (1 - mix)) : 1;
   const layerAmt = cur.layer ? Math.min(1, 2 * mix) : 0;
@@ -265,8 +278,9 @@ export function playAt(note, vel, t, dur) {
   const off = t + Math.max(0.03, dur);
   releaseLater(main, off, envSec('r', cur.env.r));
   if (layer) releaseLater(layer, off, envSec('r', cur.layer.env.r));
-  seqCount++;
-  setTimeout(() => { seqCount--; }, (off - g.ac.currentTime) * 1000 + 50);
+  const tail = Math.max(envSec('r', cur.env.r), layer ? envSec('r', cur.layer.env.r) : 0);
+  seq.push({ parts: layer ? [main, layer] : [main], end: off + tail * 1.3 + 0.05 });
+  seq.sort((a, b) => a.end - b.end);
 }
 
 // ---------- panel edits ----------
