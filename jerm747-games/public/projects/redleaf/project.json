@@ -9,5 +9,9 @@
   "credit": "Game by Jerm747. Shadow from GS Fighter.",
   "accent": "#d2232f",
   "order": 3,
-  "new": true
+  "new": true,
+  "download": {
+    "label": "Android · Jerm747 Arcade 2.0.12",
+    "url": "/download/arcade/"
+  }
 }

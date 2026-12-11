@@ -490,7 +490,7 @@ export default function Arcade() {
 
       <footer className="sb-foot">
         <Hints source={source} />
-        <span className="sb-note"><a href="/download/">Android downloads</a> · Games and game designs by Jerm747. Music at <a href="https://jerm747.com">jerm747.com</a>. Need a game or app built? <a href="https://jerm747.dev">jerm747.dev</a> · <a className="site-ver" href="/changes/" title="See what changed">v{window.JERM747_SITE_VERSION || '2.1.1'}</a></span>
+        <span className="sb-note"><a href="/download/">Android downloads</a> · Games and game designs by Jerm747. Music at <a href="https://jerm747.com">jerm747.com</a>. Need a game or app built? <a href="https://jerm747.dev">jerm747.dev</a> · <a className="site-ver" href="/changes/" title="See what changed">v{window.JERM747_SITE_VERSION || '2.1.2'}</a></span>
       </footer>
     </div>
     </Cabinet>
