@@ -106,7 +106,7 @@ export default function ArcadeMusic({api, live, onVisibility, inGame = false}) {
     {mounted && <div className="arcade-music-layer" hidden={!open}>
       <button type="button" className="arcade-music-scrim" aria-label="Close music player" tabIndex={-1} onClick={hide} />
       <section className="arcade-music-window" role="dialog" aria-modal="true" aria-label="Game Music player">
-        <iframe ref={frame} title="Game Music player" src="/projects/sound-test/index.html?widget=1" allow="autoplay; gamepad"
+        <iframe ref={frame} title="Game Music player" src="/projects/sound-test/index.html?widget=1&v=gm16" allow="autoplay; gamepad"
           onLoad={() => { send({type:'sound-test-visibility',visible:visible.current,inGame:!!latest.current.live.current}); if (visible.current) frame.current.focus(); }} />
       </section>
     </div>}

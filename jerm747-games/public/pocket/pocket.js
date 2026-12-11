@@ -186,7 +186,8 @@ window.createPocketGameMenu=function(host,api){
     }
     title(which==='paused'?'Paused':which==='lab'?'Haptic Workshop':'Game options');
     button(which==='paused'?'Resume':'Back to game',close);
-    if(which==='paused'){rows()[0].focus();return}
+    // Paused: Resume, then HUD (the arcade HUD opens only from here or the HUD icon, never on its own).
+    if(which==='paused'){button('HUD',()=>{close();api.hud()});rows()[0].focus();return}
     if(which==='lab'){
       lab=document.createElement('iframe');lab.title='Pocket controller workshop';lab.allow='gamepad; fullscreen';
       lab.src='/workshops/pocket/index.html?hud=1';panel.append(lab);lab.focus();return;

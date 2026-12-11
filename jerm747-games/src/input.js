@@ -9,7 +9,34 @@ const DEAD = 0.5;
 export const HOLD_TO_EXIT_MS = 1500;
 
 function connectedPads() {
-  try { return Array.from(navigator.getGamepads?.() || []).filter(Boolean); } catch { return []; }
+  try { return Array.from(navigator.getGamepads?.() || []).filter((p) => p && p.connected !== false); } catch { return []; }
+}
+
+// Pads that drive the menus. Some TVs list their remote as a gamepad ahead of the real controller,
+// so every standard-mapped pad counts (any of them can move the menus), not just the first one.
+export function menuPads(list = connectedPads()) {
+  const standard = list.filter((p) => p.mapping === 'standard');
+  return standard.length ? standard : list;
+}
+
+// One combined pad: a button counts as pressed if it is pressed on any menu pad.
+function mergedPad(list) {
+  if (!list.length) return null;
+  if (list.length === 1) return list[0];
+  const buttons = [], axes = [0, 0];
+  for (const p of list) {
+    p.buttons.forEach((b, i) => { if (!buttons[i]) buttons[i] = { pressed: false, value: 0 }; if (b?.pressed) buttons[i].pressed = true; buttons[i].value = Math.max(buttons[i].value, b?.value || 0); });
+    for (let i = 0; i < 2; i++) if (Math.abs(p.axes[i] || 0) > Math.abs(axes[i])) axes[i] = p.axes[i];
+  }
+  return { buttons, axes };
+}
+
+const anyPressed = (p) => !!p && (p.buttons.some((b) => b?.pressed) || p.axes.slice(0, 2).some((a) => Math.abs(a || 0) > DEAD));
+
+// A short name for a controller id, e.g. "Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e)" -> "Xbox Wireless Controller".
+export function padName(id = '') {
+  const name = id.replace(/\(.*?\)/g, '').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i, '').replace(/\s+/g, ' ').trim();
+  return name.slice(0, 40) || 'Controller';
 }
 
 // Directions from the D-pad or left stick.
@@ -48,16 +75,21 @@ export function useGamepad({ mode, onAction, onExitProgress, onExit }) {
     let sig = '';
     let homeWasDown = false;
 
+    // After the page comes back (TV app switch, tab change) or a controller reconnects, wait until every
+    // button is let go before reading presses, so a held or "stuck" Start can't fire anything.
+    let armed = false, selectDown = false, selectCombo = false;
+    const disarm = () => { armed = false; prev.clear(); selectDown = selectCombo = false; };
     const tick = (now) => {
       const list = connectedPads();
-      const nextSig = list.map((p) => p.index + p.id).join('|');
-      if (nextSig !== sig) { sig = nextSig; setPads(list.map((p) => ({ index: p.index, id: p.id }))); }
-      const p = list[0];
+      const nextSig = list.map((p) => p.index + p.id + p.mapping).join('|');
+      if (nextSig !== sig) { sig = nextSig; setPads(list.map((p) => ({ index: p.index, id: p.id, name: padName(p.id), mapping: p.mapping }))); }
+      const p = mergedPad(menuPads(list));
+      if (!armed) { if (!anyPressed(p)) armed = true; raf = requestAnimationFrame(tick); return; }
 
       if (p && mode === 'menu') {
         const d = directions(p);
         const b = (i) => !!p.buttons[i]?.pressed;
-        const state = { start:b(BTN.START)&&!b(BTN.SELECT), up: d.up, down: d.down, left: d.left, right: d.right, a: b(BTN.A), b: b(BTN.B), y: b(BTN.Y), lb: b(BTN.LB), rb: b(BTN.RB) };
+        const state = { start:b(BTN.START)&&!b(BTN.SELECT), up: d.up, down: d.down, left: d.left, right: d.right, a: b(BTN.A), b: b(BTN.B), x: b(BTN.X), y: b(BTN.Y), lb: b(BTN.LB), rb: b(BTN.RB) };
         for (const [action, isDown] of Object.entries(state)) {
           const s = prev.get(action) || { down: false, next: 0 };
           const repeats = ['up', 'down', 'left', 'right'].includes(action);
@@ -66,6 +98,12 @@ export function useGamepad({ mode, onAction, onExitProgress, onExit }) {
           s.down = isDown;
           prev.set(action, s);
         }
+        // Select counts as a tap on release, and never while it was part of the Select + Start exit hold.
+        const sel = b(BTN.SELECT);
+        if (sel && b(BTN.START)) selectCombo = true;
+        if (!sel && selectDown && !selectCombo) handlers.current.onAction?.('select', 'gamepad');
+        if (!sel) selectCombo = false;
+        selectDown = sel;
       }
 
       if (p && mode === 'player') {
@@ -86,11 +124,16 @@ export function useGamepad({ mode, onAction, onExitProgress, onExit }) {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    const onConnect = () => { sig = ''; };
+    const onConnect = () => { sig = ''; disarm(); };
+    const onVisible = () => { if (!document.hidden) disarm(); };
     window.addEventListener('gamepadconnected', onConnect);
     window.addEventListener('gamepaddisconnected', onConnect);
+    window.addEventListener('focus', disarm);
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener('focus', disarm);
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('gamepadconnected', onConnect);
       window.removeEventListener('gamepaddisconnected', onConnect);
     };
