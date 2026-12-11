@@ -127,3 +127,9 @@ Files
   Controls > Controller: Steer with Stick + D-pad (new default), Left stick, or D-pad.
   Calibrate adds a slow roll of each stick (full range) and the four face buttons by position,
   so swapped A/B or X/Y pads line up in the race, the menus and the controller picture.
+
+Proving Straight 0.1.0 (handling test, standalone)
+  Open proving-straight.html. Cinder Wyvern only: 5 miles of straight, then ~2 miles of chicanes
+  (fast esses, medium chicane, two tight chicanes, sweeper), finish at 7 miles.
+  Slider gas/brake pedals, long coast, linear brakes, slot-car corner assist (Off/Low/Med/High),
+  G / grip / speed-trace telemetry. Settings save under heavy-gp747proving.

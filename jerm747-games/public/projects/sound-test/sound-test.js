@@ -636,10 +636,7 @@
       else if (action === 'tools') closeSong();
       return;
     }
-    // Main player, matching the Pearl White Pocket: A ▶▶ next (or the picked song), B ◀◀ previous,
-    // X play/pause (the cabinet owns Start), LB/RB volume, Select closes the player.
-    if (action === 'select') { requestClose(); return; }
-    if (action === 'back') { step(-1); markSel(); return; }
+    if (action === 'back') { requestClose(); return; }
     if(document.activeElement===$('eq')){
       if(action==='accept')$('eq').click();else if(action==='right')punchButton.focus();else if(action==='down')$('loadMusic').focus();return;
     }
@@ -667,11 +664,11 @@
     if (action === 'up' && (sel === firstRow() || firstRow() === undefined)) { $(tab === 'mine' ? 'tabMine' : 'tabGame').focus(); return; }
     if (action === 'up') moveSel(-1);
     else if (action === 'down') moveSel(1);
-    else if (action === 'accept') { if (sel === cur && started) step(1); else playIndex(sel); }
+    else if (action === 'accept') { if (sel === cur && started) toggle(); else playIndex(sel); }
     else if (action === 'alternate') toggle();
     else if (action === 'tools') openSong(sel);
-    else if (action === 'previous') { if (window.Jerm747PearlPocket) window.Jerm747PearlPocket.volume(-.1); else step(-1); }
-    else if (action === 'next') { if (window.Jerm747PearlPocket) window.Jerm747PearlPocket.volume(.1); else step(1); }
+    else if (action === 'previous') step(-1);
+    else if (action === 'next') step(1);
     else if (action === 'left') seekBy(-10);
     else if (action === 'right') seekBy(10);
     markSel();

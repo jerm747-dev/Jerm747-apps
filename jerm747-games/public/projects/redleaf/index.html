@@ -237,22 +237,24 @@ const TAU=Math.PI*2;
 const anyOpen=()=>!!document.querySelector('dialog[open]');
 const shadowSprite=new Image();
 shadowSprite.src='assets/5e5a83333a27.webp';
+const jumpSprite=new Image();
+jumpSprite.src='assets/shadow-jump.webp';
 const jumpPips=[...document.querySelectorAll('.air-status i')];
 const airStatus=$('.air-status');
-const PACE=2.15, GRAVITY=21, JUMP_SPEED=6.5, STEP=1/120;
-// 2026-11-28 jump feel: snappier fall, a little hang at the top while Jump is held, short hop when Jump is let go early,
-// a capped fall speed, forgiving ledge edges and a jump buffer just before landing.
-const FALL_GRAVITY=31, APEX_HANG=.6, MAX_FALL=15, JUMP_CUT=.5, LEDGE_GRACE=.24, JUMP_BUFFER=.15;
+const PACE=2.15, GRAVITY=19, JUMP_SPEED=7.5, STEP=1/120;
+// Let a tap clear low obstacles and a held jump reach higher ledges.
+const FALL_GRAVITY=27, APEX_HANG=.72, MAX_FALL=15, JUMP_CUT=.66, LEDGE_GRACE=.24, JUMP_BUFFER=.15;
+const jumpButton=document.querySelector('[data-action="jump"]');
 function jumpHeld(){
   for(const code of held)if(bindings[code]==='jump')return true;
-  if(document.querySelector('[data-action="jump"].held'))return true;
+  if(jumpButton.classList.contains('held'))return true;
   try{const pad=Array.from(navigator.getGamepads?.()||[]).find(Boolean);if(pad?.buttons[0]?.pressed)return true;}catch{}
   return false;
 }
 function airGravity(dt){
   player.jumpAge=(player.jumpAge||0)+dt;
   const holding=jumpHeld();
-  if(player.vy>0&&!player.jumpCut&&!holding&&player.jumpAge>.07&&!player.airDash){player.vy*=JUMP_CUT;player.jumpCut=true;}
+  if(player.vy>0&&!player.jumpCut&&!holding&&player.jumpAge>.105&&!player.airDash){player.vy*=JUMP_CUT;player.jumpCut=true;}
   let gravity=player.vy>0?GRAVITY:FALL_GRAVITY;
   if(Math.abs(player.vy)<1.3&&holding)gravity*=APEX_HANG;
   return gravity;
@@ -261,7 +263,11 @@ function landFeel(impact){
   player.land={at:elapsed,power:clamp(impact/11,.25,1)};
   if(impact>9)shake=Math.max(shake,.9);
   for(let i=0;i<7;i++){const a=random()*TAU;dust.push({x:player.x,z:player.z,y:player.y+.05,vx:Math.sin(a)*2.1,vz:Math.cos(a)*2.1,vy:.6,life:.24,size:2+random()*2.4,color:'#d6bd93'});}
-  if(player.jumpBuffer>elapsed){player.jumpBuffer=0;setTimeout(()=>action('jump'),0);}
+}
+function takeBufferedJump(){
+  const queued=player.jumpBuffer>elapsed;
+  player.jumpBuffer=0;
+  if(queued)action('jump');
 }
 const moves={
   light:[
@@ -570,7 +576,7 @@ function respawn(crossing){
   clearAirDash();
   dashTrail.length=0;
   player.z=crossing.from-.95;player.x=pathX(player.z);
-  player.y=0;player.vy=0;player.perch=null;player.flip=null;player.jumps=0;player.roll=0;
+  player.y=0;player.vy=0;player.perch=null;player.flip=null;player.jumps=0;player.jumpBuffer=0;player.roll=0;
   camera.z=player.z+2.6;camera.x=player.x;
   noticeUntil=elapsed+2.25;
   notice=crossing.gap?'Jump again in midair to cross':'Follow the bridge';
@@ -609,7 +615,7 @@ function placeAtCamp(message){
   clearAirDash();
   dashTrail.length=0;
   const {camp}=ascent;
-  Object.assign(player,{x:camp.x,z:camp.z,y:camp.y,vy:0,face:0,moving:0,drive:0,roll:0,jumps:0,flip:null,climb:null,perch:null});
+  Object.assign(player,{x:camp.x,z:camp.z,y:camp.y,vy:0,face:0,moving:0,drive:0,roll:0,jumps:0,jumpBuffer:0,flip:null,climb:null,perch:null});
   ascent.ground=camp;ascent.grace=1;attack=null;buffer.length=0;landing=null;
   lastMove=message;
 }
@@ -663,7 +669,14 @@ function updateAscent(dt){
       player.y+=player.vy*dt-gravity*dt*dt/2;
       player.vy=Math.max(-MAX_FALL,player.vy-gravity*dt);
       if(player.vy<=0){
-        const ledge=ledges.findLast(item=>item.y<=oldY&&item.y>=player.y&&onLedge(item,LEDGE_GRACE));
+        let ledge;
+        for(let i=ledges.length-1;i>=0;i--){
+          const candidate=ledges[i];
+          if(candidate.y<=oldY&&candidate.y>=player.y&&onLedge(candidate,LEDGE_GRACE)){
+            ledge=candidate;
+            break;
+          }
+        }
         if(ledge){
           const impact=-player.vy;
           // a near miss at the edge still counts: step Shadow onto the ledge
@@ -677,6 +690,7 @@ function updateAscent(dt){
           if(ledge.camp&&ledge.index>ascent.camp.index){
             ascent.camp=ledge;lastMove='Checkpoint reached';
           }
+          takeBufferedJump();
         }
       }
       const fallFloor=ledges[Math.max(0,ascent.furthest-5)].y-5;
@@ -894,7 +908,10 @@ function updateHud(){
   jumpPips.forEach((pip,i)=>pip.classList.toggle('ready',i<count));
 }
 function fit(){
-  const box=canvas.getBoundingClientRect(), dpr=Math.min(devicePixelRatio,2);
+  const box=canvas.getBoundingClientRect();
+  const television=/Android.*(?:TV|AFT|BRAVIA|SHIELD)|GoogleTV|Smart-TV/i.test(navigator.userAgent);
+  const tvScale=television?Math.min(1,1920/Math.max(1,box.width),1080/Math.max(1,box.height)):2;
+  const dpr=Math.min(devicePixelRatio,tvScale);
   W=box.width;H=box.height;
   canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
   ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -1126,6 +1143,7 @@ function drawPlayer(){
   const flip=flipPose();
   const turn=flip?.turn??0;
   const air=ascent?!ascent.ground:!player.perch&&(y>0||player.vy>0);
+  const jumpFrame=!air||player.climb?null:player.airDash||flipping?1:player.vy>2.1?0:player.vy>=-1.6?1:2;
   const row=player.climb?8:air?7:moving>.12&&player.roll<=0?1+(Math.floor(gait*1.1)%6):0;
   const center=p(x,y+.64,z);
   const unit=scale*.84/42;
@@ -1208,7 +1226,9 @@ function drawPlayer(){
   const summitBlade=hasSummitBlade||drawingBlade;
   const showBlade=!drawingBlade||ascent.pull>=GRAB_TIME;
   if(behind)paintSwordArm(shoulder,grip,tip,unit,summitBlade,lit,showBlade);
-  if(shadowSprite.complete&&shadowSprite.naturalWidth){
+  if(jumpFrame!==null&&jumpSprite.complete&&jumpSprite.naturalWidth){
+    ctx.drawImage(jumpSprite,dir*80,jumpFrame*80,80,80,-40*unit,top*unit,80*unit,80*unit);
+  }else if(shadowSprite.complete&&shadowSprite.naturalWidth){
     ctx.drawImage(shadowSprite,dir*80,row*80,80,80,-40*unit,top*unit,80*unit,80*unit);
   }else{
     ctx.fillStyle='#3a1418';
@@ -1458,9 +1478,10 @@ function action(kind, aim){
     player.perch=null;
     if(ascent)ascent.ground=null;
     player.roll=0;
-    clearAirDash();
+    player.airDash=null;
+    player.dashTrailing=false;
     player.jumps++;
-    player.vy=player.jumps===1&&!ascent?7.15:JUMP_SPEED+(player.jumps-1)*1.15;
+    player.vy=player.jumps===1?(ascent?JUMP_SPEED:7.9):6.9+(player.jumps-2)*.65;
     if(player.jumps>1){
       const direction=player.drive>.17?1:-1;
       player.flip={age:0,duration:.28,direction,face:player.face};
@@ -1584,10 +1605,9 @@ function update(dt){
       const impact=-player.vy;
       player.y=player.perch?.height??0;player.vy=0;player.flip=null;player.jumps=0;
       player.land={at:elapsed,power:clamp(impact/11,.25,1)};
-      if(player.jumpBuffer>elapsed){player.jumpBuffer=0;setTimeout(()=>action('jump'),0);}
       const crossing=!player.perch&&hazard(player.x,player.z);
       if(crossing)respawn(crossing);
-      else{clearAirDash();touchdown(player.perch);}
+      else{clearAirDash();touchdown(player.perch);takeBufferedJump();}
       for(let i=0;i<5;i++){
         const a=random()*TAU;
         dust.push({x:player.x,z:player.z,y:player.y+.05,vx:Math.sin(a)*1.8,vz:Math.cos(a)*1.8,vy:.55,

@@ -3,3 +3,7 @@ dist
 public/api/data/*
 !public/api/data/.htaccess
 *.apk
+
+# patch inbox: keep the README, not the patch files
+patches/**/*.patch
+patches/**/*.diff

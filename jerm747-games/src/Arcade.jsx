@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useGamepad, buzz, toggleFullscreen, setDisplayOrientation, HOLD_TO_EXIT_MS, BTN } from './input.js';
+import ControllerBadge, { FloatingPlay, markPadVerified, padVerified } from './ControllerUI.jsx';
+import './controller-ui.css';
 import PadIcon from './PadIcon.jsx';
 import Cabinet from './Cabinet.jsx';
 import ArcadeMusic from './ArcadeMusic.jsx';
@@ -59,6 +61,8 @@ function Hints({ source, inPlayer }) {
   return (
     <div className="hints" aria-hidden="true">
       <span><Glyph name="A" source={source} /> Open</span>
+      {source === 'gamepad' && <span><Glyph name="Start" source={source} /> Play</span>}
+      {source === 'gamepad' && <span><Glyph name="Select" source={source} /> HUD</span>}
       <span><Glyph name="Y" source={source} /> Fullscreen</span>
       <span><Glyph name="LB" source={source} /><Glyph name="RB" source={source} /> Category</span>
     </div>
@@ -327,8 +331,12 @@ export default function Arcade() {
       if(from==='gamepad'){if(action==='start')hud.current.back();else {const k=({a:'accept',b:'cancel',up:'prev',left:'prev',down:'next',right:'next'})[action];if(k)hud.current.input(k);}}
       return;
     }
-    if(action==='start'){hud.current?.open();return;}
-    if (playing || document.body.dataset.viewer) return; // screenshot viewer handles its own keys
+    // In a game, Start and Select belong to the game frame: the arcade's game menu (pocket.js) shows
+    // Paused (Resume · HUD) on Start and Game options on Select. The shelf no longer opens the HUD on top.
+    if (playing) return;
+    if (document.body.dataset.viewer) return; // screenshot viewer handles its own keys
+    if (action === 'start') { if (current) { if (from === 'gamepad') markPadVerified(pads); launch(current); } return; }
+    if (action === 'select') { hud.current?.open(); return; }
     setSource(from);
     if (action === 'left') { setIndex((i) => Math.max(0, i - 1)); buzz(); }
     if (action === 'right') { setIndex((i) => Math.min(shown.length - 1, i + 1)); buzz(); }
@@ -338,7 +346,7 @@ export default function Arcade() {
     }
     if (action === 'up' || action === 'lb') moveCat(-1);
     if (action === 'down' || action === 'rb') moveCat(1);
-    if (action === 'a') launch(current);
+    if (action === 'a') { if (from === 'gamepad') markPadVerified(pads); launch(current); }
     if (action === 'y') toggleFullscreen();
   };
 
@@ -380,9 +388,7 @@ export default function Arcade() {
         </a>
         <div className="sb-status">
           <button className="sb-btn" onClick={()=>music.current?.open()} aria-label="Open Game Music">♫ Game Music</button>
-          <span className={`sb-input ${pads.length ? 'is-live' : ''}`}>
-            {pads.length ? `Controller: ${pads[0].id.replace(/\(.*?\)/g, '').trim().slice(0, 32) || 'connected'}` : 'No controller, press any button to connect'}
-          </span>
+          <ControllerBadge pads={pads} onOpen={() => hud.current?.open('controller')} />
           <label className="view-switch" data-view={view === 'list' ? 'list' : 'grid'}>
             <span className="view-switch-track" aria-hidden="true"><span>List</span><span>Grid</span></span>
             <input type="range" min="0" max="1" step="1" aria-label="Game view"
@@ -487,10 +493,14 @@ export default function Arcade() {
           )}
         </div>}
       </main>
+      {view === 'cabinet' && current && <FloatingPlay key={current.slug} slides={slides} index={index} label={current.kind === 'game' ? 'Play ' + current.title : 'Open ' + current.title}
+        glyph={source === 'gamepad' ? <Glyph name="A" source={source} /> : null} onPlay={() => launch(current)} />}
 
       <footer className="sb-foot">
         <Hints source={source} />
-        <span className="sb-note"><a href="/download/">Android downloads</a> · Games and game designs by Jerm747. Music at <a href="https://jerm747.com">jerm747.com</a>. Need a game or app built? <a href="https://jerm747.dev">jerm747.dev</a> · <a className="site-ver" href="/changes/" title="See what changed">v{window.JERM747_SITE_VERSION || '2.1.1'}</a></span>
+        {source === 'gamepad' && pads.length > 0 && !pads.some(p => p.mapping === 'standard') && !padVerified(pads) &&
+          <span className="pad-map-tip">Buttons not matching? Open <b>HUD › Controller</b> to test them.</span>}
+        <span className="sb-note"><a href="/download/">Android downloads</a> · Games and game designs by Jerm747. Music at <a href="https://jerm747.com">jerm747.com</a>. Need a game or app built? <a href="https://jerm747.dev">jerm747.dev</a> · <a className="site-ver" href="/changes/" title="See what changed">v{window.JERM747_SITE_VERSION || '2.1.3'}</a></span>
       </footer>
     </div>
     </Cabinet>

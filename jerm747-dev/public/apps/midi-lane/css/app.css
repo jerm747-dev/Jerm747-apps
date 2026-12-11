@@ -247,8 +247,8 @@ button { touch-action: manipulation; }
 .rec-go { display: flex; align-items: center; gap: 14px; }
 .recbtn { height: 52px; min-width: 150px; padding: 0 20px; border-radius: 26px; border: 2px solid #ff5a4a; background: #2a1210; color: #ffd9d4; font: 700 17px var(--disp); display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
 .recbtn span { width: 16px; height: 16px; border-radius: 50%; background: #ff5a4a; }
-.recbtn.live { background: #ff5a4a; color: #fff; animation: recpulse 1s ease-in-out infinite; }
-.recbtn.live span { border-radius: 3px; background: #fff; }
+.recbtn.going { background: #ff5a4a; color: #fff; animation: recpulse 1s ease-in-out infinite; }
+.recbtn.going span { border-radius: 3px; background: #fff; }
 @keyframes recpulse { 50% { box-shadow: 0 0 0 8px rgba(255,90,74,.18); } }
 .rec-pos { display: grid; line-height: 1.1; }
 .rec-pos b { font: 700 28px var(--disp); font-variant-numeric: tabular-nums; }
@@ -374,3 +374,22 @@ body.focus #focusExit { color: var(--acc); border-color: #2f5a4d; }
 .lane-auto.on { background: var(--acc); color: var(--acc-ink); border-color: var(--acc); }
 .lane-auto::after { content: ""; position: absolute; inset: -10px -6px; } /* bigger touch target than it looks */
 @media (orientation: landscape) and (max-width: 1000px) { .lbl { display: none; } }
+
+/* 1.1: MIDI In, library */
+.led.in { background: #ffd27a; box-shadow: 0 0 8px #ffd27a; }
+.in-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #ffd27a; margin-right: 5px; vertical-align: 1px; }
+.trk-l2 .tg[data-in].on i { background: #ffd27a; box-shadow: 0 0 6px #ffd27a; }
+.lib-save { border-color: color-mix(in srgb, var(--acc) 45%, var(--line)); }
+.lib { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.lib-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.lib-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 260px; overflow-y: auto; }
+.lib-list li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: #0f1215; }
+.lib-list li.lib-empty { color: var(--mute); font-size: 13px; justify-content: center; }
+.lib-txt { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.lib-txt b { font: 600 13px var(--disp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-txt b em { font-style: normal; font-weight: 500; color: var(--mute); font-size: 11px; }
+.lib-txt small { font-size: 11px; color: var(--mute); }
+.lib-kind { font: 700 10px var(--disp); padding: 3px 6px; border-radius: 5px; background: #1b2026; color: var(--acc); }
+.lib-kind.k-mp3 { color: #ffb48c; } .lib-kind.k-mlane { color: #b6a8ff; }
+.lib-list .x.arm { width: auto; padding: 0 8px; color: var(--danger); border-color: var(--danger); }
+.rec-top .ib[disabled] { opacity: .35; }

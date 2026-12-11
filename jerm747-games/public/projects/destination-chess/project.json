@@ -14,5 +14,9 @@
   "credit": "Game by Jerm747.",
   "accent": "#EFD198",
   "order": 7,
-  "new": true
+  "new": true,
+  "download": {
+    "label": "Android · Jerm747 Arcade 2.0.12",
+    "url": "/download/arcade/"
+  }
 }

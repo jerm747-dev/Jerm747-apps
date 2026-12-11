@@ -31,20 +31,22 @@ export const PRESETS = [
 ];
 export const defaultPatch = () => JSON.parse(JSON.stringify(PRESETS[1]));
 
-const PEAK = 0.24, MAX_VOICES = 28;
+const PEAK = 0.24, MAX_VOICES = 32;
 
 export class Avionyx {
-  constructor(c, dest) { this.c = c; this.dest = dest; this.p = defaultPatch(); this.ends = []; this.live = new Set(); }
+  constructor(c, dest) { this.c = c; this.dest = dest; this.p = defaultPatch(); this.live = new Set(); }
   setPatch(p) { this.p = p; }
   /** Schedule one note at audio time t for dur seconds. vel 1..127. */
   play(n, vel, t, dur) {
     const c = this.c, p = this.p;
-    this.ends = this.ends.filter((e) => e > t);
-    if (this.ends.length >= MAX_VOICES) return;
+    // Voices count until their release has really finished. A held key (live input) gets its real
+    // end when it's let go, so playing lots of chords no longer runs the synth out of voices.
+    // When it is full, the oldest voice gives way (fast fade) instead of the new note being dropped.
+    for (const vc of this.live) if (vc.end <= t) this.live.delete(vc);
+    if (this.live.size >= MAX_VOICES) { let old = null; for (const vc of this.live) if (!old || vc.start < old.start) old = vc; if (old) this.steal(old, t); }
     const A = envSec(p.env.a, 3), D = envSec(p.env.d, 3), R = envSec(p.env.r, 5), S = p.env.s;
     const v = vel / 127, peak = PEAK * (0.35 + 0.65 * v);
     const f = mtof(n), end = t + dur + R * 1.3 + 0.05;
-    this.ends.push(end);
     const amp = c.createGain(); amp.gain.value = 0;
     const filt = c.createBiquadFilter(); filt.type = 'lowpass';
     const base = 60 * Math.pow(2, p.filter.cut * 8.4), top = Math.min(20000, base * Math.pow(2, p.filter.env * 6));
@@ -79,18 +81,24 @@ export class Avionyx {
     g.setTargetAtTime(peak * S, t + A, D / 3);
     const off = t + Math.max(0.03, dur);
     g.setTargetAtTime(0, Math.max(off, t + 0.005), R / 4);
-    const voice = { amp, oscs, end };
+    const voice = { amp, oscs, end, start: t };
     this.live.add(voice);
     oscs[0].onended = () => { this.live.delete(voice); try { amp.disconnect(); } catch { /* gone */ } };
     return { release: () => { // let go of a held key (live input)
-      const now = this.c.currentTime;
-      try { amp.gain.cancelScheduledValues(now); amp.gain.setValueAtTime(amp.gain.value, now); amp.gain.setTargetAtTime(0, now, R / 4); oscs.forEach((o) => o.stop(now + R * 1.3 + 0.05)); } catch { /* ended */ }
+      const now = this.c.currentTime, e = now + R * 1.3 + 0.05;
+      if (e < voice.end) voice.end = e;
+      try { amp.gain.cancelScheduledValues(now); amp.gain.setValueAtTime(amp.gain.value, now); amp.gain.setTargetAtTime(0, now, R / 4); oscs.forEach((o) => o.stop(e)); } catch { /* ended */ }
     } };
+  }
+  steal(vc, t) {
+    const now = Math.max(this.c.currentTime, Math.min(t, this.c.currentTime + 0.2));
+    this.live.delete(vc);
+    try { vc.amp.gain.cancelScheduledValues(now); vc.amp.gain.setValueAtTime(vc.amp.gain.value, now); vc.amp.gain.setTargetAtTime(0, now, 0.008); vc.oscs.forEach((o) => o.stop(now + 0.06)); } catch { /* gone */ }
   }
   /** Cut everything now (stop button). */
   stopAll() {
     const t = this.c.currentTime;
     this.live.forEach((vc) => { try { vc.amp.gain.cancelScheduledValues(t); vc.amp.gain.setTargetAtTime(0, t, 0.01); vc.oscs.forEach((o) => o.stop(t + 0.08)); } catch { /* gone */ } });
-    this.live.clear(); this.ends = [];
+    this.live.clear();
   }
 }

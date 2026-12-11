@@ -115,7 +115,8 @@ window.addEventListener('message',event=>{
       else renderMenu();
     }else{renderMenu();updateHotkeys();}
   }else if(m.action==='menu'&&menuOpen){menuSpec=m.menu||{};renderMenu();
-  }else if(m.action==='input'&&menuOpen){navigateHUD(m.key);
+  }else if(m.action==='input'&&menuOpen){document.body.classList.add('pad-nav');navigateHUD(m.key);
   }else if(m.action==='fullscreen-state'){setExpanded(!!m.active);
   }else if(m.action==='back'&&menuOpen){if(!overlayBack())closeMenu();}
 });
+document.addEventListener('pointerdown',()=>document.body.classList.remove('pad-nav'),true);

@@ -11,7 +11,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./get-down-music.css" />
   <link rel="stylesheet" href="./sound-test.css?v=gm15" />
-  <link rel="stylesheet" href="./pearl-pocket.css?v=7" />
 <style>.eq-band{display:grid;grid-template-columns:4em 1fr 4em;align-items:center;gap:8px;padding:12px 0}.eq-band input{min-width:0;width:100%;accent-color:#ebad78}.eq-band output{text-align:right;font-variant-numeric:tabular-nums}#eqDialog{width:min(88vw,370px)}</style></head>
 <body>
   <div class="st-splash" id="splash">
@@ -32,42 +31,6 @@
     <img class="st-banner" src="cover.jpg?v=gm14" alt="Game Music" />
     <main class="st-main" id="playerMain">
       <section class="st-deck gm-now" id="deck" aria-label="Now playing">
-        <div class="pp" id="pearlPocket" role="group" aria-label="Game Music, Pearl White Pocket">
-          <button type="button" class="pp-sh pp-sh-l" data-act="voldown" aria-label="Volume down"><b>L</b><span>Vol −</span></button>
-          <button type="button" class="pp-sh pp-sh-r" data-act="volup" aria-label="Volume up"><span>Vol +</span><b>R</b></button>
-          <div class="pp-body">
-            <img class="pp-jet" src="./pearl-white/jet.webp" alt="" aria-hidden="true">
-            <div class="pp-screen">
-              <div class="pp-head"><span class="pp-led" aria-hidden="true"></span><b aria-hidden="true">PWR</b><span class="pp-head-title">JERM747 GAME MUSIC</span><span class="pp-count" id="ppCount"></span></div>
-              <div class="pp-lcd" aria-live="polite">
-                <div class="pp-now">
-                  <div class="pp-cassette" data-act="screenlist" aria-hidden="true"><i class="pp-reel l"></i><i class="pp-reel r"></i></div>
-                  <div class="pp-info">
-                    <span class="pp-no" id="ppNo">No. —</span>
-                    <strong class="pp-title" id="ppTitle">Game Music</strong>
-                    <span class="pp-sub" id="ppSub">Jerm747</span>
-                    <span class="pp-meta" id="ppMeta"></span>
-                  </div>
-                </div>
-                <div class="pp-seek"><span id="ppCur">0:00</span><button type="button" class="pp-prog" id="ppProg" aria-label="Seek"><i></i></button><span id="ppDur">0:00</span></div>
-                <div class="pp-bar"><span class="pp-state" id="ppState">▶</span><span class="pp-flags"><i id="ppShuf">SHUF</i><i id="ppRpt">RPT</i></span><span id="ppMeterSlot"></span><button type="button" class="pp-listbtn" data-act="screenlist" aria-label="Show songs on the screen" aria-pressed="false">☰</button></div>
-                <ol class="pp-songs" id="ppSongs" aria-label="Songs" hidden></ol>
-                <div class="pp-toast" id="ppToast" hidden></div>
-              </div>
-            </div>
-            <img class="pp-logo" src="./pearl-white/logo.webp" alt="Jerm747 Game Music">
-            <div class="pp-pills"><button type="button" class="pp-sys" data-act="shuffle" aria-label="Select: shuffle"><i></i><span>SELECT</span><small>Shuffle</small></button><button type="button" class="pp-sys" data-act="play" aria-label="Start: play or pause"><i></i><span>START</span><small id="ppPlay">Play</small></button></div>
-            <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ppBevel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8c9196"/><stop offset=".18" stop-color="#50565d"/><stop offset=".49" stop-color="#252a30"/><stop offset=".72" stop-color="#101419"/><stop offset="1" stop-color="#06080b"/></linearGradient><linearGradient id="ppFace" x1="0" y1="0" x2=".65" y2="1"><stop stop-color="#383d43"/><stop offset=".45" stop-color="#272d33"/><stop offset="1" stop-color="#181d23"/></linearGradient><linearGradient id="ppLit" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#6b5435"/><stop offset=".45" stop-color="#46371f"/><stop offset="1" stop-color="#2a2114"/></linearGradient></defs></svg><div class="pp-dpad" role="group" aria-label="D-pad: up and down browse songs, left and right skip 10 seconds"><span class="pad-well" aria-hidden="true"></span><button type="button" class="u" data-act="browseup" aria-label="Browse up the song list"><svg viewBox="0 0 100 116" aria-hidden="true" focusable="false"><path class="cap-edge" d="M17 4 Q3 5 3 21 L3 75 Q3 88 14 94 L43 111 Q50 115 57 111 L86 94 Q97 88 97 75 L97 21 Q97 5 83 4 Z"/><path class="cap-face" d="M19 10 Q11 11 11 23 L11 73 Q11 81 19 86 L46 101 Q50 104 54 101 L81 86 Q89 81 89 73 L89 23 Q89 11 81 10 Z"/><path class="cap-sheen" d="M18 13 Q13 15 13 24 L13 72 M20 12 L79 12 Q85 13 86 23"/><path class="cap-foot" d="M18 88 L44 104 Q50 108 56 104 L83 88"/><path class="cap-arrow" d="M50 30 L62 50 L38 50 Z"/></svg></button><button type="button" class="r" data-act="ff" aria-label="Forward 10 seconds"><svg viewBox="0 0 100 116" aria-hidden="true" focusable="false"><path class="cap-edge" d="M17 4 Q3 5 3 21 L3 75 Q3 88 14 94 L43 111 Q50 115 57 111 L86 94 Q97 88 97 75 L97 21 Q97 5 83 4 Z"/><path class="cap-face" d="M19 10 Q11 11 11 23 L11 73 Q11 81 19 86 L46 101 Q50 104 54 101 L81 86 Q89 81 89 73 L89 23 Q89 11 81 10 Z"/><path class="cap-sheen" d="M18 13 Q13 15 13 24 L13 72 M20 12 L79 12 Q85 13 86 23"/><path class="cap-foot" d="M18 88 L44 104 Q50 108 56 104 L83 88"/><path class="cap-arrow" d="M50 30 L62 50 L38 50 Z"/></svg></button><button type="button" class="d" data-act="browsedown" aria-label="Browse down the song list"><svg viewBox="0 0 100 116" aria-hidden="true" focusable="false"><path class="cap-edge" d="M17 4 Q3 5 3 21 L3 75 Q3 88 14 94 L43 111 Q50 115 57 111 L86 94 Q97 88 97 75 L97 21 Q97 5 83 4 Z"/><path class="cap-face" d="M19 10 Q11 11 11 23 L11 73 Q11 81 19 86 L46 101 Q50 104 54 101 L81 86 Q89 81 89 73 L89 23 Q89 11 81 10 Z"/><path class="cap-sheen" d="M18 13 Q13 15 13 24 L13 72 M20 12 L79 12 Q85 13 86 23"/><path class="cap-foot" d="M18 88 L44 104 Q50 108 56 104 L83 88"/><path class="cap-arrow" d="M50 30 L62 50 L38 50 Z"/></svg></button><button type="button" class="l" data-act="rew" aria-label="Back 10 seconds"><svg viewBox="0 0 100 116" aria-hidden="true" focusable="false"><path class="cap-edge" d="M17 4 Q3 5 3 21 L3 75 Q3 88 14 94 L43 111 Q50 115 57 111 L86 94 Q97 88 97 75 L97 21 Q97 5 83 4 Z"/><path class="cap-face" d="M19 10 Q11 11 11 23 L11 73 Q11 81 19 86 L46 101 Q50 104 54 101 L81 86 Q89 81 89 73 L89 23 Q89 11 81 10 Z"/><path class="cap-sheen" d="M18 13 Q13 15 13 24 L13 72 M20 12 L79 12 Q85 13 86 23"/><path class="cap-foot" d="M18 88 L44 104 Q50 108 56 104 L83 88"/><path class="cap-arrow" d="M50 30 L62 50 L38 50 Z"/></svg></button><span class="pad-center" aria-hidden="true"></span></div>
-            <div class="pp-faces">
-              <button type="button" class="pp-face y" data-act="repeat" aria-label="Repeat"><span class="cap"><b>Y</b><small id="ppRepeat">Repeat</small></span></button>
-              <button type="button" class="pp-face x" data-act="screenlist" aria-label="Song list on the screen"><span class="cap"><b>X</b><small>List</small></span></button>
-              <button type="button" class="pp-face b" data-act="prev" aria-label="Previous track"><span class="cap"><b>B</b><small class="pp-ico">◀◀</small></span></button>
-              <button type="button" class="pp-face a" data-act="next" aria-label="Next track (plays the highlighted song while browsing)"><span class="cap"><b>A</b><small class="pp-ico" id="ppNext">▶▶</small></span></button>
-            </div>
-            <img class="pp-tower" src="./pearl-white/tower.webp" alt="" aria-hidden="true">
-            <div class="pp-grille" aria-hidden="true"><span class="gl"></span><img src="./pearl-white/hangar.webp" alt=""><span class="gr"></span></div>
-          </div>
-        </div>
         <div class="st-art">
           <img id="art" alt="" width="512" height="512" />
           <canvas id="meter" width="64" height="24" aria-hidden="true"></canvas>
@@ -99,9 +62,7 @@
         </div>
       </section>
 
-      <button type="button" class="pp-handle" id="ppHandle" aria-expanded="false" aria-controls="ppSheet"><span aria-hidden="true">▲</span> All songs · My Music</button>
-      <section class="st-side" id="ppSheet" aria-label="Tracks">
-        <div class="pp-sheet-head"><span class="pp-grab" aria-hidden="true"></span><button type="button" class="pp-sheet-close" id="ppSheetClose" aria-label="Close song list">✕</button></div>
+      <section class="st-side" aria-label="Tracks">
         <div class="st-list-head">
           <div class="st-tabs" role="tablist" aria-label="Music library">
             <button type="button" role="tab" class="st-tab" id="tabGame" aria-selected="true" aria-controls="list">Soundtrack</button>
@@ -149,8 +110,7 @@
   </div>
 
   <audio id="audio" preload="metadata"></audio>
-  <script src="./cabinet-input.js?v=2"></script>
-  <script src="./sound-test.js?v=208"></script>
-  <script src="./pearl-pocket.js?v=4"></script>
+  <script src="./cabinet-input.js?v=3"></script>
+  <script src="./sound-test.js?v=209"></script>
 </body>
 </html>
