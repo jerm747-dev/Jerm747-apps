@@ -31,18 +31,27 @@ expires (7 days without a deploy), uploads everything: jerm747.games is about 2.
 
 GitHub → repo → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
 
+Each site uploads with its own FTP account (cPanel → **FTP Accounts**).
+
 | Secret | What to put in it |
 |---|---|
-| `GODADDY_FTP_HOST` | Your FTP server. In cPanel → **FTP Accounts** → *Configure FTP Client*, use "FTP Server" (e.g. `ftp.jerm747.com` or the server's hostname). |
-| `GODADDY_FTP_USER` | The FTP username (the cPanel login, or an FTP account you create for this). |
-| `GODADDY_FTP_PASSWORD` | That account's password. |
-| `GODADDY_GAMES_DIR` | Folder jerm747.games points to, **as seen from that FTP login**, e.g. `public_html/jerm747.games/` |
-| `GODADDY_DEV_DIR` | Folder jerm747.dev points to, e.g. `public_html/jerm747.dev/` |
+| `GODADDY_FTP_HOST` | Your FTP server, shared by all accounts. In cPanel → **FTP Accounts** → *Configure FTP Client*, use "FTP Server". |
+| `GODADDY_GAMES_FTP_USER` | The jerm747.games FTP username, in full (e.g. `games@jerm747.games`). |
+| `GODADDY_GAMES_FTP_PASSWORD` | That account's password. |
+| `GODADDY_GAMES_DIR` | The jerm747.games folder **as seen from that FTP account**. See below. |
+| `GODADDY_DEV_FTP_USER` | The jerm747.dev FTP username, in full. |
+| `GODADDY_DEV_FTP_PASSWORD` | That account's password. |
+| `GODADDY_DEV_DIR` | The jerm747.dev folder as seen from that FTP account. |
 
-Finding the folders: cPanel → **Domains** shows each domain's "Document Root". If you use the main
-cPanel FTP login, the path starts from your home folder, so `/home/<user>/public_html/jerm747.dev`
-becomes `public_html/jerm747.dev/`. If you made a separate FTP account whose home is `public_html`,
-drop that part: `jerm747.dev/`.
+Optional fallbacks: `GODADDY_FTP_USER` and `GODADDY_FTP_PASSWORD`. A site uses these only when its own
+user or password secret is missing. The run log says which one each site used. You can't read a
+secret back in GitHub, so if your accounts share a password today it's simplest to still add each
+site's own password secret: when one changes, you update just that secret.
+
+Finding the folders: in cPanel → **FTP Accounts**, each account shows its directory. If an account
+opens straight into the site's own folder (its directory is the site's Document Root from cPanel →
+**Domains**), set that site's folder secret to `/`. If it opens higher up, give the path from there,
+e.g. `public_html/jerm747.dev/` for the main cPanel login.
 
 **Check the folder before the first real run.** A wrong folder means files land in the wrong place
 (nothing is deleted, but it makes a mess). Do a **Dry run** first, then a real run, and look in File
@@ -53,8 +62,7 @@ Manager that `index.html` and `assets/` were updated in the right folder.
 - Connections use FTPS (encrypted). GoDaddy's certificate often doesn't match `ftp.yourdomain`, so the
   certificate check is off by default. If your host name matches the certificate, add a repository
   **variable** (not secret) `GODADDY_FTP_VERIFY_CERT` = `yes`.
-- Create a dedicated cPanel FTP account limited to `public_html` so the GitHub secret can't reach
-  the rest of your hosting.
+- Per-site FTP accounts limited to each site's folder are safest: a leaked secret can only reach that one site.
 
 ## After the first deploy
 

@@ -84,13 +84,25 @@ jobs:
         if: steps.pick.outputs.run == 'true'
         env:
           FTP_HOST: ${{ secrets.GODADDY_FTP_HOST }}
-          FTP_USER: ${{ secrets.GODADDY_FTP_USER }}
-          FTP_PASSWORD: ${{ secrets.GODADDY_FTP_PASSWORD }}
           FTP_VERIFY_CERT: ${{ vars.GODADDY_FTP_VERIFY_CERT || 'no' }}
+          # Each site has its own FTP account. GODADDY_FTP_USER / GODADDY_FTP_PASSWORD are
+          # optional fallbacks used only when a site's own secret is missing.
+          SHARED_USER: ${{ secrets.GODADDY_FTP_USER }}
+          SHARED_PASSWORD: ${{ secrets.GODADDY_FTP_PASSWORD }}
+          GAMES_USER: ${{ secrets.GODADDY_GAMES_FTP_USER }}
+          GAMES_PASSWORD: ${{ secrets.GODADDY_GAMES_FTP_PASSWORD }}
           GAMES_DIR: ${{ secrets.GODADDY_GAMES_DIR }}
+          DEV_USER: ${{ secrets.GODADDY_DEV_FTP_USER }}
+          DEV_PASSWORD: ${{ secrets.GODADDY_DEV_FTP_PASSWORD }}
           DEV_DIR: ${{ secrets.GODADDY_DEV_DIR }}
         run: |
-          if [[ "${{ matrix.key }}" == games ]]; then export FTP_DIR="$GAMES_DIR"; else export FTP_DIR="$DEV_DIR"; fi
+          if [[ "${{ matrix.key }}" == games ]]; then
+            U="$GAMES_USER"; P="$GAMES_PASSWORD"; export FTP_DIR="$GAMES_DIR"
+          else
+            U="$DEV_USER"; P="$DEV_PASSWORD"; export FTP_DIR="$DEV_DIR"
+          fi
+          export FTP_USER="${U:-$SHARED_USER}" FTP_PASSWORD="${P:-$SHARED_PASSWORD}"
+          echo "FTP account for ${{ matrix.domain }}: $([[ -n "$U" ]] && echo "site's own" || echo shared fallback), password: $([[ -n "$P" ]] && echo "site's own" || echo shared fallback)"
           OLD=deploy-record-${{ matrix.key }}.txt
           [[ -f "$OLD" ]] || OLD=""
           .github/scripts/ftp-upload.sh "${{ matrix.dir }}/dist" "$OLD" new-record.txt "${{ inputs.dry_run }}"
