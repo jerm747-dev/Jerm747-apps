@@ -36,9 +36,8 @@ if [[ $COUNT -eq 0 ]]; then echo "Nothing changed."; exit 0; fi
 LIST="$PWD/changed-paths.txt"
 ( cd "$DIST" && tr '\n' '\0' < "$LIST" | xargs -0 cp --parents -t "$STAGE" )
 
-: "${FTP_HOST:?Missing secret GODADDY_FTP_HOST}" "${FTP_USER:?Missing secret GODADDY_FTP_USER}"
-: "${FTP_PASSWORD:?Missing secret GODADDY_FTP_PASSWORD}" "${FTP_DIR:?Missing the folder secret for this site}"
-case "$FTP_DIR" in /|.|./|"") echo "Refusing to upload to the FTP root. Set the site's folder secret." >&2; exit 1;; esac
+: "${FTP_HOST:?Missing secret GODADDY_FTP_HOST}" "${FTP_USER:?Missing the FTP user secret for this site}"
+: "${FTP_PASSWORD:?Missing the FTP password secret for this site}" "${FTP_DIR:?Missing the folder secret for this site (use / if the FTP account opens straight into the site folder)}"
 
 LFTP_PASSWORD="$FTP_PASSWORD" lftp --env-password -u "$FTP_USER" "$FTP_HOST" <<LFTP
 set cmd:fail-exit yes
