@@ -133,3 +133,23 @@ Proving Straight 0.1.0 (handling test, standalone)
   (fast esses, medium chicane, two tight chicanes, sweeper), finish at 7 miles.
   Slider gas/brake pedals, long coast, linear brakes, slot-car corner assist (Off/Low/Med/High),
   G / grip / speed-trace telemetry. Settings save under heavy-gp747proving.
+
+Proving Straight 0.2.0 (Queen City + Wyvern LOD)
+  Queen City Motor Speedway V4 frontstretch built from the meshy-studio hand-model kit and laid over
+  the first 0.5 mi: 28-bay covered grandstand, 8 glazed suites raised behind its middle, SAFER-style
+  wall with catch fence, Meshy start/finish gantry and checkers at QC station 0 (420 m), infield pit
+  road (entry blend, 45 mph speed line, end-of-zone line, exit blend), pit wall, 12 stall boxes, two
+  six-bay garage blocks, pit / billboard / victory lane signs. Open bleachers, wall and fence line the
+  last 360 m to the finish. Chevron boards sit on the outside of every bend.
+  Mapping: proving station s = 420 - QC east metres; grandstand on the right, pit road on the left.
+  The pit road is scenery only; the track walls still keep the car on the straight.
+  Cinder Wyvern models: high-poly (cars/hyper.js, 117k body tris after the wheel cut) for the player;
+  race LOD (cars/hyper-lod.js, 20k body tris, ~3k per wheel, 1024 px textures) for rivals. Seven LOD
+  rivals park in the pit stalls. Settings > CAR MODEL drives either one; Settings > QUEEN CITY hides
+  the venue for a frame-rate comparison.
+  Not placed yet (no model): the six Meshy props (floodlight mast, marshal booth, race control,
+  scoring pylon, tire rack, tool chest), Queen City's own start gantry and pit-exit cantilever,
+  media center, victory lane podium, tunnel, crowd cards and sky domes.
+  Rebuild: jerm747-dev/tools/747gp (make-lod.mjs, obj2kit.mjs).
+  Review: proving-straight.html?at=<metres> starts a full run part-way down; &debug=1 adds
+  __proving.look(s,d,y, s2,d2,y2) for fixed camera shots.

@@ -142,7 +142,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
   <div class="pedal" id="pGas"><div class="fill"></div><div class="ticks"></div><b>0</b><span>GAS</span></div>
 </div>
 <div id="msg"></div>
-<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.1.0</div>
+<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.2.0</div>
 
 <div id="startP" class="panel">
   <div class="card">
@@ -154,6 +154,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
       <li><b>Let go of both to coast.</b> The G bar turns blue so you can see the car gliding.</li>
       <li><b>Steer</b> by dragging anywhere on the left. The tyres hold the road like a slot car, and if you keep the wheel turned into a corner, the car turns a little harder for you.</li>
       <li>Boards count down 300 / 200 / 100 m to each chicane, with a suggested corner speed up top.</li>
+      <li><b>Queen City frontstretch:</b> you start under the grandstand and pit road, and bleachers line the run to the finish. Rival Wyverns (low-poly) sit in the pit stalls.</li>
     </ul>
     <div class="go"><button class="big" id="goFull">DRIVE THE FULL 7 MILES</button>
     <button class="big alt" id="goChi">CHICANES ONLY · ROLLING</button></div>
@@ -174,6 +175,10 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
     <div class="opt"><label>UNITS</label><div class="seg" data-k="units"><button data-v="mph">MPH</button><button data-v="kmh">KM/H</button></div></div>
     <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button></div></div>
     <div class="opt"><label>TELEMETRY</label><div class="seg" data-k="tele"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
+    <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
+    <div class="note">Drive the rival (race LOD) Wyvern to compare it against the full model.</div>
+    <div class="opt"><label>QUEEN CITY</label><div class="seg" data-k="venue"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
+    <div class="note">Grandstand, suites, pit road, garages, walls and fence from the Queen City V4 kit.</div>
     <div class="opt"><label>SOUND</label><div class="seg" data-k="sound"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
     <button class="big" id="resume">RESUME</button>
     <button class="big alt" id="mFull">RESTART · FULL 7 MILES</button>
@@ -210,7 +215,7 @@ const MI=1609.344, MPH=2.236936, KMH=3.6;
 
 // ======================= SETTINGS =======================
 const SKEY='heavy-gp747proving';
-const SET=Object.assign({assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on'},
+const SET=Object.assign({assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'high',venue:'on'},
   (()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}');}catch(_){return {};}})());
 const BEST=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+'-best')||'{}');}catch(_){return {};}})();
 function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET));}catch(_){}}
@@ -254,6 +259,11 @@ function world(s,d){const p=trk(s);return {x:p.x-Math.cos(p.th)*d,z:p.z+Math.sin
 // grip model used by the car and the "suggested speed" readout
 const latMaxAt=v=>14+0.12*v;                          // m/s²: mechanical grip + downforce
 const advised=R=>(0.12*R+Math.sqrt(0.0144*R*R+56*R))/2;  // speed where latMaxAt(v) = v²/R
+// Queen City Motor Speedway V4 frontstretch laid over the start of the straight: QC station s = QC_S0 - east
+// (cars run west down the frontstretch), grandstand on the right, infield pit road on the left. Backstretch bleachers line the run to the finish.
+const QC_S0=420;
+const QCZ={right:[[54,786],[FIN-372,FIN+6]],left:[[39,802]]};
+const inQC=(s,side)=>(side>0?QCZ.right:QCZ.left).some(([a,b])=>s>=a&&s<=b);
 
 // ======================= RENDERER / SCENE =======================
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
@@ -295,16 +305,17 @@ function ribbon(o0,y0,o1,y1,mat,vLen,filter){
     if(i<SAMP.length-1&&(!filter||filter(s))){const j=i*2;idx.push(j,j+2,j+1,j+1,j+2,j+3);}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);trackG.add(m);return m;}
-function wallRibbon(o,h,mat,uLen){
+function wallRibbon(o,h,mat,uLen,filter){
   const pos=[],uv=[],idx=[];
-  SAMP.forEach((s,i)=>{const a=world(s,o);pos.push(a.x,0,a.z,a.x,h,a.z);const u=s/uLen;uv.push(u,0,u,1);if(i<SAMP.length-1){const j=i*2;idx.push(j,j+2,j+1,j+1,j+2,j+3);}});
+  SAMP.forEach((s,i)=>{const a=world(s,o);pos.push(a.x,0,a.z,a.x,h,a.z);const u=s/uLen;uv.push(u,0,u,1);if(i<SAMP.length-1&&(!filter||filter(s))){const j=i*2;idx.push(j,j+2,j+1,j+1,j+2,j+3);}});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);trackG.add(m);return m;}
 const DS2=THREE.DoubleSide;
 // road texture = 14 m x 14 m: asphalt tiles, white edge lines, dashed centre line (3 m dash / 4 m gap) for a sense of speed
-function roadTexture(img){return canvasTex(1024,1024,(g,w,h)=>{
+function roadTexture(img,plain){return canvasTex(1024,1024,(g,w,h)=>{
   if(img){const n=7;for(let i=0;i<n;i++)for(let j=0;j<n;j++)g.drawImage(img,i*w/n,j*h/n,w/n+1,h/n+1);}
   else{g.fillStyle='#45484d';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=60+Math.random()*40|0;g.fillStyle=`rgba(${v},${v},${v+4},.5)`;g.fillRect(Math.random()*w,Math.random()*h,2,2);}}
+  if(plain)return;   // pit road: bare asphalt, no lines
   const px=m=>m/RW*w;
   g.fillStyle='rgba(18,18,18,.20)';g.fillRect(px(3.2),0,px(1.4),h);g.fillRect(px(9.4),0,px(1.4),h);   // rubbered-in wheel tracks
   g.fillStyle='#f2f2f2';g.fillRect(px(0.3),0,px(0.2),h);g.fillRect(w-px(0.5),0,px(0.2),h);
@@ -312,6 +323,7 @@ function roadTexture(img){return canvasTex(1024,1024,(g,w,h)=>{
 },true);}
 const roadMat=new THREE.MeshLambertMaterial({map:roadTexture(null),side:DS2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 ribbon(-EDGE,0.03,EDGE,0.03,roadMat,RW);
+const pitMat=new THREE.MeshLambertMaterial({map:roadTexture(null,true),color:0xc9cbcd,side:DS2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const vergeMat=new THREE.MeshLambertMaterial({color:0x5b8f3c,side:DS2,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 ribbon(-WALL,0.02,-EDGE,0.02,vergeMat,6);ribbon(EDGE,0.02,WALL,0.02,vergeMat,6);
 // kerbs through the chicanes
@@ -320,7 +332,7 @@ const curbMat=new THREE.MeshLambertMaterial({map:canvasTex(64,64,(g,w,h)=>{g.fil
 ribbon(-EDGE-1.2,0.045,-EDGE+0.25,0.045,curbMat,4,inBends);ribbon(EDGE-0.25,0.045,EDGE+1.2,0.045,curbMat,4,inBends);
 // armco
 const railMat=new THREE.MeshLambertMaterial({map:canvasTex(128,32,(g,w,h)=>{g.fillStyle='#d9dde2';g.fillRect(0,0,w,h);g.fillStyle='#1f4fbf';g.fillRect(0,10,w,10);g.fillStyle='#8a9097';g.fillRect(0,0,3,h);},true),side:DS2});
-wallRibbon(-WALL,0.95,railMat,4);wallRibbon(WALL,0.95,railMat,4);
+wallRibbon(-WALL,0.95,railMat,4,s=>!inQC(s,-1));wallRibbon(WALL,0.95,railMat,4,s=>!inQC(s,1));  // Queen City walls take over in the venue
 // ground
 let minX=0,maxX=0;for(let i=0;i<N;i+=50){minX=Math.min(minX,PX[i]);maxX=Math.max(maxX,PX[i]);}
 const groundMat=new THREE.MeshLambertMaterial({color:0x5f8c40});
@@ -340,7 +352,7 @@ function placeFacing(obj,s,d,y){const p=world(s,d);obj.position.set(p.x,y||0,p.z
 { // posts every 25 m on both walls (red every 100 m) — the strobe you feel at speed
   const n=Math.floor(END/25)*2,geo=new THREE.BoxGeometry(0.14,1.5,0.14);geo.translate(0,0.75,0);
   const mesh=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({color:0xffffff}),n),m=new THREE.Matrix4(),col=new THREE.Color();let k=0;
-  for(let s=0;s<END-1&&k<n;s+=25)for(const side of [-1,1]){const p=world(s,side*(WALL+0.25));m.makeTranslation(p.x,0,p.z);mesh.setMatrixAt(k,m);
+  for(let s=0;s<END-1&&k<n;s+=25)for(const side of [-1,1]){if(inQC(s,side))continue;const p=world(s,side*(WALL+0.25));m.makeTranslation(p.x,0,p.z);mesh.setMatrixAt(k,m);
     col.setHex(Math.round(s)%100===0?0xd42a22:0xf0f0f0);mesh.setColorAt(k,col);k++;}
   mesh.count=k;trackG.add(mesh);
 }
@@ -380,7 +392,8 @@ gantry(END-6,'END OF TRACK','BRAKE','#d42a22','#ffffff');
 // ---- dressing that loads in the background (real asphalt, grass and tree cutouts) ----
 Promise.all([loadTex('veg/asphalt-circuit.jpg'),loadTex('veg/grass-mown-infield.jpg',true),loadTex('veg/grass-rough-verge.jpg',true),
   loadTex('tex/barrier.png',true),loadTex('tex/curb.png',true)]).then(([asph,grass,rough,barrier,curb])=>{
-  if(asph&&asph.image){const old=roadMat.map;roadMat.map=roadTexture(asph.image);roadMat.needsUpdate=true;old.dispose();}
+  if(asph&&asph.image){const old=roadMat.map;roadMat.map=roadTexture(asph.image);roadMat.needsUpdate=true;old.dispose();
+    const op=pitMat.map;pitMat.map=roadTexture(asph.image,true);pitMat.needsUpdate=true;op.dispose();}
   if(grass){grass.repeat.set(GW/9,GL/9);groundMat.map=grass;groundMat.color.setHex(0xdfe8d6);groundMat.needsUpdate=true;}
   if(rough){vergeMat.map=rough;vergeMat.color.setHex(0xe6ecdf);vergeMat.needsUpdate=true;}
   if(barrier){railMat.map=barrier;railMat.needsUpdate=true;}
@@ -394,6 +407,7 @@ Promise.all([loadTex('veg/asphalt-circuit.jpg'),loadTex('veg/grass-mown-infield.
   const plans=new Map();
   const plant=(list,near,far,every)=>{for(let s=-200;s<END+300;s+=every)for(const side of [-1,1]){
     if(rnd()<0.35)continue;const e=pick(list),d=side*(WALL+near+rnd()*(far-near)),sj=s+rnd()*every;
+    if(inQC(sj,side)&&Math.abs(d)<(side>0?78:96))continue;   // keep the stands and garages clear
     if(!plans.has(e[0]))plans.set(e[0],{e,list:[]});plans.get(e[0]).list.push([sj,d,e[1]+rnd()*(e[2]-e[1]),rnd()]);}};
   plant(FL,14,190,7);plant(SH,3,12,10);
   for(const [url,{list}] of plans)loadTex(url).then(t=>{if(!t)return;
@@ -402,6 +416,138 @@ Promise.all([loadTex('veg/asphalt-circuit.jpg'),loadTex('veg/grass-mown-infield.
     list.forEach(([s,d,h,r],i)=>{const p=world(clamp(s,0,END),d);if(s<0||s>END){const ex=s<0?s:s-END,f=s<0?world(0,d):world(END,d);p.x=f.x+Math.sin(f.th)*ex;p.z=f.z+Math.cos(f.th)*ex;}
       q.setFromAxisAngle(ax,p.th+Math.PI+(r-0.5)*0.5);sc.set(h*aspect,h,1);pv.set(p.x,0,p.z);m.compose(pv,q,sc);mesh.setMatrixAt(i,m);});
     trackG.add(mesh);});
+}
+
+// ======================= QUEEN CITY MOTOR SPEEDWAY (V4 kit) =======================
+// Kit blockouts from meshy-studio/B_Queen_City/02_Hand_Model_Kit, paint and signs from 01_Track.
+// Units are metres; every module has its seam at x = 0, +Y up and -Z toward the track.
+const qcG=new THREE.Group();scene.add(qcG);
+const UP=new THREE.Vector3(0,1,0);
+const lerp=(a,b,t)=>a+(b-a)*t, smooth=t=>{t=clamp(t,0,1);return t*t*(3-2*t);};
+// module run along station s (module covers s..s+len), side ±1, its z = 0 plane |d| from the centre line, -Z facing the track
+function kitMatrix(s,side,d,len,y){
+  const p=world(side>0?s:s+len,side*d),f=new THREE.Vector3(Math.sin(p.th),0,Math.cos(p.th)),r=new THREE.Vector3(-Math.cos(p.th),0,Math.sin(p.th));
+  if(side<0){f.negate();r.negate();}
+  return new THREE.Matrix4().makeBasis(f,UP,r).setPosition(p.x,y||0,p.z);}
+function kitRow(list,name,s0,count,side,d,y){const len=name.endsWith('18m')?18:name.endsWith('8m')?8:6;
+  for(let i=0;i<count;i++)list.push([name,kitMatrix(s0+i*len,side,d,len,y)]);return s0+count*len;}
+const QCM={};
+function qcMat(name){
+  if(QCM[name])return QCM[name];
+  const K=window.__QC_KIT.mats[name]||{kd:[0.6,0.6,0.6]},c=new THREE.Color().setRGB(K.kd[0],K.kd[1],K.kd[2]).convertSRGBToLinear();
+  const P={concrete:[0,0.92],steel:[0.55,0.42],aluminum:[0.6,0.34],navy:[0.15,0.5],yellow:[0,0.48],rubber:[0,0.8],dark:[0.2,0.6],light:[0,0.6],glass_proxy:[0.15,0.06],fence_cutout:[0.6,0.4]}[name]||[0,0.8];
+  const m=new THREE.MeshStandardMaterial({color:c,metalness:P[0],roughness:P[1],side:DS2});
+  if(name==='light'){m.emissive=c.clone();m.emissiveIntensity=0.7;}
+  if(name==='glass_proxy'){m.envMapIntensity=1.7;}
+  if(name==='fence_cutout'){m.color.setHex(0xd3d8dc);m.alphaTest=0.45;loadTex('qc/fence-tile.png',true).then(t=>{if(t){m.map=t;m.needsUpdate=true;}});}
+  return QCM[name]=m;}
+function kitBuild(list){ // one instanced mesh per module material
+  const by={};for(const [name,m] of list)(by[name]||(by[name]=[])).push(m);
+  let tris=0;
+  for(const name in by){const mod=window.__QC_KIT.modules[name];if(!mod)continue;
+    for(const mat in mod){const P=mod[mat],g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(P.p,3));if(P.uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(P.uv,2));g.computeVertexNormals();
+      const im=new THREE.InstancedMesh(g,qcMat(mat),by[name].length);by[name].forEach((m,i)=>im.setMatrixAt(i,m));
+      im.frustumCulled=false;qcG.add(im);tris+=P.p.length/9*by[name].length;}}
+  return tris;}
+// flat decals and surfaces: corners given as [s,d], uv per corner (A,B,C,D)
+function decal(corners,uvs,y,mat){
+  const pos=[];corners.forEach(([s,d])=>{const p=world(s,d);pos.push(p.x,y,p.z);});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs.flat(),2));
+  g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);qcG.add(m);return m;}
+function laneRibbon(sA,sB,step,c,hw,y,mat,vLen){
+  const pos=[],uv=[],idx=[];let i=0;
+  for(let s=sA;s<=sB+0.01;s+=step,i++){const a=world(s,c(s)-hw),b=world(s,c(s)+hw);pos.push(a.x,y,a.z,b.x,y,b.z);uv.push(0,s/vLen,1,s/vLen);if(s+step<=sB+0.01){const j=i*2;idx.push(j,j+2,j+1,j+1,j+2,j+3);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);qcG.add(m);return m;}
+const decalMat=url=>{const m=new THREE.MeshLambertMaterial({transparent:true,alphaTest:0.3,depthWrite:false,side:DS2,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5});
+  loadTex(url).then(t=>{if(t){m.map=t;m.needsUpdate=true;}});return m;};
+// sign boards on two posts, face toward the track (or toward oncoming cars with face:'traffic')
+function qcSign(url,s,side,d,y,w,h,face){
+  const g=new THREE.Group(),postM=new THREE.MeshStandardMaterial({color:0x8e959b,metalness:0.55,roughness:0.42});
+  const mat=new THREE.MeshBasicMaterial({color:0x777777,side:DS2});loadTex(url).then(t=>{if(t){mat.map=t;mat.color.setHex(0xffffff);mat.needsUpdate=true;}});
+  const face_=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);face_.position.set(0,y+h/2,0);g.add(face_);
+  const back=new THREE.Mesh(new THREE.BoxGeometry(w+0.2,h+0.2,0.12),new THREE.MeshStandardMaterial({color:0x14243e,roughness:0.6}));back.position.set(0,y+h/2,-0.1);g.add(back);
+  for(const x of [-w*0.36,w*0.36]){const post=new THREE.Mesh(new THREE.BoxGeometry(0.22,y+0.2,0.22),postM);post.position.set(x,(y+0.2)/2,-0.2);g.add(post);}
+  const p=world(s,side*d);g.position.set(p.x,0,p.z);g.rotation.y=face==='traffic'?p.th+Math.PI:p.th+(side>0?Math.PI/2:-Math.PI/2);
+  qcG.add(g);return g;}
+// pit road: entry blend off the track at s = 39, lane from 170 to 670, exit blend back on at 802 (QC east 381 / 250 / -250 / -382)
+const PIT={a:QC_S0-381,b:QC_S0-250,c:QC_S0+250,e:QC_S0+382,dc:-29.4,hw:7};
+const pitC=s=>s<PIT.b?lerp(-(EDGE+PIT.hw),PIT.dc,smooth((s-PIT.a)/(PIT.b-PIT.a))):s>PIT.c?lerp(PIT.dc,-(EDGE+PIT.hw),smooth((s-PIT.c)/(PIT.e-PIT.c))):PIT.dc;
+const PL={wall:22,laneIn:22.4,laneOut:36.4,stallOut:48.4,garage:54.4};   // distances left of centre
+const QC={tris:0,ready:false};
+// ?debug=1 adds a camera hook for review screenshots: __proving.look(s,d,y, s2,d2,y2)
+const DBG={cam:null};
+const DBG_ON=!!new URLSearchParams(location.search).get('debug');
+function buildQueenCity(){
+  const K=[];
+  // outside: steel-faced (SAFER-style) concrete wall with catch fence on top, through the frontstretch and the run to the finish
+  const sw=WALL+0.37;
+  for(const [a,b] of QCZ.right){const n=Math.round((b-a)/6);kitRow(K,'Outer_Concrete_Wall_With_SAFER_Visual_6m',a,n,1,sw);kitRow(K,'Catch_Fence_6m',a,n,1,sw,1.12);}
+  // main grandstand (28 covered bays, ±252 m round start/finish) with the glazed suites raised behind its middle eight bays
+  const gsA=QC_S0-252;kitRow(K,'Covered_Grandstand_18m',gsA,28,1,13.5);
+  kitRow(K,'Glazed_Suite_18m',QC_S0-72,8,1,23.8,3.0);
+  { const pl=new THREE.Mesh(new THREE.BoxGeometry(9.4,3,144),qcMat('concrete'));const p=world(QC_S0,23.8+4.7);pl.position.set(p.x,1.5,p.z);pl.rotation.y=p.th;qcG.add(pl);}
+  // open backstretch bleachers along the run to the finish line
+  kitRow(K,'Open_Bleachers_18m',FIN-360,20,1,13.5);
+  // infield: pit wall on the track side of the pit lane (QC east 226 to -226), then two six-bay garage blocks behind the stalls
+  kitRow(K,'Pit_Wall_6m',QC_S0-226,Math.round(452/6),-1,PL.wall);
+  for(const a of [QC_S0-127,QC_S0+79]){kitRow(K,'Open_Garage_Bay_8m',a,6,-1,PL.garage);
+    const end=new THREE.Mesh(new THREE.BoxGeometry(12.2,4.65,0.3),qcMat('concrete'));const p=world(a,-(PL.garage+6));end.position.set(p.x,2.3,p.z);end.rotation.y=p.th;qcG.add(end);}
+  QC.tris=kitBuild(K);
+  // pit road surface, blend lines and paint
+  laneRibbon(PIT.a,PIT.e,3,pitC,PIT.hw,0.028,pitMat,RW);
+  // concrete pit boxes and garage apron between the lane and the garage fronts
+  { const padMat=new THREE.MeshLambertMaterial({color:0xa9a69c,side:DS2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+    loadTex('veg/asphalt-circuit.jpg',true).then(t=>{if(t){t.repeat.set(1,1);padMat.map=t;padMat.color.setHex(0xd8d4c8);padMat.needsUpdate=true;}});
+    laneRibbon(QC_S0-226,QC_S0+226,6,()=>-(PL.laneOut+PL.garage)/2,(PL.garage-PL.laneOut)/2+0.1,0.027,padMat,18); }
+  // white lane edge line on the garage side
+  laneRibbon(PIT.b,PIT.c,5,s=>pitC(s)-PIT.hw+0.3,0.1,0.034,new THREE.MeshBasicMaterial({color:0xe9e9e4,side:DS2,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),4);
+  const yel=new THREE.MeshBasicMaterial({color:0xf0a51b,side:DS2,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+  laneRibbon(PIT.a+4,PIT.b,3,s=>pitC(s)+PIT.hw-0.35,0.15,0.034,yel,4);laneRibbon(PIT.c,PIT.e-4,3,s=>pitC(s)+PIT.hw-0.35,0.15,0.034,yel,4);
+  const across=(s,w,d0,d1,url,v0,v1)=>decal([[s-w/2,-d0],[s+w/2,-d0],[s+w/2,-d1],[s-w/2,-d1]],[[16/512,v0],[16/512,v1],[496/512,v1],[496/512,v0]],0.036,decalMat(url));
+  across(QC_S0-225,0.85,PL.laneIn,PL.laneOut,'qc/speed-line.png',1-271/512,1-242/512);      // pit speed limit line (east entry side)
+  across(QC_S0+222,0.85,PL.laneIn,PL.laneOut,'qc/zone-end-line.png',1-271/512,1-242/512);   // end of speed zone
+  const sf=decalMat('qc/checkers.png');   // start / finish checkers across the track
+  decal([[QC_S0-1.75,-EDGE],[QC_S0+1.75,-EDGE],[QC_S0+1.75,EDGE],[QC_S0-1.75,EDGE]],[[16/512,1-316/512],[16/512,1-196/512],[496/512,1-196/512],[496/512,1-316/512]],0.045,sf);
+  const box=decalMat('qc/stall-box.png');QC.stalls=[];
+  for(const e of [123,115,107,99,91,83,-83,-91,-99,-107,-115,-123]){const sc=QC_S0-e;QC.stalls.push(sc);
+    decal([[sc-3.8,-PL.laneOut],[sc+3.8,-PL.laneOut],[sc+3.8,-PL.stallOut],[sc-3.8,-PL.stallOut]],[[0,0],[1,0],[1,1],[0,1]],0.036,box);}   // open end of each box faces the lane
+  // signs
+  qcSign('qc/pit-speed-sign.webp',QC_S0-240,-1,PL.wall-1.4,1.6,4,1.5,'traffic');
+  qcSign('qc/pit-exit-sign.webp',QC_S0+280,-1,PL.laneOut+2,2.2,4,1.5,'traffic');
+  for(const s of [QC_S0-190,QC_S0+160])qcSign('qc/billboard.webp',s,1,13.5+9.6,6.2,12,4.5);
+  for(const s of [FIN-280,FIN-110])qcSign('qc/billboard.webp',s,1,13.5+7.6,4.4,10,3.75);
+  qcSign('qc/victory-lane-sign.webp',QC_S0+40,-1,PL.garage+14,2.4,6,2.25);
+  // chevron boards on the outside of every bend
+  loadTex('qc/chevron.png').then(t=>{if(!t)return;
+    const R=t.clone();R.needsUpdate=true;R.offset.set(26/512,1-378/512);R.repeat.set(460/512,243/512);
+    const L=t.clone();L.needsUpdate=true;L.offset.set(486/512,1-378/512);L.repeat.set(-460/512,243/512);
+    const mR=new THREE.MeshBasicMaterial({map:R,side:DS2}),mL=new THREE.MeshBasicMaterial({map:L,side:DS2}),postM=new THREE.MeshLambertMaterial({color:0x2b2e31});
+    for(let s=STRAIGHT;s<FIN-40;s+=4){const k=trk(s).k,k2=trk(s+4).k;if(Math.abs(k)<1/600||Math.abs(k2)>=Math.abs(k)||Math.abs(trk(s-4).k)>Math.abs(k))continue;  // apex of each bend
+      const side=k>0?-1:1;
+      for(const off of [-24,-8,8]){const g=new THREE.Group(),f=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.16),k>0?mR:mL);f.position.y=1.55;g.add(f);
+        const leg=new THREE.Mesh(new THREE.BoxGeometry(0.1,1,0.1),postM);leg.position.y=0.5;g.add(leg);placeFacing(g,s+off,side*(WALL+1.3));qcG.add(g);QC.chev=(QC.chev||0)+1;}}
+  });
+  // start/finish gantry: the Meshy start gantry spans the track at QC station 0
+  loadScript('scene/gantry.js').then(async()=>{const m=await parseStaticGLB(b64buf(window.__SCENE.gantry));delete window.__SCENE.gantry;
+    const g=new THREE.Mesh(m.geo,m.mat),W=(2*WALL+2.4)/0.94,p=world(QC_S0,0);g.scale.set(-W,W,W);g.position.set(p.x,0,p.z);g.rotation.y=p.th;qcG.add(g);})
+    .catch(e=>console.warn('gantry not loaded',e));
+  QC.ready=true;qcG.visible=SET.venue!=='off';parkRivals();
+}
+loadScript('qc/kit.js').then(buildQueenCity).catch(e=>console.warn('Queen City kit not loaded',e));
+async function parseStaticGLB(buf){
+  const dv=new DataView(buf),jl=dv.getUint32(12,true);
+  const js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),bs=20+jl+8,bv=js.bufferViews,a=js.accessors;
+  const arr=(i,T2,c)=>new T2(buf,bs+bv[a[i].bufferView].byteOffset,a[i].count*c);
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.BufferAttribute(arr(0,Float32Array,3),3));geo.setAttribute('normal',new THREE.BufferAttribute(arr(1,Float32Array,3),3));
+  geo.setAttribute('uv',new THREE.BufferAttribute(arr(2,Float32Array,2),2));geo.setIndex(new THREE.BufferAttribute(arr(3,a[3].componentType===5123?Uint16Array:Uint32Array,1),1));geo.computeBoundingSphere();
+  const tex=await Promise.all(js.images.map(async im=>{const v=bv[im.bufferView],url=URL.createObjectURL(new Blob([new Uint8Array(buf,bs+v.byteOffset,v.byteLength)],{type:im.mimeType}));
+    const img=new Image();img.src=url;await img.decode();const t=new THREE.Texture(img);t.flipY=false;t.anisotropy=MAXANISO;t.needsUpdate=true;return t;}));
+  setSRGB(tex[0]);if(tex[1])setLinear(tex[1]);
+  const mat=new THREE.MeshStandardMaterial({map:tex[0],normalMap:tex[1]||null,roughness:0.6,metalness:0.3,side:DS2});if(tex[1])mat.normalScale.set(0.7,-0.7);
+  return {geo,mat};
 }
 
 // ======================= CINDER WYVERN =======================
@@ -441,20 +587,44 @@ CAR.group.add(CAR.body);scene.add(CAR.group);CAR.body.rotation.order='YXZ';
   const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.6,5.4),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=0.05;CAR.group.add(sh);
 }
 const brakeGlow=new THREE.PointLight(0xff2a1a,0,6);brakeGlow.position.set(0,0.8,-2.6);CAR.group.add(brakeGlow);
+// High-poly body (Meshy single mesh, ~117k triangles after the wheel cut) for the player; the race LOD (cars/hyper-lod.js, ~20k) for rivals.
+const MODEL={high:null,low:null,lowP:null};
+function assembleCar(M,into){ // M = {geo, mat, W:{front,rear}, wheels}; adds body + wheels to a group
+  const spins=[],fronts=[];into.add(new THREE.Mesh(M.geo,M.mat));
+  for(const w of M.wheels){const wm=M.W[w.front?'front':'rear'],pivot=new THREE.Group();pivot.position.set(w.x,w.y,w.z);into.add(pivot);
+    const spin=new THREE.Group();spin.userData.r=w.r;pivot.add(spin);const mesh=new THREE.Mesh(wm.geo,wm.mat);
+    mesh.scale.set(w.w/wm.width,2*w.r,2*w.r);if(w.side<0)mesh.rotation.y=Math.PI;spin.add(mesh);spins.push(spin);if(w.front)fronts.push(pivot);}
+  return {spins,fronts};}
+const tri=g=>Math.round((g.index?g.index.count:g.attributes.position.count)/3);
+async function loadHigh(){
+  await Promise.all([loadScript('cars/hyper.js'),loadScript('cars/wheels/silver_front.js'),loadScript('cars/wheels/silver_rear.js')]);
+  const mdl=await parseGLB(b64buf(window.__CARS.hyper));delete window.__CARS.hyper;
+  const W={};for(const end of ['front','rear']){const id='silver_'+end,w=window.__WHEELS[id];const m=await parseGLB(b64buf(w.b));m.width=w.w;m.mat.clearcoatRoughness=0.05;W[end]=m;delete window.__WHEELS[id];}
+  const cut=window.__CARCUT&&window.__CARCUT.hyper;
+  return MODEL.high={geo:cut?cutGeometry(mdl.geo,cut.drop):mdl.geo,mat:mdl.mat,W,wheels:cut?cut.wheels:[]};}
+function toStandard(m){ // rivals skip clearcoat to stay cheap
+  return new THREE.MeshStandardMaterial({map:m.map,normalMap:m.normalMap,normalScale:m.normalScale.clone(),metalnessMap:m.metalnessMap,roughnessMap:m.roughnessMap,metalness:m.metalness,roughness:m.roughness,envMapIntensity:1.2});}
+function loadLow(){return MODEL.lowP||(MODEL.lowP=(async()=>{
+  await loadScript('cars/hyper-lod.js');const L=window.__CARS_LOD.hyper;
+  const b=await parseGLB(b64buf(L.body)),W={};
+  for(const end of ['front','rear']){const m=await parseGLB(b64buf(L.wheelSet[end].b));m.width=L.wheelSet[end].w;m.mat=toStandard(m.mat);W[end]=m;}
+  return MODEL.low={geo:b.geo,mat:toStandard(b.mat),W,wheels:L.wheels};})());}
+function showPlayerModel(){
+  const M=SET.model==='low'&&MODEL.low?MODEL.low:MODEL.high;if(!M)return;
+  for(const c of CAR.body.children.slice())CAR.body.remove(c);
+  const r=assembleCar(M,CAR.body);CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;
+  const hi=MODEL.high?tri(MODEL.high.geo):0,lo=MODEL.low?tri(MODEL.low.geo):0;
+  $('load').textContent='CINDER WYVERN READY · '+(M===MODEL.high?'HIGH-POLY':'LOW-POLY')+(hi?' · HIGH '+Math.round(hi/1000)+'K':'')+(lo?' / LOW '+Math.round(lo/1000)+'K TRIS':'');}
+// rival Wyverns (race LOD) parked nose-out in the pit stalls
+function parkRivals(){
+  if(!MODEL.low||!QC.ready||QC.parked)return;QC.parked=true;
+  [0,1,3,4,7,9,10].forEach(i=>{const sc=QC.stalls[i],g=new THREE.Group();assembleCar(MODEL.low,g);
+    const p=world(sc,-(PL.laneOut+6.6));g.position.set(p.x,0,p.z);g.rotation.y=p.th-0.12;qcG.add(g);});}
 (async()=>{
-  try{
-    await Promise.all([loadScript('cars/hyper.js'),loadScript('cars/wheels/silver_front.js'),loadScript('cars/wheels/silver_rear.js')]);
-    const mdl=await parseGLB(b64buf(window.__CARS.hyper));delete window.__CARS.hyper;
-    const W={};for(const id of ['silver_front','silver_rear']){const w=window.__WHEELS[id];const m=await parseGLB(b64buf(w.b));m.width=w.w;m.mat.clearcoatRoughness=0.05;W[id]=m;delete window.__WHEELS[id];}
-    const cut=window.__CARCUT&&window.__CARCUT.hyper;
-    for(const c of CAR.body.children.slice())if(c.userData.stand)CAR.body.remove(c);
-    CAR.body.add(new THREE.Mesh(cut?cutGeometry(mdl.geo,cut.drop):mdl.geo,mdl.mat));
-    if(cut)for(const w of cut.wheels){
-      const wm=W[w.front?'silver_front':'silver_rear'],pivot=new THREE.Group();pivot.position.set(w.x,w.y,w.z);CAR.body.add(pivot);
-      const spin=new THREE.Group();spin.userData.r=w.r;pivot.add(spin);const mesh=new THREE.Mesh(wm.geo,wm.mat);
-      mesh.scale.set(w.w/wm.width,2*w.r,2*w.r);if(w.side<0)mesh.rotation.y=Math.PI;spin.add(mesh);CAR.spins.push(spin);if(w.front)CAR.fronts.push(pivot);}
-    CAR.ready=true;$('load').textContent='CINDER WYVERN READY';
-  }catch(e){console.warn('car model',e);$('load').textContent='USING STAND-IN CAR (MODEL DID NOT LOAD)';}
+  try{await loadHigh();showPlayerModel();}
+  catch(e){console.warn('car model',e);$('load').textContent='USING STAND-IN CAR (MODEL DID NOT LOAD)';}
+  try{await loadLow();showPlayerModel();parkRivals();}
+  catch(e){console.warn('low-poly car',e);}
 })();
 
 // ======================= CAR STATE + PHYSICS =======================
@@ -465,7 +635,8 @@ const st={s:0,d:0,psi:0,v:0,steer:0,gas:0,brake:0,gear:1,spin:0,yaw:0,latUse:0,a
 const run={on:false,started:false,t:0,mode:'full',startS:0,top:0,hits:0,chiT0:null,done:false,paused:true};
 function resetRun(mode){
   run.mode=mode;run.started=false;run.t=0;run.top=0;run.hits=0;run.chiT0=null;run.done=false;
-  Object.assign(st,{s:mode==='chi'?STRAIGHT-1400:12,d:0,psi:0,v:mode==='chi'?95:0,steer:0,gas:0,brake:0,gear:1,yaw:0,latUse:0,agree:0,aLong:0,aLat:0,slide:0});
+  const AT=+new URLSearchParams(location.search).get('at')||0;   // ?at=<metres> starts a full run part-way down the straight (for reviewing scenery)
+  Object.assign(st,{s:mode==='chi'?STRAIGHT-1400:(AT>0?clamp(AT,12,END-200):12),d:0,psi:0,v:mode==='chi'?95:0,steer:0,gas:0,brake:0,gear:1,yaw:0,latUse:0,agree:0,aLong:0,aLat:0,slide:0});
   run.startS=st.s;trace.length=0;camInit=false;
   if(mode==='chi'){run.started=true;showMsg('ROLLING','212 MPH · CHICANES IN 0.9 MI',1600);}else showMsg('READY','PRESS GAS TO GO',0);
 }
@@ -743,7 +914,7 @@ function restart(mode){['startP','menuP','resP'].forEach(id=>$(id).hidden=true);
 function toggleMenu(){if(!$('startP').hidden)return;const open=$('menuP').hidden;$('menuP').hidden=!open;run.paused=open||!$('resP').hidden;if(!open)last=performance.now();}
 function syncMenu(){document.querySelectorAll('.seg').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(SET[k])===b.dataset.v));});
   $('tele').classList.toggle('off',SET.tele==='off');camIdx=+SET.cam||0;}
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;}));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='model')showPlayerModel();if(k==='venue')qcG.visible=SET.venue!=='off';}));
 $('goFull').onclick=()=>{restart('full');tryFullscreen();};
 $('goChi').onclick=()=>{restart('chi');tryFullscreen();};
 $('resume').onclick=()=>toggleMenu();
@@ -772,10 +943,12 @@ function frame(now){
   brakeGlow.intensity=st.brake*2.2;
   updateCamera(dt,p,h);
   hud(dt);audioUpdate();
+  if(DBG.cam){camera.position.set(...DBG.cam.slice(0,3));camera.lookAt(...DBG.cam.slice(3,6));}
   renderer.render(scene,camera);
 }
 requestAnimationFrame(frame);
 window.__proving={st,run,SECTIONS,STRAIGHT,FIN,END,IN,restart,step,trk,SET};
+if(DBG_ON)Object.assign(window.__proving,{QC,showPlayerModel,look:(s1,d1,y1,s2,d2,y2)=>{const a=world(s1,d1),b=world(s2,d2);DBG.cam=[a.x,y1,a.z,b.x,y2,b.z];},free:()=>{DBG.cam=null;}});
 })();
 </script>
 </body>
