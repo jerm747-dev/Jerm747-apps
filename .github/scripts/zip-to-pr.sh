@@ -61,8 +61,8 @@ for z in "${zips[@]}"; do
   rm -rf "$work"
   git add -A -- "$dest"
   git rm -q -- "$z"
-  changed="$(git diff --cached --name-only "$base_sha" -- "$dest" | wc -l)"
-  stat="$(git diff --cached --stat "$base_sha" -- "$dest" | tail -25)"
+  changed="$(git diff --cached --name-only "$base_sha" -- "$dest" ":(exclude)$z" | wc -l)"
+  stat="$(git diff --cached --stat "$base_sha" -- "$dest" ":(exclude)$z" | tail -25)"
   if [ "$changed" -eq 0 ]; then
     title="Zip: $name (no file changes, removes the zip)"
   else
