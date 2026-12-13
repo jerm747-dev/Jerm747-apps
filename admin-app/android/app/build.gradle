@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+
+// The UI lives in admin-app/web (shared with the browser version and its tests).
+// It is copied into the APK's assets at build time, so there is only one copy to edit.
+def webDir = rootProject.file('../web')
+def webAssets = layout.buildDirectory.dir('generated/webAssets').get().asFile
+def copyWeb = tasks.register('copyWeb', Sync) {
+    from(webDir)
+    into(new File(webAssets, 'web'))
+}
+
+android {
+    namespace 'com.jerm747.admin'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.jerm747.admin'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+    sourceSets { main { assets.srcDir(webAssets) } }
+
+    def keyFile = rootProject.file('keystore.properties')
+    if (keyFile.exists()) {
+        def keys = new Properties()
+        keyFile.withInputStream { keys.load(it) }
+        signingConfigs {
+            admin {
+                storeFile file(keys.getProperty('storeFile'))
+                storePassword keys.getProperty('storePassword')
+                keyAlias keys.getProperty('keyAlias')
+                keyPassword keys.getProperty('keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (keyFile.exists()) signingConfig signingConfigs.admin
+        }
+        debug {
+            applicationIdSuffix '.debug'
+            versionNameSuffix '-debug'
+            if (keyFile.exists()) signingConfig signingConfigs.admin
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+tasks.named('preBuild') { dependsOn(copyWeb) }

@@ -1,0 +1,135 @@
+# Builds the Jerm747 Admin APK (admin-app/). Runs on its own when admin-app/ changes on main
+# or in a pull request, or from Actions > "Build Admin APK" > Run workflow (or the admin app itself).
+# The APK is attached to the run as an artifact.
+#
+# Optional secrets, so every build is signed with the same key and installs over the last one:
+#   ADMIN_KEYSTORE_BASE64, ADMIN_KEYSTORE_PASSWORD, ADMIN_KEY_ALIAS, ADMIN_KEY_PASSWORD
+# Without them the APK is signed with a throwaway debug key, so you must uninstall before
+# installing a newer build (which also clears the saved token).
+name: Build Admin APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Which build to make"
+        type: choice
+        default: release
+        options:
+          - release  # com.jerm747.admin
+          - debug    # com.jerm747.admin.debug, installs beside the release one
+  push:
+    branches: [main]
+    paths: ['admin-app/**', '.github/workflows/build-admin.yml']
+  pull_request:
+    paths: ['admin-app/**', '.github/workflows/build-admin.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-admin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Web tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: admin-app
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            admin-app
+            .github
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unit tests
+        run: npm test
+      - name: Browser tests (Playwright, GitHub API mocked)
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: Zip inbox script test
+        working-directory: .
+        run: bash admin-app/test/zip-to-pr.test.sh
+
+  build:
+    name: APK
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: admin-app/android
+    env:
+      VARIANT: ${{ inputs.variant || 'release' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: admin-app
+          persist-credentials: false
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v5
+
+      - name: Install Android SDK 35
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+
+      - name: Write signing config from secrets (if set)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ADMIN_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ADMIN_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ADMIN_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ADMIN_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::ADMIN_KEYSTORE_* secrets aren't set, so this APK uses a throwaway key. Uninstall the old app before installing it. See admin-app/README.md to set up a fixed key."
+            if [ "$VARIANT" = release ]; then echo "VARIANT=debug" >> "$GITHUB_ENV"; fi
+            exit 0
+          fi
+          keystore="$RUNNER_TEMP/admin.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          {
+            echo "storeFile=$keystore"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          } > keystore.properties
+
+      - name: Build APK
+        run: bash ./gradlew --no-daemon --stacktrace "assemble${VARIANT^}"
+
+      - name: Collect APK
+        id: apk
+        run: |
+          version=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -1)
+          mkdir -p "$RUNNER_TEMP/out"
+          f=$(ls app/build/outputs/apk/"$VARIANT"/*.apk | head -1)
+          [ -n "$f" ] || { echo "::error::No APK found"; exit 1; }
+          cp "$f" "$RUNNER_TEMP/out/Jerm747-Admin-${version}-${VARIANT}.apk"
+          echo "name=Jerm747-Admin-${version}-${VARIANT}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f keystore.properties "$RUNNER_TEMP"/*.jks
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ runner.temp }}/out/*.apk
+          retention-days: 30
+          if-no-files-found: error

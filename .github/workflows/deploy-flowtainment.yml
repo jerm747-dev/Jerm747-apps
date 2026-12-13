@@ -1,0 +1,75 @@
+# Quick deploy of Flowtainment only (jerm747.dev/sites/flowtainment/). It is a static site, so
+# there is no build: the folder jerm747-dev/public/sites/flowtainment is uploaded as-is.
+# Uses the same jerm747.dev FTP secrets as "Deploy websites" (see .github/DEPLOY.md).
+# Run it from the admin app, or GitHub: Actions tab > "Deploy Flowtainment" > Run workflow.
+name: Deploy Flowtainment
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Dry run (list changed files, upload nothing)
+        type: boolean
+        default: false
+      full_upload:
+        description: Upload every file, not just the ones that changed
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-websites # never upload at the same time as the full site deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: jerm747.dev/sites/flowtainment
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            .github
+            jerm747-dev/public/sites/flowtainment
+
+      - name: Check the site is there
+        run: test -f jerm747-dev/public/sites/flowtainment/index.html || { echo "::error::jerm747-dev/public/sites/flowtainment/index.html is missing"; exit 1; }
+
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Restore last deploy record
+        if: ${{ !inputs.full_upload }}
+        uses: actions/cache/restore@v4
+        with:
+          path: deploy-record-flowtainment.txt
+          key: deploy-record-flowtainment-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: deploy-record-flowtainment-
+
+      - name: Upload to GoDaddy (never deletes)
+        env:
+          FTP_HOST: ${{ secrets.GODADDY_FTP_HOST }}
+          FTP_VERIFY_CERT: ${{ vars.GODADDY_FTP_VERIFY_CERT || 'no' }}
+          DEV_USER: ${{ secrets.GODADDY_DEV_FTP_USER }}
+          DEV_PASSWORD: ${{ secrets.GODADDY_DEV_FTP_PASSWORD }}
+          DEV_DIR: ${{ secrets.GODADDY_DEV_DIR }}
+          SHARED_USER: ${{ secrets.GODADDY_FTP_USER }}
+          SHARED_PASSWORD: ${{ secrets.GODADDY_FTP_PASSWORD }}
+        run: |
+          export FTP_USER="${DEV_USER:-$SHARED_USER}" FTP_PASSWORD="${DEV_PASSWORD:-$SHARED_PASSWORD}"
+          if [[ -n "$DEV_DIR" ]]; then export FTP_DIR="${DEV_DIR%/}/sites/flowtainment"; fi
+          OLD=deploy-record-flowtainment.txt
+          [[ -f "$OLD" ]] || OLD=""
+          .github/scripts/ftp-upload.sh jerm747-dev/public/sites/flowtainment "$OLD" new-record.txt "${{ inputs.dry_run }}"
+          mv new-record.txt deploy-record-flowtainment.txt
+
+      - name: Save deploy record
+        if: ${{ !inputs.dry_run }}
+        uses: actions/cache/save@v4
+        with:
+          path: deploy-record-flowtainment.txt
+          key: deploy-record-flowtainment-${{ github.run_id }}-${{ github.run_attempt }}
