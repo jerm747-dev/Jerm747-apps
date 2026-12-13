@@ -67,3 +67,14 @@ Manager that `index.html` and `assets/` were updated in the right folder.
 ## After the first deploy
 
 Same as before: on a brand-new server folder, open `/#/admin` right away to set the admin password.
+
+## Flowtainment only
+
+**Deploy Flowtainment** uploads just `jerm747-dev/public/sites/flowtainment/` to
+`<GODADDY_DEV_DIR>/sites/flowtainment/`, with no build, so a Flowtainment update goes live in a minute
+or two instead of rebuilding all of jerm747.dev. It uses the same jerm747.dev secrets and the same
+rules (never deletes, only changed files). The full **Deploy websites → jerm747.dev** run still
+includes Flowtainment as well.
+
+To update it from the phone: upload a zip to `inbox/flowtainment/` (see `inbox/README.md`), merge the
+PR that appears, then run **Deploy Flowtainment** (dry run first the very first time).

@@ -1,0 +1,39 @@
+# Zip inbox: commit a .zip into inbox/games/, inbox/dev/, inbox/flowtainment/ or inbox/747gp/ on main
+# (from the admin app, the GitHub app, or github.com "Add file → Upload files") and this unpacks it
+# over that site's folder on a new branch and opens a pull request. Nothing is deleted.
+name: Zip to PR
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'inbox/*/*.zip'
+      - 'inbox/*/*.ZIP'
+  workflow_dispatch: # "Run workflow" button: retries anything still sitting in inbox/
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: zip-to-pr
+  cancel-in-progress: false
+
+jobs:
+  open-prs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1 # the repo history is large; only the latest main is needed
+
+      - name: Unpack each zip on its own branch and open a PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: main
+        run: |
+          git config user.name  "${GITHUB_ACTOR}"
+          git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
+          bash .github/scripts/zip-to-pr.sh

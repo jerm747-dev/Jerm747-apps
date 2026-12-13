@@ -1,0 +1,72 @@
+# Jerm747 Admin
+
+One phone app for pushing the buttons: upload a zip, merge what it produced, deploy, and watch the
+runs. Organised by site: **Games**, **Music**, **Dev**, **Flowtainment** and **Meshy Studio**.
+
+The UI is plain HTML/JS in `web/`. The same files run three ways:
+
+- **Android APK**: `android/` is a small WebView shell that bundles `web/` at build time.
+- **Any browser**: `npm run serve` (or any static host) and open the page; handy for testing on a PC.
+- **Tests**: `npm test` (unit tests, no install needed) and `npm run test:e2e` (Chromium, GitHub mocked).
+
+It talks straight to the GitHub API with your own token. There are no secrets in this repo, and
+nothing goes through any other server.
+
+## Get the APK
+
+The **Build Admin APK** workflow builds it automatically whenever `admin-app/` changes on `main` (and
+for every pull request that touches it). Open the run in Actions and download the artifact, or
+start it yourself from the Dev site page in the app ("Build this admin app").
+
+Set these optional secrets once so each new build installs over the old one and keeps your token:
+`ADMIN_KEYSTORE_BASE64`, `ADMIN_KEYSTORE_PASSWORD`, `ADMIN_KEY_ALIAS`, `ADMIN_KEY_PASSWORD`.
+Make a key on your PC with
+`keytool -genkeypair -v -keystore admin.jks -alias admin -keyalg RSA -keysize 2048 -validity 10000`,
+then `base64 -w0 admin.jks` (or `certutil -encode` on Windows) for the first secret. Without them the
+build uses a throwaway key and you have to uninstall before installing a newer one.
+
+## First run: the token
+
+Make a **fine-grained personal access token** (github.com → Settings → Developer settings →
+Fine-grained tokens):
+
+- Repository access: `Jerm747-apps`, `jerm747-player`, `meshy-studio`.
+- Permissions: **Actions** read and write, **Contents** read and write, **Pull requests** read and write
+  (Metadata read is added automatically).
+
+Paste it in Settings. It is stored only on the phone (app storage), and **Save and check** confirms it works.
+
+## What each site page does
+
+| Site | Upload | Buttons | Repo |
+|---|---|---|---|
+| Games | zip → `inbox/games/`, patch → `patches/` | Deploy jerm747.games, Build Arcade APK | Jerm747-apps |
+| Music | zip → `inbox/site/` | Deploy jerm747.com, Build Beat Room APK | jerm747-player (+ Jerm747-apps for the APK) |
+| Dev | zip → `inbox/dev/`, patch → `patches/` | Deploy jerm747.dev, Build Patch Bay APK, Build this admin app | Jerm747-apps |
+| Flowtainment | zip → `inbox/flowtainment/` | Deploy Flowtainment | Jerm747-apps |
+| Meshy Studio | pack zip → `inbox/` | Run Meshy queue (dry run, jobs, pack, zip link), shows `STATUS.md` | meshy-studio |
+
+The usual loop: **upload zip → "Waiting to merge" shows the PR → Merge → Deploy (dry run first if
+unsure) → watch Recent runs** (refreshes on its own while something is running). Deploys and the
+Meshy queue default to a dry run; a real run asks you to confirm.
+
+To add a site or a button, edit `web/js/sites.js`. `npm test` checks that every workflow and input
+it names exists in `.github/workflows/`.
+
+## Meshy Studio on your PC (later)
+
+The app has a slot (Settings → Meshy Studio address) for a link to the Meshy Studio UI running on
+your PC. That only works once your phone can reach the PC. The simplest safe way is
+[Tailscale](https://tailscale.com) on both (free, private, nothing opened to the internet): then the
+address is like `http://your-pc:8080/Meshy-Studio/`. Opening the PC to the internet directly isn't
+recommended, because Meshy Studio holds your API keys. The cloud queue (Run Meshy queue) works without any of this.
+
+## Develop
+
+```
+cd admin-app
+npm test                 # unit + config tests
+npm install && npx playwright install chromium && npm run test:e2e
+npm run serve            # http://127.0.0.1:8747/
+bash test/zip-to-pr.test.sh   # from the repo root: zip inbox script
+```
