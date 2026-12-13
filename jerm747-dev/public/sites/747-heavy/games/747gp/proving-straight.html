@@ -142,7 +142,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
   <div class="pedal" id="pGas"><div class="fill"></div><div class="ticks"></div><b>0</b><span>GAS</span></div>
 </div>
 <div id="msg"></div>
-<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.2.0</div>
+<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.2.1</div>
 
 <div id="startP" class="panel">
   <div class="card">
@@ -407,7 +407,7 @@ Promise.all([loadTex('veg/asphalt-circuit.jpg'),loadTex('veg/grass-mown-infield.
   const plans=new Map();
   const plant=(list,near,far,every)=>{for(let s=-200;s<END+300;s+=every)for(const side of [-1,1]){
     if(rnd()<0.35)continue;const e=pick(list),d=side*(WALL+near+rnd()*(far-near)),sj=s+rnd()*every;
-    if(inQC(sj,side)&&Math.abs(d)<(side>0?78:96))continue;   // keep the stands and garages clear
+    if(inQC(sj,side)&&Math.abs(d)<(side>0?78:130))continue;   // keep the stands and garages clear
     if(!plans.has(e[0]))plans.set(e[0],{e,list:[]});plans.get(e[0]).list.push([sj,d,e[1]+rnd()*(e[2]-e[1]),rnd()]);}};
   plant(FL,14,190,7);plant(SH,3,12,10);
   for(const [url,{list}] of plans)loadTex(url).then(t=>{if(!t)return;
@@ -518,7 +518,7 @@ function buildQueenCity(){
   qcSign('qc/pit-exit-sign.webp',QC_S0+280,-1,PL.laneOut+2,2.2,4,1.5,'traffic');
   for(const s of [QC_S0-190,QC_S0+160])qcSign('qc/billboard.webp',s,1,13.5+9.6,6.2,12,4.5);
   for(const s of [FIN-280,FIN-110])qcSign('qc/billboard.webp',s,1,13.5+7.6,4.4,10,3.75);
-  qcSign('qc/victory-lane-sign.webp',QC_S0+40,-1,PL.garage+14,2.4,6,2.25);
+  qcSign('qc/victory-lane-sign.webp',QC_S0-158,-1,PL.garage+15,2.4,6,2.25);   // beside the podium
   // chevron boards on the outside of every bend
   loadTex('qc/chevron.png').then(t=>{if(!t)return;
     const R=t.clone();R.needsUpdate=true;R.offset.set(26/512,1-378/512);R.repeat.set(460/512,243/512);
@@ -535,8 +535,50 @@ function buildQueenCity(){
     .catch(e=>console.warn('gantry not loaded',e));
   QC.ready=true;qcG.visible=SET.venue!=='off';parkRivals();
 }
-loadScript('qc/kit.js').then(buildQueenCity).catch(e=>console.warn('Queen City kit not loaded',e));
-async function parseStaticGLB(buf){
+// ---- Queen City props from Meshy Studio (qc/props.js), placed from the V4 overhead ----
+// Infield zones south of the garages: victory lane (QC east 105..186), race control (-74..58), media center (-229..-113).
+function qcApexes(){const out=[];for(let s=STRAIGHT;s<FIN-40;s+=4){const k=trk(s).k;if(Math.abs(k)<1/600||Math.abs(trk(s+4).k)>=Math.abs(k)||Math.abs(trk(s-4).k)>Math.abs(k))continue;out.push({s,k});}return out;}
+async function propModel(P){
+  const m=await parseStaticGLB(b64buf(P.b),P.maps);
+  return {geo:m.geo,mat:m.mat,min:P.min,max:P.max};}
+// height in metres sets a uniform scale; the model sits on the ground, centred on its footprint
+function propLocal(M,height,yaw){
+  const k=height/(M.max[1]-M.min[1]),cx=(M.min[0]+M.max[0])/2,cz=(M.min[2]+M.max[2])/2;
+  return new THREE.Matrix4().makeRotationY(yaw||0).multiply(new THREE.Matrix4().makeScale(k,k,k)).multiply(new THREE.Matrix4().makeTranslation(-cx,-M.min[1],-cz));}
+function propAt(s,d,facing){ // facing: 'track' (front toward the centre line) or 'traffic' (toward oncoming cars)
+  const p=world(s,d),yaw=facing==='traffic'?p.th+Math.PI:p.th+(d>0?Math.PI/2:-Math.PI/2);
+  return new THREE.Matrix4().makeTranslation(p.x,0,p.z).multiply(new THREE.Matrix4().makeRotationY(yaw));}
+function propInstances(M,mats){const im=new THREE.InstancedMesh(M.geo,M.mat,mats.length);mats.forEach((m,i)=>im.setMatrixAt(i,m));im.frustumCulled=false;qcG.add(im);QC.propTris=(QC.propTris||0)+tri(M.geo)*mats.length;return im;}
+async function buildQCProps(){
+  await loadScript('qc/props.js');const PR=window.__QC_PROPS,M={};
+  for(const k in PR){try{M[k]=await propModel(PR[k]);}catch(e){console.warn('prop',k,e);}}
+  delete window.__QC_PROPS;
+  const one=(name,s,d,h,facing)=>M[name]&&propInstances(M[name],[propAt(s,d,facing).multiply(propLocal(M[name],h))]);
+  const front=PL.garage+12+17.6;                    // infield building line, 84 m left of centre
+  one('raceControl',QC_S0+8,-(front+11),9.6,'track');
+  one('mediaCenter',QC_S0+171,-(front+6),9,'track');
+  one('podium',QC_S0-145,-(front+6.5),8,'track');
+  one('pylon',QC_S0-15,-(PL.garage+19.6),30,'track');
+  // floodlight masts: behind the suites, behind the bleachers, and along the infield
+  if(M.floodlight){const L=[];
+    for(let s=90;s<=720;s+=90)L.push(propAt(s,44,'track').multiply(propLocal(M.floodlight,25)));
+    for(const s of [FIN-330,FIN-200,FIN-70])L.push(propAt(s,30,'track').multiply(propLocal(M.floodlight,25)));
+    for(const s of [150,230,650,730])L.push(propAt(s,-(PL.garage+19.6),'track').multiply(propLocal(M.floodlight,25)));
+    propInstances(M.floodlight,L);}
+  // marshal booths: pit entry and exit, and one on the outside of the first bend of every chicane
+  if(M.booth){const L=[propAt(PIT.a+111,-15,'track'),propAt(PIT.e-102,-15,'track')];
+    let last=-1e9;for(const a of qcApexes()){if(a.s-last<250){continue;}last=a.s;L.push(propAt(a.s-30,(a.k>0?-1:1)*(WALL+8),'track'));}
+    propInstances(M.booth,L.map(m=>m.multiply(propLocal(M.booth,6))));}
+  // garage props: a tool chest and a tire rack against the back wall of every bay
+  if(M.toolChest&&M.tireRack){const C=[],R=[];
+    for(const a of [QC_S0-127,QC_S0+79])for(let i=0;i<6;i++){const bay=kitMatrix(a+i*8,-1,PL.garage,8,0);
+      C.push(bay.clone().multiply(new THREE.Matrix4().makeTranslation(1.4,0,10.7)).multiply(propLocal(M.toolChest,1.0,Math.PI)));
+      R.push(bay.clone().multiply(new THREE.Matrix4().makeTranslation(6.2,0,10.9)).multiply(propLocal(M.tireRack,1.8,Math.PI)));}
+    propInstances(M.toolChest,C);propInstances(M.tireRack,R);}
+  QC.props=Object.keys(M).length;
+}
+loadScript('qc/kit.js').then(buildQueenCity).then(buildQCProps).catch(e=>console.warn('Queen City not loaded',e));
+async function parseStaticGLB(buf,maps){   // maps: order of the embedded images (default base + normal)
   const dv=new DataView(buf),jl=dv.getUint32(12,true);
   const js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),bs=20+jl+8,bv=js.bufferViews,a=js.accessors;
   const arr=(i,T2,c)=>new T2(buf,bs+bv[a[i].bufferView].byteOffset,a[i].count*c);
@@ -545,8 +587,9 @@ async function parseStaticGLB(buf){
   geo.setAttribute('uv',new THREE.BufferAttribute(arr(2,Float32Array,2),2));geo.setIndex(new THREE.BufferAttribute(arr(3,a[3].componentType===5123?Uint16Array:Uint32Array,1),1));geo.computeBoundingSphere();
   const tex=await Promise.all(js.images.map(async im=>{const v=bv[im.bufferView],url=URL.createObjectURL(new Blob([new Uint8Array(buf,bs+v.byteOffset,v.byteLength)],{type:im.mimeType}));
     const img=new Image();img.src=url;await img.decode();const t=new THREE.Texture(img);t.flipY=false;t.anisotropy=MAXANISO;t.needsUpdate=true;return t;}));
-  setSRGB(tex[0]);if(tex[1])setLinear(tex[1]);
-  const mat=new THREE.MeshStandardMaterial({map:tex[0],normalMap:tex[1]||null,roughness:0.6,metalness:0.3,side:DS2});if(tex[1])mat.normalScale.set(0.7,-0.7);
+  const T={};(maps||['base','normal']).forEach((k,i)=>T[k]=tex[i]);
+  setSRGB(T.base);if(T.normal)setLinear(T.normal);if(T.mr)setLinear(T.mr);
+  const mat=new THREE.MeshStandardMaterial({map:T.base,normalMap:T.normal||null,roughness:T.mr?1:0.6,metalness:T.mr?1:0.3,roughnessMap:T.mr||null,metalnessMap:T.mr||null,side:DS2});if(T.normal)mat.normalScale.set(0.7,-0.7);
   return {geo,mat};
 }
 
