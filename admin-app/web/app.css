@@ -55,3 +55,6 @@ nav button { font-size: 14px; padding: 10px 4px; }
 .song-upload .type-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 8px 0; }
 .song-upload .type-row label.check { margin: 2px 0; }
 .song-upload details { margin: 8px 0; }
+.badge.gh { background: #e6e9ef; color: #111318; }
+.deploy-item .grow { flex: 1; min-width: 0; }
+.deploy-item .row { justify-content: flex-start; }
