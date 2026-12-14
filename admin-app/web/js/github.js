@@ -150,6 +150,7 @@ export function summarizeRun(r) {
     conclusion: r.conclusion, // success | failure | cancelled | skipped | null
     url: r.html_url,
     created: r.created_at,
+    started: r.run_started_at,
     branch: r.head_branch,
     state: runState(r.status, r.conclusion),
   };

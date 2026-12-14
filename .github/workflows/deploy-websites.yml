@@ -2,6 +2,7 @@
 # Run it from GitHub: Actions tab > "Deploy websites" > Run workflow (works in the GitHub mobile app).
 # Setup and the secrets it needs: .github/DEPLOY.md
 name: Deploy websites
+run-name: Deploy ${{ inputs.site }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
 on:
   workflow_dispatch:

@@ -1,5 +1,6 @@
 import { createClient, GitHubError, relativeTime, safeFileName, UPLOAD_MAX_BYTES, UPLOAD_WARN_BYTES } from './github.js';
 import { SITES, cleanInputs, defaultInputs, matchesPrBranch, deployTargets, stepProgress } from './sites.js';
+import { deployBarModel, formatElapsed } from './deploybar.js';
 import { renderSongUpload } from './songs.js';
 
 const store = {
@@ -183,7 +184,7 @@ function actionCard(site, action) {
     await gh.dispatch(repo, action.workflow, inputs);
     toast(`Started ${action.label}. It shows below in a few seconds.`, 'success');
     setTimeout(() => loadRuns(site), 3500);
-    if (action.deploy) setTimeout(pollDeploys, 4000);
+    if (action.deploy) noteDeployStarted(action.label, repo, action.workflow);
   }));
   return h('section', { class: 'card action' }, h('h3', {}, action.label), fields, btn,
     h('p', { class: 'muted small' }, `${repo} · ${action.workflow}`));
@@ -293,44 +294,68 @@ function reloadSite() {
 }
 
 // ---------- deploy progress bar, shown on every tab ----------
+// Always shows the newest deploy: a start from this app shows at once, then follows the run GitHub
+// creates for it, step by step, until it finishes. A newer run replaces whatever was shown.
 let deployTimer = null;
-let lastActive = new Map(); // run id -> { label, siteIds }
+let barState = { pending: [], watched: new Set() };
+let barItems = [];
+let barDismissed = null;
+let lastRuns = []; // runs seen in the last poll, so a new start isn't matched to an older run
+
+export function noteDeployStarted(label, repo, workflow) {
+  const known = lastRuns.filter((r) => r.repo === repo && r.workflow === workflow).map((r) => r.id);
+  barState.pending.push({ label, repo, workflow, since: Date.now(), known });
+  barDismissed = null;
+  pollDeploys();
+}
+
 export async function pollDeploys() {
   clearTimeout(deployTimer);
   if (!store.token) return;
-  const bar = document.getElementById('deploy-bar');
-  const targets = deployTargets();
-  const found = await Promise.all(targets.map(async (t) => {
-    try { return (await gh.runs(t.repo, t.workflow, 3)).map((r) => ({ ...r, repo: t.repo, sites: t.sites })); } catch { return []; }
+  const found = await Promise.all(deployTargets().map(async (t) => {
+    try { return (await gh.runs(t.repo, t.workflow, 3)).map((r) => ({ ...r, repo: t.repo, workflow: t.workflow })); } catch { return []; }
   }));
   const runs = found.flat();
-  const active = runs.filter((r) => r.state === 'running');
-  const items = await Promise.all(active.map(async (r) => {
+  lastRuns = runs;
+  const progress = new Map();
+  await Promise.all(runs.filter((r) => r.state === 'running').map(async (r) => {
     try {
       const jobs = await gh.request('GET', `/repos/${r.repo}/actions/runs/${r.id}/jobs`, { what: 'read deploy progress' });
-      return { r, p: stepProgress(jobs.jobs) };
-    } catch { return { r, p: { fraction: 0, current: '' } }; }
+      progress.set(r.id, stepProgress(jobs.jobs));
+    } catch { /* keep the bar without percentages */ }
   }));
-  const finished = [...lastActive.keys()].map((id) => runs.find((r) => r.id === id && r.state !== 'running')).filter(Boolean);
-  lastActive = new Map(active.map((r) => [r.id, r]));
+  const model = deployBarModel({ runs, progress, pending: barState.pending, watched: barState.watched });
+  barState = { pending: model.pending, watched: model.watched };
+  if (model.items.length) barItems = model.items;
+  else if (barItems.some((i) => i.kind !== 'finished')) barItems = [];
+  drawBar();
+  const busy = barItems.some((i) => i.kind === 'running' || i.kind === 'waiting');
+  deployTimer = setTimeout(pollDeploys, busy ? 5000 : 30000);
+}
 
-  if (items.length) {
-    put(bar, items.map(({ r, p }) => h('div', { class: 'deploy-item' },
-      h('div', { class: 'row' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), h('strong', {}, r.title),
-        link(r.url, `${Math.round(p.fraction * 100)}%`)),
-      h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(p.fraction * 100)) },
-        h('div', { style: `width:${Math.max(4, Math.round(p.fraction * 100))}%` })),
-      h('span', { class: 'muted small' }, p.current ? `Now: ${p.current}` : 'Starting...'))));
-    bar.hidden = false;
-  } else if (finished.length) {
-    const ok = finished.every((r) => r.state === 'success');
-    put(bar, h('div', { class: `deploy-item done ${ok ? 'ok' : 'bad'}` },
-      h('div', { class: 'row' }, h('strong', {}, ok ? 'Deploy finished. The site is updated.' : 'A deploy failed or was cancelled.'),
-        h('button', { class: 'small', id: 'deploy-reload', onclick: () => { reloadSite(); bar.hidden = true; } }, ok ? 'Reload site' : 'OK')),
-      finished.map((r) => h('div', { class: 'small' }, stateBadge(r.state), ' ', link(r.url, r.title))))); 
-    bar.hidden = false;
-  }
-  deployTimer = setTimeout(pollDeploys, items.length ? 8000 : 60000);
+function drawBar() {
+  const bar = document.getElementById('deploy-bar');
+  if (!bar) return;
+  const items = barItems.filter((i) => !(i.kind === 'finished' && barDismissed === i.id));
+  if (!items.length) { bar.hidden = true; put(bar); return; }
+  put(bar, items.map((i) => {
+    if (i.kind === 'finished') {
+      const ok = i.state === 'success';
+      return h('div', { class: `deploy-item done ${ok ? 'ok' : 'bad'}` },
+        h('div', { class: 'row' }, h('strong', {}, i.text),
+          h('button', { class: 'small', id: 'deploy-reload', onclick: () => { if (ok && !i.dryRun) reloadSite(); barDismissed = i.id; drawBar(); } }, ok && !i.dryRun ? 'Reload site' : 'OK')),
+        h('div', { class: 'small' }, stateBadge(i.state), ' ', link(i.url, i.title)));
+    }
+    if (i.kind === 'missing') return h('div', { class: 'deploy-item done bad' }, h('strong', {}, i.title), h('div', { class: 'small' }, i.text));
+    return h('div', { class: 'deploy-item', dataset: { kind: i.kind } },
+      h('div', { class: 'row' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }),
+        h('strong', {}, i.title), i.dryRun ? h('span', { class: 'badge other' }, 'Dry run') : h('span', { class: 'badge running' }, 'Live'),
+        i.url ? link(i.url, i.kind === 'running' ? `${i.percent}%` : 'Open') : h('span', { class: 'muted small' }, '')),
+      h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(i.percent || 0) },
+        h('div', { style: `width:${Math.max(4, i.percent || 0)}%` })),
+      h('span', { class: 'muted small' }, `${i.text} · ${formatElapsed(i.elapsed)}`));
+  }));
+  bar.hidden = false;
 }
 
 // ---------- settings ----------

@@ -18,6 +18,8 @@ page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
 let deployState = 'idle'; // idle -> running -> done, for the progress bar test
+let nextRunId = 1000;
+let devSiteRuns = null; // when set, the exact deploy-dev-site runs to report (dry run then real run test)
 const run = (id, state, conclusion) => ({ id, display_title: 'run ' + id, status: state, conclusion, html_url: `https://github.com/x/runs/${id}`, created_at: new Date().toISOString(), event: 'workflow_dispatch' });
 
 const siteHits = [];
@@ -34,11 +36,13 @@ await page.route('https://api.github.com/**', async (route) => {
   const p = url.pathname;
   if (p === '/user') return call.auth === 'Bearer good-token' ? json(200, { login: 'jerm747-dev' }) : json(401, { message: 'Bad credentials' });
   if (p.endsWith('/dispatches')) return json(204);
+  if (p.includes('deploy-dev-site.yml/runs') && devSiteRuns) return json(200, { workflow_runs: devSiteRuns });
+  if (p.endsWith('/runs/888/jobs')) return json(200, { jobs: [{ steps: [{ name: 'Checkout', status: 'completed' }, { name: 'Install lftp', status: 'completed' }, { name: 'Upload to GoDaddy (never deletes)', status: 'in_progress' }, { name: 'Save', status: 'queued' }] }] });
   if (p.includes('deploy-dev-site.yml/runs') && deployState !== 'idle') {
     return json(200, { workflow_runs: [{ ...run(777, deployState === 'running' ? 'in_progress' : 'completed', deployState === 'running' ? null : 'success'), display_title: 'Deploy jerm747.dev/sites/flowtainment' }] });
   }
   if (p.endsWith('/runs/777/jobs')) return json(200, { jobs: [{ steps: [{ name: 'Checkout', status: 'completed' }, { name: 'Upload to GoDaddy (never deletes)', status: 'in_progress' }] }] });
-  if (p.includes('/actions/workflows/') && p.endsWith('/runs')) return json(200, { workflow_runs: [run(p.length, 'completed', 'success')] });
+  if (p.includes('/actions/workflows/') && p.endsWith('/runs')) return json(200, { workflow_runs: [run(nextRunId++, 'completed', 'success')] });
   if (p.endsWith('/pulls') && call.method === 'GET') return json(200, p.includes('Jerm747-apps') ? [
     { number: 31, title: 'Zip: Flow v3 into jerm747-dev/public/sites/flowtainment', head: { ref: 'zip/flowtainment-flow-v3-ab12cd34' }, html_url: 'https://github.com/pr/31' },
     { number: 5, title: 'Unrelated', head: { ref: 'claude/other' }, html_url: 'https://github.com/pr/5' },
@@ -201,7 +205,7 @@ try {
     await page.waitForSelector('#deploy-bar .progress', { timeout: 15000 });
     assert.match(await page.textContent('#deploy-bar'), /50%/);
     assert.match(await page.textContent('#deploy-bar'), /Upload to GoDaddy/);
-    assert.ok(await page.isVisible('#site-frame'), 'site still visible under the bar');
+    await page.waitForSelector('#site-frame', { state: 'visible', timeout: 5000 }); // site still visible under the bar
     if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT });
     deployState = 'done';
     await page.waitForSelector('#deploy-reload', { timeout: 20000 });
@@ -211,6 +215,31 @@ try {
     await page.waitForTimeout(300);
     assert.ok(siteHits.length > before, 'Reload site reloaded the frame');
     assert.ok(await page.isHidden('#deploy-bar'));
+  });
+
+  await step('after a dry run, a real run takes over the bar with live details', async () => {
+    const at = (s) => new Date(Date.now() + s * 1000).toISOString();
+    devSiteRuns = [{ ...run(887, 'completed', 'success'), display_title: 'Deploy jerm747.dev/sites/747-heavy (dry run)', created_at: at(-1) }];
+    await page.evaluate(() => { location.hash = '#/site/heavy'; });
+    await page.waitForSelector('[data-workflow="deploy-dev-site.yml"]');
+    await page.click('[data-workflow="deploy-dev-site.yml"]'); // dry run (default)
+    await page.waitForFunction(() => /Dry run finished/.test(document.querySelector('#deploy-bar')?.textContent || ''), null, { timeout: 15000 });
+    // now a real run: untick dry run, confirm, and GitHub lists the new run a moment later
+    const card = page.locator('section.action', { has: page.locator('[data-workflow="deploy-dev-site.yml"]') });
+    await card.locator('input[name=dry_run]').uncheck();
+    await card.locator('button.primary').click();
+    await clickDialogOk();
+    await page.waitForFunction(() => document.querySelector('#deploy-bar [data-kind=waiting]'), null, { timeout: 5000 });
+    devSiteRuns = [{ ...run(888, 'in_progress', null), display_title: 'Deploy jerm747.dev/sites/747-heavy', created_at: at(0), run_started_at: at(0) }, devSiteRuns[0]];
+    await page.waitForFunction(() => /Step 3 of 4: Upload to GoDaddy/.test(document.querySelector('#deploy-bar')?.textContent || ''), null, { timeout: 15000 });
+    const text = await page.textContent('#deploy-bar');
+    assert.match(text, /Deploy jerm747\.dev\/sites\/747-heavy/);
+    assert.match(text, /Live/);
+    assert.match(text, /50%/);
+    assert.doesNotMatch(text, /Dry run finished/);
+    const live = calls.filter((c) => c.path.endsWith('deploy-dev-site.yml/dispatches')).pop();
+    assert.deepEqual(live.body.inputs, { site: '747-heavy', dry_run: 'false', full_upload: 'false' });
+    devSiteRuns = null;
   });
 
   await step('Activity lists every action', async () => {
