@@ -1,6 +1,7 @@
 import { createClient, GitHubError, relativeTime, safeFileName, UPLOAD_MAX_BYTES, UPLOAD_WARN_BYTES } from './github.js';
 import { SITES, cleanInputs, defaultInputs, matchesPrBranch, trackTargets, uploadWorkflow, stepProgress } from './sites.js';
 import { deployBarModel, formatElapsed } from './deploybar.js';
+import { deployNotices, readVersions, apkVersion, releaseVersion, isNewer } from './deploys.js';
 import { renderSongUpload } from './songs.js';
 
 const store = {
@@ -81,6 +82,8 @@ export function route() {
   if (page === 'site' && SITES.some((s) => s.id === id)) return renderSite(SITES.find((s) => s.id === id));
   if (page === 'activity') return renderActivity();
   if (page === 'admin') return renderAdmin();
+  if (page === 'deploys' && id) return renderDeployHistory(SITES.find((x) => x.id === id), hash.split('/')[2]);
+  if (page === 'deploys') return renderDeploys();
   if (page === 'web') return renderWeb(id);
   if (page === 'settings') return renderSettings(false);
   return renderHome();
@@ -259,6 +262,10 @@ function meshyPcCard() {
 async function renderActivity() {
   const box = h('ul', { class: 'run-list' }, h('li', { class: 'muted' }, 'Loading...'));
   put(main(), h('h2', {}, 'Activity'), h('section', { class: 'card' }, box));
+  loadActivity(box);
+}
+
+async function loadActivity(box) {
   const items = [];
   for (const s of SITES) for (const a of [...s.actions, ...(s.extraActions || [])]) items.push({ site: s, repo: a.repo || s.repo, a });
   const rows = await Promise.all(items.map(async ({ site, repo, a }) => {
@@ -270,6 +277,133 @@ async function renderActivity() {
     r ? link(r.url, relativeTime(r.created)) : h('span', { class: 'muted small' }, err ? err : ''))));
 }
 
+// ---------- deploys: last deploy per site, versions, and the files each deploy sent ----------
+const APP_REPO = 'jerm747-dev/Jerm747-apps';
+const RELEASE_TAG = 'hover-deck-latest';
+export const APK_URL = `https://github.com/${APP_REPO}/releases/download/${RELEASE_TAG}/747-Hover-Deck.apk`;
+
+function deployActionOf(site) {
+  return [...site.actions, ...(site.extraActions || [])].find((a) => a.deploy);
+}
+
+// Runs of a site's deploy workflow; a shared workflow (Deploy websites) is filtered by run name.
+async function siteDeployRuns(site, n = 10) {
+  const a = deployActionOf(site);
+  const repo = a.repo || site.repo;
+  const runs = await gh.runs(repo, a.workflow, n * 2);
+  const want = Object.values(a.fixed || {});
+  const others = SITES.flatMap((s) => [...s.actions, ...(s.extraActions || [])])
+    .filter((x) => x.deploy && x.workflow === a.workflow && x !== a).flatMap((x) => Object.values(x.fixed || {}));
+  return runs.filter((r) => !want.length || want.some((v) => (r.title || '').includes(v)) || !others.some((v) => (r.title || '').includes(v)))
+    .slice(0, n).map((r) => ({ ...r, repo }));
+}
+
+async function deployFiles(site, run) {
+  const a = deployActionOf(site);
+  const want = Object.values(a.fixed || {});
+  const jobs = await gh.jobs(run.repo, run.id);
+  const mine = jobs.filter((j) => !want.length || want.some((v) => (j.name || '').includes(v)) || jobs.length === 1);
+  const out = [];
+  for (const j of mine.length ? mine : jobs) {
+    try { for (const n of deployNotices(await gh.annotations(run.repo, j.id))) out.push({ job: j.name, ...n }); } catch { /* older runs have none */ }
+  }
+  return { jobs, files: out };
+}
+
+function when(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} ${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })} (${relativeTime(iso)})`;
+}
+
+function liveTag(r) {
+  return /dry run/i.test(r.title || '') ? h('span', { class: 'badge other' }, 'Dry run') : h('span', { class: 'badge running' }, 'Live');
+}
+
+async function loadVersions(site, box) {
+  const rows = [];
+  for (const v of site.versions || []) {
+    try { rows.push(...readVersions(v, await gh.readFile(site.repo, v.path))); } catch { rows.push({ label: v.label, version: '', date: '' }); }
+  }
+  put(box, rows.map((r) => h('div', { class: 'kv' }, h('span', { class: 'muted' }, r.label), h('strong', {}, r.version ? `v${r.version.replace(/^v/, '')}` : '—'),
+    r.date ? h('span', { class: 'muted small' }, r.date) : null)));
+}
+
+function appVersionCard() {
+  const mine = apkVersion(navigator.userAgent);
+  const latest = h('span', { class: 'muted' }, '...');
+  const note = h('div', {});
+  gh.releaseByTag(APP_REPO, RELEASE_TAG).then((rel) => {
+    const v = releaseVersion(rel.name) || releaseVersion(rel.body);
+    put(latest, v ? `v${v}` : 'unknown');
+    if (mine && v && isNewer(mine, v)) put(note, h('p', {}, h('span', { class: 'badge running' }, 'Update'), ' ', link(APK_URL, `Download v${v} ↗`)));
+    else if (mine) put(note, h('p', { class: 'muted small' }, 'You have the newest build.'));
+    else put(note, h('p', { class: 'small' }, link(APK_URL, 'Download the APK ↗')));
+  }).catch(() => put(latest, 'unknown'));
+  return h('section', { class: 'card' }, h('h3', {}, '747 Hover Deck'),
+    h('div', { class: 'kv' }, h('span', { class: 'muted' }, 'This app'), h('strong', { id: 'app-version' }, mine ? `v${mine}` : 'web version')),
+    h('div', { class: 'kv' }, h('span', { class: 'muted' }, 'Newest build'), latest), note);
+}
+
+function renderDeploys() {
+  const cards = SITES.filter((s) => deployActionOf(s) || (s.versions || []).length).map((site) => {
+    const last = h('div', { class: 'last-deploy' }, h('span', { class: 'muted small' }, deployActionOf(site) ? 'Loading last deploy...' : 'No deploy button for this site.'));
+    const vers = h('div', { class: 'versions' });
+    const card = h('section', { class: 'card', dataset: { deploySite: site.id } },
+      h('div', { class: 'row' }, h('h3', {}, site.name), deployActionOf(site) ? h('a', { href: `#/deploys/${site.id}` }, 'History ›') : null),
+      last, (site.versions || []).length ? vers : null);
+    if (deployActionOf(site)) {
+      siteDeployRuns(site, 1).then(async ([r]) => {
+        if (!r) return put(last, h('span', { class: 'muted small' }, 'Never deployed from GitHub yet.'));
+        put(last, h('div', { class: 'row start' }, stateBadge(r.state), liveTag(r), h('a', { href: `#/deploys/${site.id}/${r.id}` }, when(r.started || r.created))));
+        try {
+          const { files } = await deployFiles(site, r);
+          const n = files.reduce((t, f) => t + f.count, 0);
+          if (files.length) last.append(h('div', { class: 'small muted' }, `${n.toLocaleString()} file${n === 1 ? '' : 's'} ${files.every((f) => f.dry) ? 'would be uploaded' : 'uploaded'}`));
+        } catch { /* counts are a bonus */ }
+      }).catch((e) => put(last, h('span', { class: 'muted small warn' }, e.message)));
+    }
+    if ((site.versions || []).length) loadVersions(site, vers);
+    return card;
+  });
+  const act = h('ul', { class: 'run-list' }, h('li', { class: 'muted' }, 'Loading...'));
+  put(main(), h('h2', {}, 'Deploys'), appVersionCard(), cards,
+    h('section', { class: 'card' }, h('h3', {}, 'Every button, latest run'), act));
+  loadActivity(act);
+}
+
+async function renderDeployHistory(site, runId) {
+  if (!site || !deployActionOf(site)) return renderDeploys();
+  const box = h('div', {}, h('p', { class: 'muted' }, 'Loading...'));
+  put(main(), h('a', { href: runId ? `#/deploys/${site.id}` : '#/deploys', class: 'back' }, runId ? `‹ ${site.name} deploys` : '‹ Deploys'),
+    h('h2', {}, runId ? `${site.name} deploy` : `${site.name} deploys`), box);
+  try {
+    if (!runId) {
+      const runs = await siteDeployRuns(site, 15);
+      return put(box, runs.length ? h('ul', { class: 'run-list' }, runs.map((r) => h('li', {},
+        h('a', { href: `#/deploys/${site.id}/${r.id}`, class: 'row start plain' }, stateBadge(r.state), liveTag(r), h('span', {}, when(r.started || r.created))))))
+        : h('p', { class: 'muted' }, 'No deploys yet.'));
+    }
+    const runs = await siteDeployRuns(site, 30);
+    const r = runs.find((x) => String(x.id) === String(runId)) || { id: runId, repo: deployActionOf(site).repo || site.repo, title: 'Deploy', state: 'other' };
+    const { jobs, files } = await deployFiles(site, r);
+    const started = r.started || r.created;
+    const ended = jobs.map((j) => j.completed_at).filter(Boolean).sort().pop();
+    const secs = started && ended ? Math.round((Date.parse(ended) - Date.parse(started)) / 1000) : null;
+    put(box,
+      h('section', { class: 'card' },
+        h('div', { class: 'row start' }, stateBadge(r.state), liveTag(r), h('strong', {}, r.title)),
+        h('div', { class: 'kv' }, h('span', { class: 'muted' }, 'Started'), h('span', {}, when(started))),
+        ended ? h('div', { class: 'kv' }, h('span', { class: 'muted' }, 'Finished'), h('span', {}, `${when(ended)}${secs !== null ? ` · took ${formatElapsed(secs * 1000)}` : ''}`)) : null,
+        r.url ? link(r.url, 'Open on GitHub ↗') : null),
+      files.length ? files.map((f) => h('section', { class: 'card deploy-files' },
+        h('h3', {}, `${f.count.toLocaleString()} of ${f.total.toLocaleString()} files ${f.dry ? 'would be uploaded (dry run)' : 'uploaded'}`),
+        files.length > 1 ? h('p', { class: 'muted small' }, f.job) : null,
+        f.count === 0 ? h('p', { class: 'muted' }, 'Nothing had changed since the last deploy.') :
+          h('ul', { class: 'file-list' }, f.files.map((p) => h('li', {}, p)), f.more ? h('li', { class: 'muted' }, `... and ${f.more} more`) : null)))
+        : h('p', { class: 'muted small' }, 'This run has no file list. Deploys made before the file list was added (or that failed early) don’t have one.'));
+  } catch (e) { put(box, h('p', { class: 'warn' }, e.message)); }
+}
 
 // ---------- admin pages: each site's own admin, opened in the phone's browser ----------
 function renderAdmin() {
@@ -424,7 +558,7 @@ function renderSettings(firstRun) {
     h('h2', {}, firstRun ? 'Set up' : 'Settings'),
     h('section', { class: 'card' },
       h('h3', {}, 'GitHub token'),
-      h('p', { class: 'small' }, 'Make a fine-grained token at github.com → Settings → Developer settings → Fine-grained tokens. Repository access: Jerm747-apps, jerm747-player, meshy-studio. Permissions: Actions read and write, Contents read and write, Pull requests read and write. It is stored only on this device.'),
+      h('p', { class: 'small' }, 'Make a fine-grained token at github.com → Settings → Developer settings → Fine-grained tokens. Repository access: Jerm747-apps, jerm747-player, meshy-studio. Permissions: Actions read and write, Contents read and write, Pull requests read and write, Checks read (for deploy file lists). It is stored only on this device.'),
       tok,
       h('h3', {}, 'Meshy Studio address (optional)'),
       mesh,
@@ -436,6 +570,9 @@ function renderSettings(firstRun) {
 export function start() {
   window.addEventListener('hashchange', route);
   for (const b of document.querySelectorAll('nav button')) b.addEventListener('click', () => { location.hash = `#/${b.dataset.page === 'home' ? '' : b.dataset.page}`; });
+  const v = apkVersion(navigator.userAgent);
+  const hv = document.getElementById('hdr-version');
+  if (hv) hv.textContent = v ? `v${v}` : 'web';
   route();
   pollDeploys();
 }

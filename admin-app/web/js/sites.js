@@ -26,6 +26,11 @@ export const SITES = [
     subtitle: 'jerm747.games, Arcade APK',
     url: 'https://jerm747.games/',
     admin: [{ label: 'jerm747.games admin', url: 'https://jerm747.games/#/admin' }],
+    versions: [
+      { label: 'jerm747.games site', path: 'jerm747-games/package.json', read: 'json:version' },
+      { label: '747 GP', path: 'jerm747-games/public/projects/747GP/project.json', read: 'json:version' },
+      { label: 'Wave Run 747', path: 'jerm747-games/public/projects/wave-run-747/project.json', read: 'json:version' },
+    ],
     repo: APPS,
     uploads: [
       { label: 'Upload site zip', path: 'inbox/games', accept: '.zip' },
@@ -52,6 +57,7 @@ export const SITES = [
       { label: 'Music library versions', url: 'https://jerm747.com/admin/chart#library' },
       { label: 'Admin studio', url: 'https://jerm747.com/admin/studio/' },
     ],
+    versions: [{ label: 'jerm747.com site', path: 'package.json', read: 'json:version' }],
     repo: PLAYER,
     uploads: [{ label: 'Upload site zip', path: 'inbox/site', accept: '.zip' }],
     // Add a song: pushes song-upload/<name> with the audio + song.json; add-song.yml does the rest.
@@ -77,6 +83,7 @@ export const SITES = [
       { label: 'jerm747.dev admin', url: 'https://jerm747.dev/#/admin' },
       { label: 'Returnity site admin', url: 'https://jerm747.dev/sites/nige-hood/admin/' },
     ],
+    versions: [{ label: 'jerm747.dev site', path: 'jerm747-dev/package.json', read: 'json:version' }],
     repo: APPS,
     uploads: [
       { label: 'Upload site zip', path: 'inbox/dev', accept: '.zip' },
@@ -106,6 +113,10 @@ export const SITES = [
     name: '747 Heavy',
     subtitle: 'jerm747.dev/sites/747-heavy, Wave Run, 747 GP',
     url: 'https://jerm747.dev/sites/747-heavy/',
+    versions: [
+      { label: '747 Heavy site', path: 'jerm747-dev/public/sites/747-heavy/data/library.json', read: 'heavy-studio' },
+      { label: 'on 747 Heavy', path: 'jerm747-dev/public/sites/747-heavy/data/library.json', read: 'heavy-games' },
+    ],
     repo: APPS,
     uploads: [
       { label: 'Upload Wave Run zip', path: 'inbox/waverun-heavy', accept: '.zip',
