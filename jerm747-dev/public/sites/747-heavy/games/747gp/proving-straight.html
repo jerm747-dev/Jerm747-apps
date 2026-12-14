@@ -189,7 +189,7 @@ body.pocket #hud::before{height:110px}
     <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button><button data-v="3">COCKPIT</button></div></div>
     <div class="opt"><label>TELEMETRY</label><div class="seg" data-k="tele"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
     <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="e">MODEL E</button><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
-    <div class="note">MODEL E is the Rev E build: opening doors, cabin and the new Meshy parts. HIGH / LOW are the original Wyvern and the rival LOD.</div>
+    <div class="note">MODEL E · CABIN 0.3.1 — opening doors, molded panels and working controls. In COCKPIT, hold V or hold the camera button while stopped to look down. HIGH / LOW are the original Wyvern and the rival LOD.</div>
     <div class="opt"><label>SKY</label><div class="seg" data-k="sky"><button data-v="morning">MORNING</button><button data-v="midday">MIDDAY</button><button data-v="golden">GOLDEN HOUR</button></div></div>
     <div class="opt"><label>QUEEN CITY</label><div class="seg" data-k="venue"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
     <div class="note">Grandstand, suites, pit road, garages, walls and fence from the Queen City V4 kit.</div>
@@ -693,9 +693,13 @@ function loadLow(){return MODEL.lowP||(MODEL.lowP=(async()=>{
   return MODEL.low={geo:b.geo,mat:toStandard(b.mat),W,wheels:L.wheels};})());}
 function showPlayerModel(){
   if(SET.model==='e'&&MODEL.e){for(const c of CAR.body.children.slice())CAR.body.remove(c);
-    const r=buildModelE(CAR.body);CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;Object.assign(DOORS,{L:r.doors.L,R:r.doors.R,cfg:MODEL.e.E.fit.door,t:0});
-    $('load').textContent='MODEL E READY · '+Math.round(MODEL.e.tris/1000)+'K TRIS · DOORS: O OR 🚪 · COCKPIT: C';return;}
-  DOORS.L=DOORS.R=null;
+    if(!MODEL.e.built){
+      const root=new THREE.Group();root.name='Cinder Wyvern E';
+      MODEL.e.built={root,...buildModelE(root)};
+    }
+    const r=MODEL.e.built;CAR.body.add(r.root);CAR.cabin=r.cabin;CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;Object.assign(DOORS,{L:r.doors.L,R:r.doors.R,cfg:MODEL.e.E.fit.door,t:0});
+    $('load').textContent='MODEL E READY · CABIN 0.3.1 · '+Math.round(MODEL.e.tris/1000)+'K TRIS · DOORS: O OR 🚪 · COCKPIT: C';return;}
+  CAR.cabin=null;DOORS.L=DOORS.R=null;
   const M=SET.model==='low'&&MODEL.low?MODEL.low:MODEL.high;if(!M)return;
   for(const c of CAR.body.children.slice())CAR.body.remove(c);
   const r=assembleCar(M,CAR.body);CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;
@@ -725,7 +729,7 @@ async function loadModelE(){
   const B=await parseGLB(b64buf(E.body.b));
   const sub=name=>{const [s,c]=E.body.groups[name]||[0,0],g=new THREE.BufferGeometry();for(const at in B.geo.attributes)g.setAttribute(at,B.geo.attributes[at]);
     g.setIndex(new THREE.BufferAttribute(B.geo.index.array.slice(s,s+c),1));g.computeBoundingSphere();return g;};
-  jetBlack(B.mat);
+  jetBlack(B.mat);B.mat.side=DS2;B.mat.transparent=false;B.mat.depthWrite=true;
   const glass=new THREE.MeshPhysicalMaterial({map:B.mat.map,color:0x5a6570,metalness:0.1,roughness:0.06,clearcoat:1,clearcoatRoughness:0.02,transparent:true,opacity:0.38,depthWrite:false,side:DS2,envMapIntensity:1.6});
   const parts={};
   for(const [id,p] of Object.entries(E.parts)){const m=await parseStaticGLB(b64buf(p.b),p.maps);m.min=p.min;m.max=p.max;parts[id]=m;}
@@ -752,6 +756,113 @@ function placePart(M,at,size,sizeAxis){
   const mesh=new THREE.Mesh(M.geo,M.mat);mesh.position.set(-c[0],-c[1],-c[2]);
   const inner=new THREE.Group();inner.add(mesh);inner.scale.set(at.flipX?-sc:sc,sc,sc);
   const g=new THREE.Group();g.add(inner);g.position.set(...at.p);g.rotation.set(...(at.r||[0,0,0]).map(v=>v*DEG),'YXZ');return g;}
+// Molded Model E inserts. Each section is [z, centre x, centre y, half width,
+// half height]. Join rounded sections with indexed walls and close both ends.
+function cabinShell(rows){
+  const points=[],uv=[],faces=[],N=16;
+  const curve=v=>Math.sign(v)*Math.pow(Math.abs(v),.46);
+  rows.forEach(([z,x,y,w,h],i)=>{
+    for(let j=0;j<N;j++){
+      const a=j*2*Math.PI/N,k=i*N+j,b=i*N+(j+1)%N;
+      points.push(x+w*curve(Math.cos(a)),y+h*curve(Math.sin(a)),z);
+      uv.push(j/N,i/(rows.length-1));
+      if(i)faces.push(k-N,b-N,b,k-N,b,k);
+    }
+  });
+  for(const i of [0,rows.length-1]){
+    const [z,x,y]=rows[i],center=points.length/3;
+    points.push(x,y,z);uv.push(.5,.5);
+    for(let j=0;j<N;j++){
+      const a=i*N+j,b=i*N+(j+1)%N;
+      if(i)faces.push(center,a,b);else faces.push(center,b,a);
+    }
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(faces);geo.computeVertexNormals();return geo;
+}
+function buildCabin(into,X,doors,dash,strap){
+  const trim=new THREE.MeshStandardMaterial({color:0x181b21,roughness:.68,side:DS2});
+  const metal=new THREE.MeshStandardMaterial({color:0x95999e,metalness:.68,roughness:.32,side:DS2});
+  const suede=new THREE.MeshStandardMaterial({map:X.tex.suede||null,color:X.tex.suede?0xb2b2b2:0x292a2b,roughness:.95,side:DS2});
+  function mold(name,mat,rows,parent=into){
+    const o=new THREE.Mesh(cabinShell(rows),mat);o.name=name;parent.add(o);return o;
+  }
+  mold('Footwell',suede,[[-1,0,.19,.66,.04],[-.36,0,.189,.73,.026],[.36,0,.19,.7,.03],[.65,0,.24,.62,.07]]);
+  mold('Rear liner',trim,[[-1.03,0,.49,.58,.31],[-.97,0,.52,.66,.35],[-.916,0,.51,.68,.34]]);
+  mold('Firewall',trim,[[.52,0,.418,.645,.207],[.61,0,.442,.68,.22],[.68,0,.472,.6,.198]]);
+  mold('Wrapped dash',dash,[[.215,0,.629,.61,.037],[.258,0,.614,.69,.094],[.4,0,.62,.713,.118],[.61,0,.647,.65,.089],[.74,0,.66,.58,.039]]);
+  mold('Fascia',trim,[[.208,0,.62,.611,.016],[.235,0,.62,.642,.028],[.27,0,.61,.66,.026]]);
+  mold('Dash piping',strap,[[.205,0,.596,.596,.002],[.239,0,.595,.635,.004]]);
+  mold('Cluster hood',trim,[[.19,.36,.715,.151,.067],[.235,.36,.72,.18,.083],[.38,.36,.691,.182,.068],[.49,.36,.674,.15,.05]]);
+  mold('Column',trim,[[.06,.36,.565,.044,.041],[.15,.36,.548,.05,.051],[.32,.36,.532,.067,.061]]);
+  mold('Console',dash,[[-.82,0,.265,.094,.09],[-.44,0,.31,.108,.124],[-.18,0,.302,.115,.118],[.08,0,.324,.118,.134],[.24,0,.396,.145,.204],[.36,0,.421,.161,.209]]);
+  mold('Armrest',suede,[[-.72,0,.413,.09,.034],[-.44,0,.446,.101,.044],[-.233,0,.428,.095,.037]]);
+  mold('Selector bezel',metal,[[-.188,0,.421,.065,.008],[-.12,0,.429,.086,.013],[.045,0,.45,.079,.013]]);
+  mold('Shift boot',trim,[[-.153,0,.445,.041,.014],[-.072,0,.463,.06,.033],[.022,0,.46,.048,.016]]);
+  const selector=new THREE.Group();selector.position.set(0,.463,-.066);into.add(selector);
+  mold('Selector stalk',metal,[[-.013,0,.042,.013,.053],[.014,0,.042,.013,.053]],selector);
+  mold('Selector grip',suede,[[-.046,0,.094,.022,.015],[-.021,0,.096,.034,.027],[.036,0,.091,.03,.024]],selector);
+  mold('Selector accent',strap,[[-.024,0,.122,.006,.002],[.026,0,.116,.006,.003]],selector);
+  for(const side of ['L','R']){
+    const sign=side==='L'?1:-1,b=X.E.body.box['door'+side],panel=doors[side].children[0];
+    const z0=b.min[2]+.03,z1=b.max[2]-.045,at=t=>z0+(z1-z0)*t;
+    const x=sign*clamp(Math.abs(side==='L'?b.min[0]:b.max[0])+.054,.695,.775);
+    mold('Inner door '+side,dash,[[z0,x,.44,.024,.19],[at(.2),x,.444,.05,.225],[at(.67),x,.438,.055,.229],[z1,x,.45,.029,.202]],panel);
+    mold('Door bolster '+side,suede,[[at(.08),x-sign*.035,.443,.022,.038],[at(.42),x-sign*.06,.47,.043,.055],[at(.8),x-sign*.039,.52,.03,.037]],panel);
+    mold('Pull '+side,strap,[[at(.4),x-sign*.055,.537,.014,.021],[at(.45),x-sign*.105,.54,.012,.018],[at(.58),x-sign*.105,.55,.012,.018],[at(.63),x-sign*.055,.552,.014,.021]],panel);
+    mold('Sill '+side,trim,[[-.94,sign*.63,.199,.074,.043],[-.42,sign*.684,.205,.095,.059],[.43,sign*.68,.205,.09,.058],[.71,sign*.622,.226,.075,.051]]);
+  }
+  function pedal(name,x,w,h){
+    const pivot=new THREE.Group();pivot.position.set(x,.465,.445);into.add(pivot);
+    mold(name+' arm',trim,[[-.033,0,-.064,.013,.085],[.023,0,-.058,.016,.079]],pivot);
+    mold(name,metal,[[-.053,0,-.143,w*.93,h*.92],[-.04,0,-.143,w,h],[-.022,0,-.143,w,h]],pivot);
+    return pivot;
+  }
+  const gas=pedal('Throttle',.283,.034,.077),brake=pedal('Brake',.433,.052,.058);
+  const screen=canvasTex(512,192,()=>{},false);screen.generateMipmaps=false;screen.minFilter=THREE.LinearFilter;
+  const ctx=screen.image.getContext('2d');
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(.275,.103),new THREE.MeshBasicMaterial({map:screen,toneMapped:false}));
+  face.name='Live instruments';face.position.set(.36,.72,.183);face.rotation.set(-.09,Math.PI,0);into.add(face);
+  let elapsed=1,previous='';
+  return {wheel:null,update(dt,visible){
+    if(this.wheel)this.wheel.rotation.z=-st.steer*2.15;
+    gas.rotation.x=-.29*st.gas;brake.rotation.x=-.23*st.brake;
+    const neutral=st.v<.5&&st.gas<.02;
+    selector.rotation.x=neutral?0:.16;
+    elapsed+=dt;if(previous&&(!visible||elapsed<1/15))return;
+    elapsed=0;
+    const gear=neutral?'N':String(st.gear),speed=spdTxt(st.v),units=SET.units==='kmh'?'KM/H':'MPH';
+    const lo=st.gear>1?GEARS[st.gear-2]*.72:0;
+    const bars=Math.round(24*clamp(.16+.84*(st.v-lo)/(GEARS[st.gear-1]-lo),.16,1));
+    const key=[speed,units,gear,bars].join('/');
+    if(key===previous)return;previous=key;
+    ctx.fillStyle='#090d13';ctx.fillRect(0,0,512,192);
+    for(let i=0;i<24;i++){
+      ctx.fillStyle=i>=bars?'#242b34':i>=21?'#ff4735':i>=16?'#ffa530':'#a1e6fa';
+      ctx.fillRect(17+i*20,16,16,23);
+    }
+    ctx.textAlign='right';ctx.fillStyle='#f6fafc';ctx.font='bold 117px sans-serif';ctx.fillText(String(speed),252,151);
+    ctx.font='bold 31px sans-serif';ctx.fillText(units,360,145);
+    ctx.fillStyle='#ffae45';ctx.font='bold 103px sans-serif';ctx.fillText(gear,477,148);
+    screen.needsUpdate=true;
+  }};
+}
+// A narrow closed annulus behind the Meshy tread, with an open centre for the rim and brake.
+function tireBacking(){
+  const p=[[.356,-.34],[.378,-.402],[.446,-.397],[.473,-.291],[.473,.291],[.446,.397],[.378,.402],[.356,.34]];
+  const v=[],idx=[],n=40;
+  for(let i=0;i<n;i++)for(let j=0;j<p.length;j++){
+    const [r,x]=p[j],a=i*2*Math.PI/n;
+    v.push(x,r*Math.cos(a),r*Math.sin(a));
+    const k=i*p.length+j,b=i*p.length+(j+1)%p.length,c=(k+p.length)%(n*p.length),d=(b+p.length)%(n*p.length);
+    idx.push(k,c,b,b,c,d);
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();
+  return new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x101013,roughness:.98,side:DS2}));
+}
+
 function buildModelE(into){
   const X=MODEL.e,E=X.E,F=E.fit,spins=[],fronts=[];
   into.add(new THREE.Mesh(X.sub('body'),X.B.mat));
@@ -763,34 +874,30 @@ function buildModelE(into){
   for(const s of ['L','R']){const h=E.body.hinge[s],hinge=new THREE.Group();hinge.position.set(...h);hinge.rotation.order='YXZ';
     const off=new THREE.Group();off.position.set(-h[0],-h[1],-h[2]);hinge.add(off);
     off.add(new THREE.Mesh(X.sub('door'+s),X.B.mat));const gl=new THREE.Mesh(X.sub('glass'+s),X.glass);gl.renderOrder=2;off.add(gl);
-    const bx=E.body.box['door'+s],sg=s==='L'?1:-1,inX=Math.min(Math.abs(bx.min[0]),Math.abs(bx.max[0]))+0.06;  // inner door card with the orange pull strap
-    const card=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.42,bx.max[2]-bx.min[2]-0.2),dash);card.position.set(sg*inX,0.42,(bx.max[2]+bx.min[2])/2);off.add(card);
-    const st2=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.03,0.26),strap);st2.position.set(sg*(inX-0.025),0.5,(bx.max[2]+bx.min[2])/2);off.add(st2);
     into.add(hinge);doors[s]=hinge;}
-  // ---- cabin tub (dash, floor, tunnel, bulkhead) so the glass shows an interior ----
-  const box=(w,h,d,x,y,z,m,rx)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m||dash);b.position.set(x,y,z);if(rx)b.rotation.x=rx;into.add(b);return b;};
-  box(1.22,0.02,1.5,0,0.2,-0.2);                 // floor
-  box(0.2,0.2,1.2,0,0.3,-0.15);                  // centre tunnel
-  box(1.3,0.62,0.04,0,0.52,-0.98);               // rear bulkhead
-  box(1.3,0.16,0.42,0,0.66,0.5,null,-0.18);      // dash top
-  box(1.3,0.32,0.06,0,0.48,0.3);                 // dash face
-  if(X.tex.gauge){const gm=new THREE.MeshBasicMaterial({map:X.tex.gauge,transparent:true});const g=new THREE.Mesh(new THREE.PlaneGeometry(0.24,0.12),gm);g.position.set(0.36,0.7,0.3);g.rotation.set(-0.25,Math.PI,0);into.add(g);}
+  const cabin=buildCabin(into,X,doors,dash,strap);
   // ---- parts from the fit sheet ----
   for(const p of F.parts){if(p.attach==='wheel')continue;const M=X.parts[p.id];if(!M)continue;
     for(const at of p.at){const g=placePart(M,at,p.size,p.sizeAxis);const a=at.attach||'body';
+      if(p.id==='steering'){
+        // Keep the Meshy pivot, tilt and handedness. Drop it below the display.
+        g.position.y=.572;g.position.z=.066;g.name='C12 steering';cabin.wheel=g;
+      }
       if(a==='doorL'||a==='doorR'){const h=doors[a.slice(4)];const o=h.children[0];o.add(g);}else into.add(g);}}
   // ---- wheels: C04 tyre + C03 rim spin; C05 rotor and caliper steer with the hub ----
   const W=F.wheel,fitW=(id,dia,width,axis)=>{const M=X.parts[id],d=[0,1,2].map(k=>M.max[k]-M.min[k]),c=[0,1,2].map(k=>(M.max[k]+M.min[k])/2);
     const mesh=new THREE.Mesh(M.geo,M.mat);mesh.position.set(-c[0],-c[1],-c[2]);const g=new THREE.Group();g.add(mesh);
     if(axis==='y'){g.scale.set(dia/d[0],width/d[1],dia/d[2]);const o=new THREE.Group();o.add(g);o.rotation.z=Math.PI/2;return o;}
     g.scale.set(dia/d[0],dia/d[1],width/d[2]);const o=new THREE.Group();o.add(g);o.rotation.y=Math.PI/2;return o;};
+  const rubber=tireBacking();
   for(const w of E.wheels){const pivot=new THREE.Group();pivot.position.set(w.x,w.y,w.z);into.add(pivot);
     const spin=new THREE.Group();spin.userData.r=w.r;pivot.add(spin);
+    const liner=rubber.clone();liner.name='Tire liner';liner.scale.set(w.w,2*w.r,2*w.r);spin.add(liner);
     spin.add(fitW('tire',2*w.r,w.w,'y'));const rim=fitW('rim',2*w.r*W.rim,w.w*W.rimDepth,'z');if(w.side<0)rim.rotation.y=-Math.PI/2;spin.add(rim);
     const br=fitW('brake',2*w.r*W.brake,w.w*W.brakeDepth,'z');if(w.side<0)br.rotation.y=-Math.PI/2;br.position.x=-w.side*w.w*0.12;pivot.add(br);
     spins.push(spin);if(w.front)fronts.push(pivot);}
   let n=0;into.traverse(o=>{if(o.isMesh)n+=tri(o.geometry);});X.tris=n;
-  return {spins,fronts,doors};}
+  return {spins,fronts,doors,cabin};}
 function setDoors(open){DOORS.want=open?1:0;}
 function updateDoors(dt){
   if(!DOORS.L)return;const c=DOORS.cfg||{lift:72,out:14,roll:8,seconds:1.1};
@@ -1004,6 +1111,19 @@ function audioUpdate(){
 const CAMS=[{d:7.4,h:2.3,look:7,fov:58},{d:5.2,h:1.55,look:9,fov:64},{hood:true,eye:[0,1.02,-0.05],look:40,fov:70},{hood:true,cockpit:true,eye:[0.36,0.9,-0.5],look:40,fov:72}];
 let camIdx=+SET.cam||0,camYaw=0,camInit=false,shake=0;const camPos=new THREE.Vector3(),camLook=new THREE.Vector3();
 function cycleCam(){camIdx=(camIdx+1)%CAMS.length;SET.cam=String(camIdx);saveSet();syncMenu();camInit=false;}
+let inspectKey=false,inspectTouch=false,suppressCycle=false,holdTimer;
+const cameraButton=$('camBtn');
+addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&camIdx===3&&CAR.cabin&&st.v<.5)inspectKey=true;});
+addEventListener('keyup',e=>{if(e.code==='KeyV')inspectKey=false;});
+addEventListener('blur',()=>{clearTimeout(holdTimer);inspectKey=inspectTouch=suppressCycle=false;});
+cameraButton.addEventListener('pointerdown',e=>{
+  suppressCycle=false;
+  if(camIdx!==3||!CAR.cabin||st.v>=.5)return;
+  cameraButton.setPointerCapture(e.pointerId);
+  clearTimeout(holdTimer);
+  holdTimer=setTimeout(()=>{if(st.v<.5&&camIdx===3&&CAR.cabin)inspectTouch=suppressCycle=true;},300);
+});
+for(const evt of ['pointerup','pointercancel','lostpointercapture'])cameraButton.addEventListener(evt,()=>{clearTimeout(holdTimer);inspectTouch=false;});
 function updateCamera(dt,pos,h){
   const c=CAMS[camIdx];
   let dy=h-camYaw;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;
@@ -1013,6 +1133,16 @@ function updateCamera(dt,pos,h){
   if(c.hood){const hx=Math.sin(h),hz=Math.cos(h),ex=c.eye[0]||0;want=new THREE.Vector3(pos.x+hx*c.eye[2]+hz*ex,c.eye[1],pos.z+hz*c.eye[2]-hx*ex);
     look=new THREE.Vector3(want.x+hx*c.look,want.y-0.6-st.pitch*c.look,want.z+hz*c.look);}
   else{const pm=camera.aspect<1?1.3:1;want=new THREE.Vector3(pos.x-fx*c.d*pm,c.h*pm,pos.z-fz*c.d*pm);look=new THREE.Vector3(pos.x+Math.sin(h)*c.look,0.9,pos.z+Math.cos(h)*c.look);}
+  if(c.cockpit&&CAR.cabin){
+    // Follow body roll, pitch and slide so the camera cannot lag through the seat or door.
+    CAR.body.updateWorldMatrix(true,false);
+    const inspect=(inspectKey||inspectTouch)&&st.v<.5;
+
+    want.set(.36,.924,-.39).applyMatrix4(CAR.body.matrixWorld);
+    if(inspect)look.set(.155,.542,.053);else look.set(.36,.874,.61);
+    look.applyMatrix4(CAR.body.matrixWorld);
+    camPos.copy(want);camLook.copy(look);
+  }
   if(!camInit){camPos.copy(want);camLook.copy(look);camInit=true;}
   const ky=1-Math.exp(-dt*12);
   camPos.set(want.x,camPos.y+(want.y-camPos.y)*ky,want.z);camLook.set(look.x,camLook.y+(look.y-camLook.y)*ky,look.z);
@@ -1103,7 +1233,7 @@ $('goChi').onclick=()=>{restart('chi');tryFullscreen();};
 $('resume').onclick=()=>toggleMenu();
 $('mFull').onclick=()=>restart('full');$('mChi').onclick=()=>restart('chi');$('mExit').onclick=()=>{location.href='index.html';};
 $('rFull').onclick=()=>restart('full');$('rChiB').onclick=()=>restart('chi');$('rKeep').onclick=()=>{$('resP').hidden=true;run.paused=false;last=performance.now();};
-$('restartBtn').onclick=()=>restart(run.mode);$('menuBtn').onclick=()=>toggleMenu();$('camBtn').onclick=()=>cycleCam();$('doorBtn').onclick=()=>{if(DOORS.L)setDoors(!DOORS.want);};
+$('restartBtn').onclick=()=>restart(run.mode);$('menuBtn').onclick=()=>toggleMenu();$('camBtn').onclick=()=>{if(!suppressCycle)cycleCam();suppressCycle=false;};$('doorBtn').onclick=()=>{if(DOORS.L)setDoors(!DOORS.want);};
 function tryFullscreen(){const el=document.documentElement;try{if(!document.fullscreenElement&&el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menuP').hidden&&$('startP').hidden&&$('resP').hidden)toggleMenu();});
 function fitView(){const w=viewW(),h=viewH();renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();sizeTrace();}
@@ -1125,6 +1255,7 @@ function frame(now){
   for(const sp of CAR.spins)sp.rotation.x=st.spin/sp.userData.r;
   for(const f of CAR.fronts)f.rotation.y=-st.steer*0.42*(STEERK[SET.steer]||1)*Math.max(0.15,1-st.v/90);
   updateDoors(dt);
+  CAR.cabin?.update(dt,camIdx===3||DOORS.t>0||!!DBG.cam);
   brakeGlow.intensity=st.brake*2.2;
   updateCamera(dt,p,h);
   hud(dt);audioUpdate();
