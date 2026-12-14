@@ -4,6 +4,7 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { serve } from './serve.mjs';
+import { makeZip } from './ziphelper.mjs';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,6 +60,12 @@ await page.route('https://api.github.com/**', async (route) => {
   if (p.endsWith('/git/ref/heads/main')) return json(200, { object: { sha: 'main-sha' } });
   if (p.endsWith('/git/commits/main-sha')) return json(200, { tree: { sha: 'main-tree' } });
   if (p.endsWith('/git/blobs')) return json(201, { sha: 'blob-sha' });
+  // repo folder trees, used by the upload wizard
+  const WAVE = ['index.html', 'js/game.js', 'js/waves.js', 'assets/sea.png', 'project.json'];
+  if (p === '/repos/jerm747-dev/Jerm747-apps/contents/jerm747-dev/public/sites/747-heavy/games') return json(200, [{ name: 'wave-run-747', type: 'dir', sha: 'wr-heavy' }, { name: '747gp', type: 'dir', sha: 'gp-heavy' }]);
+  if (p === '/repos/jerm747-dev/Jerm747-apps/contents/jerm747-games/public/projects') return json(200, [{ name: 'wave-run-747', type: 'dir', sha: 'wr-games' }]);
+  if (/\/git\/trees\/(wr-heavy|wr-games)$/.test(p)) return json(200, { tree: WAVE.map((f) => ({ path: f, type: 'blob' })), truncated: false });
+  if (/\/git\/trees\/[^/]+$/.test(p) && call.method === 'GET') return json(200, { tree: [], truncated: false });
   if (p.endsWith('/git/trees')) return json(201, { sha: 'new-tree' });
   if (p.endsWith('/git/commits') && call.method === 'POST') return json(201, { sha: 'new-commit' });
   if (p.endsWith('/git/refs') && call.method === 'POST') return json(201, { ref: call.body.ref });
@@ -319,6 +326,53 @@ try {
     const hist = await page.evaluate(() => location.hash);
     assert.equal(hist, '#/deploys/heavy/950');
     devSiteRuns = null;
+  });
+
+  await step('Upload wizard: opens a zip of zips, places each one, asks about copies, uploads where confirmed', async () => {
+    const wave = makeZip({ 'wave-run-747/index.html': '<h1>wave</h1>', 'wave-run-747/js/game.js': 'x', 'wave-run-747/js/waves.js': 'y', 'wave-run-747/assets/sea.png': 'png', 'wave-run-747/js/new-boss.js': 'z' });
+    const pack = makeZip({ 'Meshy_Queue.csv': 'order,job,images\n1,Ship,Ship/ship_view1.png', 'Ship/ship_view1.png': 'png' });
+    const bundle = makeZip({ 'README.txt': 'Wave Run update plus a new model pack', 'Wave Run v0.4.zip': wave, 'Ship Pack.zip': pack });
+    const odd = makeZip({ 'notes/todo.txt': 'hello', 'notes/ideas.txt': 'more' });
+    await page.goto(base + '#/');
+    await page.click('#open-wizard');
+    await page.waitForSelector('#wiz-files');
+    await page.setInputFiles('#wiz-files', [
+      { name: 'Friday drop.zip', mimeType: 'application/zip', buffer: Buffer.from(bundle) },
+      { name: 'random.zip', mimeType: 'application/zip', buffer: Buffer.from(odd) },
+    ]);
+    await page.click('#wiz-look');
+    await page.waitForSelector('#wiz-upload');
+    const item = (n) => page.locator(`[data-wiz-item="${n}"]`);
+    assert.match(await item('Friday drop.zip').textContent(), /A bundle of 2 zips/);
+    const waveCard = item('Wave Run v0.4.zip');
+    assert.equal((await waveCard.locator('.badge.conf').textContent()).trim(), 'Strong match');
+    assert.match(await waveCard.textContent(), /Update one, or all of them\?/);
+    assert.match(await waveCard.textContent(), /inside Friday drop\.zip/);
+    assert.equal((await item('Ship Pack.zip').locator('.badge.conf').textContent()).trim(), 'Strong match');
+    assert.match(await item('Ship Pack.zip').textContent(), /Meshy/);
+    assert.equal((await item('random.zip').locator('.badge.conf').textContent()).trim(), 'No match');
+    assert.equal(await page.locator('[data-wiz-select="random.zip"]').inputValue(), '');
+    // choose both copies of Wave Run
+    const sel = page.locator('[data-wiz-select="Wave Run v0.4.zip"]');
+    const all = await sel.locator('option', { hasText: 'All copies' }).getAttribute('value');
+    await sel.selectOption(all);
+    await page.waitForFunction(() => document.querySelector('#wiz-upload').textContent === 'Upload 3 zips');
+    const before = calls.length;
+    await page.click('#wiz-upload');
+    assert.match(await page.textContent('.dialog'), /Wave Run v0\.4\.zip → 747 Heavy/);
+    await clickDialogOk();
+    await page.waitForSelector('#wiz-done .next-steps li');
+    await page.waitForFunction(() => document.querySelectorAll('#wiz-done .next-steps li').length === 3);
+    const puts = calls.slice(before).filter((c) => c.method === 'PUT' && c.path.includes('/contents/')).map((c) => c.path).sort();
+    assert.deepEqual(puts, [
+      '/repos/jerm747-dev/Jerm747-apps/contents/inbox/waverun-games/Wave-Run-v0.4.zip',
+      '/repos/jerm747-dev/Jerm747-apps/contents/inbox/waverun-heavy/Wave-Run-v0.4.zip',
+      '/repos/jerm747-dev/meshy-studio/contents/inbox/Ship-Pack.zip',
+    ]);
+    const sent = calls.slice(before).find((c) => c.method === 'PUT' && c.path.endsWith('/inbox/Ship-Pack.zip'));
+    assert.deepEqual(Buffer.from(sent.body.content, 'base64'), Buffer.from(pack));
+    assert.equal(await page.locator('#wiz-done .warn').count(), 0);
+    if (process.env.SHOT_WIZARD) await page.screenshot({ path: process.env.SHOT_WIZARD, fullPage: true });
   });
 
   await step('Activity lists every action', async () => {

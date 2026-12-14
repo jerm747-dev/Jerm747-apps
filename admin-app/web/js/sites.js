@@ -33,10 +33,15 @@ export const SITES = [
     ],
     repo: APPS,
     uploads: [
-      { label: 'Upload site zip', path: 'inbox/games', accept: '.zip' },
+      { label: 'Upload site zip', path: 'inbox/games', accept: '.zip', dest: 'jerm747-games', hints: ['jerm747-games', 'games site', 'arcade site'] },
+      { label: 'Upload 747 GP zip (games copy)', path: 'inbox/747gp-games', accept: '.zip', dest: 'jerm747-games/public/projects/747GP', hints: ['747gp', '747 gp'],
+        note: 'For a zip of the 747GP folder. It lands in jerm747-games/public/projects/747GP/.' },
+      { label: 'Upload Wave Run zip (games copy)', path: 'inbox/waverun-games', accept: '.zip', dest: 'jerm747-games/public/projects/wave-run-747', hints: ['wave run', 'wave-run', 'waverun'],
+        note: 'For a zip of the wave-run-747 folder. It lands in jerm747-games/public/projects/wave-run-747/.' },
+      { label: '747 GP local build', path: 'inbox/747gp', accept: '.zip', dest: '747GP', hints: ['747gp local', 'local build'], hidden: true },
       { label: 'Upload patch', path: 'patches', accept: '.patch,.diff' },
     ],
-    prBranches: ['zip/games-', 'patch/'],
+    prBranches: ['zip/games-', 'zip/747gp-games-', 'zip/waverun-games-', 'patch/'],
     actions: [
       { label: 'Deploy jerm747.games', deploy: true, workflow: 'deploy-websites.yml', fixed: { site: 'jerm747.games' }, inputs: [dryRun, fullUpload] },
       {
@@ -59,7 +64,7 @@ export const SITES = [
     ],
     versions: [{ label: 'jerm747.com site', path: 'package.json', read: 'json:version' }],
     repo: PLAYER,
-    uploads: [{ label: 'Upload site zip', path: 'inbox/site', accept: '.zip' }],
+    uploads: [{ label: 'Upload site zip', path: 'inbox/site', accept: '.zip', dest: '', hints: ['jerm747.com', 'player', 'music site'] }],
     // Add a song: pushes song-upload/<name> with the audio + song.json; add-song.yml does the rest.
     songUpload: { label: 'Add a song', workflow: 'add-song.yml', accept: 'audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg' },
     prBranches: ['zip/', 'song/'],
@@ -86,7 +91,7 @@ export const SITES = [
     versions: [{ label: 'jerm747.dev site', path: 'jerm747-dev/package.json', read: 'json:version' }],
     repo: APPS,
     uploads: [
-      { label: 'Upload site zip', path: 'inbox/dev', accept: '.zip' },
+      { label: 'Upload site zip', path: 'inbox/dev', accept: '.zip', dest: 'jerm747-dev', hints: ['jerm747-dev', 'dev site', 'portal'] },
       { label: 'Upload patch', path: 'patches', accept: '.patch,.diff' },
     ],
     prBranches: ['zip/dev-', 'patch/'],
@@ -103,7 +108,7 @@ export const SITES = [
     subtitle: 'jerm747.dev/sites/flowtainment',
     url: 'https://jerm747.dev/sites/flowtainment/',
     repo: APPS,
-    uploads: [{ label: 'Upload Flowtainment zip', path: 'inbox/flowtainment', accept: '.zip' }],
+    uploads: [{ label: 'Upload Flowtainment zip', path: 'inbox/flowtainment', accept: '.zip', dest: 'jerm747-dev/public/sites/flowtainment', hints: ['flowtainment', 'flow'] }],
     prBranches: ['zip/flowtainment-'],
     actions: [{ label: 'Deploy Flowtainment', deploy: true, workflow: 'deploy-dev-site.yml', fixed: { site: 'flowtainment' }, inputs: [dryRun, fullUpload] }],
     watch: ['zip-to-pr.yml'],
@@ -119,11 +124,11 @@ export const SITES = [
     ],
     repo: APPS,
     uploads: [
-      { label: 'Upload Wave Run zip', path: 'inbox/waverun-heavy', accept: '.zip',
+      { label: 'Upload Wave Run zip', path: 'inbox/waverun-heavy', accept: '.zip', dest: 'jerm747-dev/public/sites/747-heavy/games/wave-run-747', hints: ['wave run', 'wave-run', 'waverun', 'heavy'],
         note: 'For a zip of the wave-run-747 folder. It lands in sites/747-heavy/games/wave-run-747/.' },
-      { label: 'Upload 747 GP zip', path: 'inbox/747gp-heavy', accept: '.zip',
+      { label: 'Upload 747 GP zip', path: 'inbox/747gp-heavy', accept: '.zip', dest: 'jerm747-dev/public/sites/747-heavy/games/747gp', hints: ['747gp', '747 gp', 'heavy'],
         note: 'For a zip of the 747GP folder. It lands in sites/747-heavy/games/747gp/.' },
-      { label: 'Upload whole 747 Heavy site zip', path: 'inbox/747heavy', accept: '.zip' },
+      { label: 'Upload whole 747 Heavy site zip', path: 'inbox/747heavy', accept: '.zip', dest: 'jerm747-dev/public/sites/747-heavy', hints: ['747 heavy', '747-heavy', 'heavy'] },
     ],
     prBranches: ['zip/waverun-heavy-', 'zip/747gp-heavy-', 'zip/747heavy-'],
     actions: [{ label: 'Deploy 747 Heavy', deploy: true, workflow: 'deploy-dev-site.yml', fixed: { site: '747-heavy' }, inputs: [dryRun, fullUpload] }],
@@ -135,7 +140,7 @@ export const SITES = [
     subtitle: '3D model queue',
     admin: [{ label: 'Meshy queue runs (GitHub)', url: 'https://github.com/jerm747-dev/meshy-studio/actions/workflows/meshy-queue.yml' }],
     repo: MESHY,
-    uploads: [{ label: 'Upload pack zip', path: 'inbox', accept: '.zip' }],
+    uploads: [{ label: 'Upload pack zip', path: 'inbox', accept: '.zip', dest: null, signature: 'Meshy_Queue.csv', hints: ['meshy', 'pack', 'models', 'mesh'] }],
     statusFile: 'STATUS.md',
     actions: [
       {
@@ -246,4 +251,22 @@ export function uploadWorkflow(site, upload) {
   if (upload.path === 'patches' || upload.path.startsWith('patches/')) return 'patch-to-pr.yml';
   if (site.repo.endsWith('/meshy-studio')) return 'meshy-queue.yml';
   return 'zip-to-pr.yml';
+}
+
+// Every place a zip can go, for the upload wizard: { site, upload, repo, dest, inbox }.
+export function zipTargets(sites = SITES) {
+  const out = [];
+  for (const s of sites) {
+    for (const u of s.uploads || []) {
+      if (!/zip/.test(u.accept)) continue;
+      out.push({
+        id: `${s.id}:${u.path}`, site: s, upload: u, repo: s.repo, dest: u.dest, inbox: u.path,
+        hints: u.hints || [], signature: u.signature,
+        // Copies of the same game in different sites share this key, so the wizard can offer "both".
+        sameAs: u.dest ? u.dest.split('/').pop().toLowerCase() : null,
+        label: `${s.name}: ${u.label.replace(/^Upload /, '').replace(/ zip\b/, '')}`,
+      });
+    }
+  }
+  return out;
 }

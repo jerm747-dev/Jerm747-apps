@@ -1,7 +1,9 @@
 import { createClient, GitHubError, relativeTime, safeFileName, UPLOAD_MAX_BYTES, UPLOAD_WARN_BYTES } from './github.js';
-import { SITES, cleanInputs, defaultInputs, matchesPrBranch, trackTargets, uploadWorkflow, stepProgress } from './sites.js';
+import { SITES, cleanInputs, defaultInputs, matchesPrBranch, trackTargets, uploadWorkflow, stepProgress, zipTargets } from './sites.js';
 import { deployBarModel, formatElapsed } from './deploybar.js';
 import { deployNotices, readVersions, apkVersion, releaseVersion, isNewer } from './deploys.js';
+import { openZip } from './zipread.js';
+import { suggest, scoreTarget, confidence, clashes, nextStep, cleanFiles } from './wizard-match.js';
 import { renderSongUpload } from './songs.js';
 
 const store = {
@@ -82,6 +84,7 @@ export function route() {
   if (page === 'site' && SITES.some((s) => s.id === id)) return renderSite(SITES.find((s) => s.id === id));
   if (page === 'activity') return renderActivity();
   if (page === 'admin') return renderAdmin();
+  if (page === 'wizard') return renderWizard();
   if (page === 'deploys' && id) return renderDeployHistory(SITES.find((x) => x.id === id), hash.split('/')[2]);
   if (page === 'deploys') return renderDeploys();
   if (page === 'web') return renderWeb(id);
@@ -92,6 +95,8 @@ export function route() {
 function renderHome() {
   put(main(), 
     h('h2', {}, 'Console'),
+    h('a', { class: 'card wizard-card', href: '#/wizard', id: 'open-wizard' },
+      h('strong', {}, 'Upload wizard'), h('span', { class: 'muted small' }, 'Pick one or more zips. It looks inside, works out where each one goes, asks about anything unclear, then uploads and tells you the next step.')),
     h('div', { class: 'grid' }, SITES.map((s) =>
       h('a', { class: 'card site-card', href: `#/site/${s.id}`, dataset: { site: s.id } },
         h('strong', {}, s.name), h('span', { class: 'muted' }, s.subtitle),
@@ -119,7 +124,7 @@ function renderSite(site) {
     h('div', { class: 'row' }, h('a', { href: '#/', class: 'back' }, '‹ Console'), site.url ? link(site.url, 'Open site ↗') : null),
     h('h2', {}, site.name),
     h('p', { class: 'muted' }, `${site.subtitle} · ${site.repo}`),
-    (site.uploads || []).map((u) => uploadCard(site, u)),
+    (site.uploads || []).filter((u) => !u.hidden).map((u) => uploadCard(site, u)),
     site.songUpload ? renderSongUpload(site, gh, { h, toast, guard, confirmBox, fileToBase64, onUploaded: () => setTimeout(() => loadRuns(site), 5000) }) : null,
     site.id === 'meshy' ? meshyPcCard() : null,
     site.prBranches ? h('section', { class: 'card' }, h('h3', {}, 'Waiting to merge'), prBox) : null,
@@ -134,6 +139,28 @@ function renderSite(site) {
     .catch((e) => { statusBox.textContent = e.message; });
 }
 
+// Commits one file to an upload folder, with the activity bar showing the upload and then the
+// workflow that picks it up. Shared by the site pages and the upload wizard.
+export async function uploadToInbox(site, cfg, name, b64) {
+  const upId = `${Date.now()}-${name}-${Math.random()}`;
+  uploadsInFlight.set(upId, { name, repo: site.repo, percent: 0 });
+  drawBar();
+  let res;
+  try {
+    res = await gh.putFile(site.repo, `${cfg.path}/${name}`, b64, `Upload ${name} from the admin app`, 'main', {
+      onProgress: (f) => { const u = uploadsInFlight.get(upId); if (u) { u.percent = Math.round(f * 100); drawBar(); } },
+    });
+  } finally {
+    uploadsInFlight.delete(upId);
+    drawBar();
+  }
+  toast(`Uploaded ${name}.`, 'success');
+  const wf = uploadWorkflow(site, cfg);
+  const t = trackTargets().find((x) => x.repo === site.repo && x.workflow === wf);
+  noteStarted(t ? t.label : wf, site.repo, wf);
+  return res;
+}
+
 function uploadCard(site, cfg) {
   const input = h('input', { type: 'file', accept: cfg.accept, 'aria-label': cfg.label });
   const btn = h('button', { class: 'primary' }, cfg.label);
@@ -146,22 +173,7 @@ function uploadCard(site, cfg) {
     const name = safeFileName(file.name);
     btn.textContent = 'Uploading...';
     const b64 = await fileToBase64(file);
-    const upId = `${Date.now()}-${name}`;
-    uploadsInFlight.set(upId, { name, repo: site.repo, percent: 0 });
-    drawBar();
-    let res;
-    try {
-      res = await gh.putFile(site.repo, `${cfg.path}/${name}`, b64, `Upload ${name} from the admin app`, 'main', {
-        onProgress: (f) => { const u = uploadsInFlight.get(upId); if (u) { u.percent = Math.round(f * 100); drawBar(); } },
-      });
-    } finally {
-      uploadsInFlight.delete(upId);
-      drawBar();
-    }
-    toast(`Uploaded ${name}.`, 'success');
-    const wf = uploadWorkflow(site, cfg);
-    const t = trackTargets().find((x) => x.repo === site.repo && x.workflow === wf);
-    noteStarted(t ? t.label : wf, site.repo, wf);
+    const res = await uploadToInbox(site, cfg, name, b64);
     input.value = '';
     setTimeout(() => { loadRuns(site); if (site.prBranches) loadPrs(site); }, 4000);
     return res;
@@ -403,6 +415,146 @@ async function renderDeployHistory(site, runId) {
           h('ul', { class: 'file-list' }, f.files.map((p) => h('li', {}, p)), f.more ? h('li', { class: 'muted' }, `... and ${f.more} more`) : null)))
         : h('p', { class: 'muted small' }, 'This run has no file list. Deploys made before the file list was added (or that failed early) don’t have one.'));
   } catch (e) { put(box, h('p', { class: 'warn' }, e.message)); }
+}
+
+
+// ---------- upload wizard: pick zips, it works out where they go ----------
+let wizTrees = new Map(); // `${repo}|${dest}` -> Set of paths (cached for this session)
+
+function u8ToBase64(u8) {
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+async function loadTrees(targets, say) {
+  const byLen = [...targets].filter((t) => t.dest !== null && t.dest !== undefined).sort((a, b) => a.dest.length - b.dest.length);
+  for (const t of byLen) {
+    const key = `${t.repo}|${t.dest}`;
+    if (wizTrees.has(key)) continue;
+    // Reuse an already-loaded parent folder from the same repo instead of asking GitHub again.
+    const parent = [...wizTrees.entries()].find(([k, v]) => {
+      const [repo, d] = k.split('|');
+      return repo === t.repo && v.complete && (d === '' || t.dest.startsWith(d + '/'));
+    });
+    if (parent) {
+      const [k, v] = parent;
+      const d = k.split('|')[1];
+      const prefix = d ? t.dest.slice(d.length + 1) + '/' : t.dest + '/';
+      const sub = new Set([...v.set].filter((p) => p.startsWith(prefix)).map((p) => p.slice(prefix.length)));
+      wizTrees.set(key, { set: sub, complete: true });
+      continue;
+    }
+    say(`Comparing with ${t.repo.split('/')[1]}/${t.dest || ''}...`);
+    try {
+      const tr = await gh.tree(t.repo, t.dest);
+      wizTrees.set(key, { set: new Set(tr.files), complete: !tr.truncated });
+    } catch { wizTrees.set(key, { set: null, complete: false }); }
+  }
+  return targets.map((t) => ({ ...t, tree: t.dest === null || t.dest === undefined ? null : (wizTrees.get(`${t.repo}|${t.dest}`) || {}).set || null }));
+}
+
+const CONF_LABEL = { high: 'Strong match', medium: 'Likely', low: 'Weak match', none: 'No match' };
+
+function renderWizard() {
+  const input = h('input', { type: 'file', accept: '.zip,application/zip', multiple: true, id: 'wiz-files', 'aria-label': 'Zips' });
+  const look = h('button', { class: 'primary', id: 'wiz-look' }, 'Look inside');
+  const status = h('p', { class: 'muted small', id: 'wiz-status' });
+  const out = h('div', { id: 'wiz-out' });
+  put(main(), h('a', { href: '#/', class: 'back' }, '‹ Console'), h('h2', {}, 'Upload wizard'),
+    h('section', { class: 'card' },
+      h('p', { class: 'small' }, 'Pick one or more zips, including a zip of zips. The wizard reads what’s inside, compares the folders and file names with your repos, and suggests where each one goes. Nothing is uploaded until you confirm.'),
+      input, look, status),
+    out);
+  look.addEventListener('click', () => guard(look, async () => {
+    const picked = [...(input.files || [])];
+    if (!picked.length) return toast('Pick at least one zip.', 'error');
+    const say = (t) => { status.textContent = t; };
+    let items = [];
+    for (const f of picked) {
+      say(`Reading ${f.name}...`);
+      try { items.push(...await openZip(f.name, new Uint8Array(await f.arrayBuffer()))); } catch (e) { items.push({ name: f.name, error: e.message }); }
+    }
+    const targets = await loadTrees(zipTargets(), say);
+    say(`Looked inside ${items.length} zip${items.length === 1 ? '' : 's'}.`);
+    renderPlan(out, items, targets);
+  }));
+}
+
+function renderPlan(out, items, targets) {
+  const plan = [];
+  const cards = items.map((it, idx) => {
+    if (it.error) return h('section', { class: 'card wiz-item bad' }, h('h3', {}, it.name), h('p', { class: 'warn' }, `Couldn’t read it: ${it.error}`));
+    if (it.bundle) {
+      return h('section', { class: 'card wiz-item', dataset: { wizItem: it.name } }, h('h3', {}, it.name),
+        h('p', { class: 'muted small' }, `A bundle of ${it.inner.length} zip${it.inner.length === 1 ? '' : 's'}. Each one is listed below on its own.`),
+        it.readme ? h('details', { open: true }, h('summary', {}, 'Notes in the bundle'), h('pre', { class: 'status-file' }, it.readme.slice(0, 2000))) : null);
+    }
+    const res = suggest(it, targets);
+    const entry = { name: it.name, item: it, targetIds: [], res };
+    plan.push(entry);
+    const tooBig = it.size > UPLOAD_MAX_BYTES;
+    const sel = h('select', { 'aria-label': `Where ${it.name} goes`, dataset: { wizSelect: it.name } });
+    const opts = [];
+    if (res.copies.length) opts.push({ value: [res.best, ...res.copies].map((r) => r.target.id).join(','), text: `All copies: ${[res.best, ...res.copies].map((r) => r.target.label).join(' + ')}` });
+    for (const r of res.ranked) opts.push({ value: r.target.id, text: `${r.target.label}${r.score > 0 ? ` (${Math.max(0, Math.min(100, r.score))})` : ''}` });
+    opts.push({ value: '', text: 'Skip this zip' });
+    const initial = tooBig || res.confidence === 'none' ? '' : res.best.target.id;
+    for (const o of opts) sel.append(h('option', { value: o.value, selected: o.value === initial }, o.text));
+    const why = h('ul', { class: 'small why' });
+    const next = h('p', { class: 'small next' });
+    const update = () => {
+      entry.targetIds = sel.value ? sel.value.split(',') : [];
+      const first = targets.find((t) => t.id === entry.targetIds[0]);
+      if (!first) { put(why); put(next, h('span', { class: 'muted' }, 'Skipped. Nothing will be uploaded.')); }
+      else {
+        const sc = scoreTarget(it, first);
+        put(why, sc.reasons.length ? sc.reasons.map((r) => h('li', {}, r)) : h('li', { class: 'muted' }, 'No direct evidence; you picked this one.'));
+        put(next, h('strong', {}, 'Next: '), nextStep(first), ' ',
+          ...entry.targetIds.map((id) => { const t = targets.find((x) => x.id === id); return h('span', { class: 'muted' }, `→ ${t.repo.split('/')[1]}/${t.inbox}/`); }));
+      }
+      drawClashes();
+    };
+    sel.addEventListener('change', update);
+    const card = h('section', { class: `card wiz-item conf-${res.confidence}`, dataset: { wizItem: it.name } },
+      h('div', { class: 'row' }, h('h3', {}, it.name), h('span', { class: `badge conf ${res.confidence}` }, CONF_LABEL[res.confidence])),
+      h('p', { class: 'muted small' }, `${(it.size / 1048576).toFixed(1)} MB · ${it.files.length} files${it.from ? ` · inside ${it.from}` : ''}`),
+      tooBig ? h('p', { class: 'warn' }, `Too big for the app (limit ${UPLOAD_MAX_BYTES / 1048576} MB). Upload it from a computer instead.`) : null,
+      res.questions.length ? h('ul', { class: 'questions' }, res.questions.map((q) => h('li', {}, q))) : null,
+      h('label', {}, 'Send it to', sel), why, next,
+      it.readme ? h('details', {}, h('summary', {}, 'README in this zip'), h('pre', { class: 'status-file' }, it.readme.slice(0, 2000))) : null);
+    if (tooBig) sel.disabled = true;
+    setTimeout(update, 0);
+    return card;
+  });
+  const clashBox = h('div', { id: 'wiz-clashes' });
+  const go = h('button', { class: 'primary', id: 'wiz-upload' }, 'Upload');
+  const done = h('div', { id: 'wiz-done' });
+  function drawClashes() {
+    const c = clashes(plan.filter((p) => p.targetIds.length));
+    put(clashBox, c.map((x) => h('p', { class: 'warn small' }, x)));
+    const n = plan.reduce((t, p) => t + p.targetIds.length, 0);
+    go.textContent = n ? `Upload ${n} zip${n === 1 ? '' : 's'}` : 'Nothing to upload';
+    go.disabled = !n;
+  }
+  go.addEventListener('click', () => guard(go, async () => {
+    const jobs = plan.flatMap((p) => p.targetIds.map((id) => ({ p, t: targets.find((x) => x.id === id) })));
+    const list = jobs.map(({ p, t }) => `${p.name} → ${t.label}`).join('\n');
+    if (!(await confirmBox(`Upload ${jobs.length} zip${jobs.length === 1 ? '' : 's'}?`, list, 'Upload'))) return;
+    const results = [];
+    for (const { p, t } of jobs) {
+      try {
+        await uploadToInbox(t.site, t.upload, safeFileName(p.name), u8ToBase64(p.item.bytes));
+        results.push(h('li', {}, h('strong', {}, `${p.name} → ${t.label}. `), nextStep(t), ' ', h('a', { href: `#/site/${t.site.id}` }, `Open ${t.site.name} ›`)));
+      } catch (e) {
+        results.push(h('li', { class: 'warn' }, `${p.name}: ${e.message}`));
+      }
+    }
+    put(done, h('section', { class: 'card' }, h('h3', {}, 'Done. What happens next'), h('ul', { class: 'next-steps' }, results),
+      h('p', { class: 'muted small' }, 'The bar at the top follows each upload through GitHub.')));
+  }));
+  put(out, cards, clashBox, plan.length ? go : null, done);
+  drawClashes();
 }
 
 // ---------- admin pages: each site's own admin, opened in the phone's browser ----------

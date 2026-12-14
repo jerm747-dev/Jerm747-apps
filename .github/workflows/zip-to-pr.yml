@@ -1,4 +1,4 @@
-# Zip inbox: commit a .zip into inbox/games/, inbox/dev/, inbox/flowtainment/ or inbox/747gp/ on main
+# Zip inbox: commit a .zip into inbox/<target>/ on main (targets: see inbox/README.md)
 # (from the admin app, the GitHub app, or github.com "Add file → Upload files") and this unpacks it
 # over that site's folder on a new branch and opens a pull request. Nothing is deleted.
 name: Zip to PR
