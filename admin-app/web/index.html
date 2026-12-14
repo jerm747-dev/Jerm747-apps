@@ -10,14 +10,14 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <header><h1>747 Hover Deck</h1></header>
+  <header class="row"><h1>747 Hover Deck</h1><span id="hdr-version" class="muted small"></span></header>
   <div id="deploy-bar" hidden aria-live="polite"></div>
   <main id="main" aria-live="polite"></main>
   <nav aria-label="Main">
     <button data-page="home">Console</button>
     <button data-page="web">Websites</button>
+    <button data-page="deploys">Deploys</button>
     <button data-page="admin">Admin</button>
-    <button data-page="activity">Activity</button>
     <button data-page="settings">Settings</button>
   </nav>
   <div id="toasts" aria-live="assertive"></div>

@@ -44,6 +44,8 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(true); // the file picker returns content:// uris
         s.setMediaPlaybackRequiresUserGesture(true);
+        // Lets the page show which APK version is installed (Deploys tab, header).
+        s.setUserAgentString(s.getUserAgentString() + " HoverDeck/" + BuildConfig.VERSION_NAME);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, false);
 
         web.setWebViewClient(new WebViewClient() {

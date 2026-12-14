@@ -42,9 +42,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          # The tests also read the version files the app shows (sites, games, 747 Heavy).
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            admin-app
-            .github
+            /admin-app/
+            /.github/
+            /jerm747-dev/package.json
+            /jerm747-games/package.json
+            /jerm747-games/public/projects/*/project.json
+            /jerm747-dev/public/sites/747-heavy/data/
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -72,6 +78,7 @@ jobs:
         working-directory: admin-app/android
     env:
       VARIANT: ${{ inputs.variant || 'release' }}
+      HOVER_BUILD_NUMBER: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -117,7 +124,8 @@ jobs:
       - name: Collect APK
         id: apk
         run: |
-          version=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" app/build.gradle | head -1)
+          version="$(cat ../VERSION | tr -d '[:space:]').${HOVER_BUILD_NUMBER}"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/out"
           f=$(ls app/build/outputs/apk/"$VARIANT"/*.apk | head -1)
           [ -n "$f" ] || { echo "::error::No APK found"; exit 1; }
@@ -147,10 +155,17 @@ jobs:
           tag=hover-deck-latest
           apk=$(ls "$RUNNER_TEMP"/out/*.apk | head -1)
           cp "$apk" "$RUNNER_TEMP/747-Hover-Deck.apk"
-          notes="Latest 747 Hover Deck build from main (${GITHUB_SHA::7}, $(basename "$apk")). Built by run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          version="${{ steps.apk.outputs.version }}"
+          notes="747 Hover Deck v${version}: newest build from main (${GITHUB_SHA::7}). Built by run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          cp "$apk" "$RUNNER_TEMP/747-Hover-Deck-v${version}.apk"
           if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit "$tag" -R "$GITHUB_REPOSITORY" --notes "$notes" --target "$GITHUB_SHA"
+            gh release edit "$tag" -R "$GITHUB_REPOSITORY" --title "747 Hover Deck v${version}" --notes "$notes"
           else
-            gh release create "$tag" -R "$GITHUB_REPOSITORY" --title "747 Hover Deck (latest)" --notes "$notes" --target "$GITHUB_SHA" --latest=false
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --title "747 Hover Deck v${version}" --notes "$notes" --target "$GITHUB_SHA" --latest=false
           fi
           gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber "$RUNNER_TEMP/747-Hover-Deck.apk"
+          # Keep only the newest versioned copy next to the fixed-name one.
+          for old in $(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -E '^747-Hover-Deck-v' | grep -v "v${version}.apk" || true); do
+            gh release delete-asset "$tag" "$old" -R "$GITHUB_REPOSITORY" -y
+          done
+          gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber "$RUNNER_TEMP/747-Hover-Deck-v${version}.apk"

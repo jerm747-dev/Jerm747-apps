@@ -4,6 +4,10 @@
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { serve } from './serve.mjs';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -11,7 +15,7 @@ const { chromium } = require('playwright');
 const server = await serve(0);
 const base = `http://127.0.0.1:${server.address().port}/index.html`;
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
-const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
+const page = await browser.newPage({ viewport: { width: 412, height: 915 }, userAgent: 'Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile Safari/537.36 HoverDeck/0.3.10-debug' });
 const calls = [];
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
@@ -58,6 +62,18 @@ await page.route('https://api.github.com/**', async (route) => {
   if (p.endsWith('/git/trees')) return json(201, { sha: 'new-tree' });
   if (p.endsWith('/git/commits') && call.method === 'POST') return json(201, { sha: 'new-commit' });
   if (p.endsWith('/git/refs') && call.method === 'POST') return json(201, { ref: call.body.ref });
+  if (p === '/repos/jerm747-dev/Jerm747-apps/releases/tags/hover-deck-latest') return json(200, { name: '747 Hover Deck v0.3.12', body: '' });
+  if (/\/check-runs\/\d+\/annotations$/.test(p)) return json(200, [
+    { title: 'Deploy files', message: 'files 3 of 1200\ngames/747gp/index.html\ngames/747gp/cars/car.js\ndata/library.json' },
+    { title: 'Something else', message: 'ignore me' },
+  ]);
+  if (/\/actions\/runs\/\d+\/jobs$/.test(p) && !p.endsWith('/777/jobs') && !p.endsWith('/888/jobs') && !p.endsWith('/900/jobs')) {
+    return json(200, { jobs: [{ id: 4242, name: 'jerm747.dev/sites/747-heavy', status: 'completed', completed_at: new Date().toISOString(), steps: [] }] });
+  }
+  if (p.startsWith('/repos/jerm747-dev/Jerm747-apps/contents/jerm747-dev/public/sites/747-heavy/data/library.json')) {
+    return json(200, { content: readFileSync(join(REPO_ROOT, 'jerm747-dev/public/sites/747-heavy/data/library.json')).toString('base64') });
+  }
+  if (/\/contents\/.*(package|project)\.json$/.test(p)) return json(200, { content: Buffer.from('{"version":"9.9.9"}').toString('base64') });
   if (p.includes('/contents/STATUS.md')) return json(200, { content: Buffer.from('# Meshy queue\n3 of 10 jobs done').toString('base64') });
   if (p.includes('/contents/') && call.method === 'GET') return json(404, { message: 'Not Found' });
   if (p.includes('/contents/') && call.method === 'PUT') return json(201, { commit: { html_url: 'https://github.com/commit/1' } });
@@ -265,6 +281,44 @@ try {
     zipRuns[0] = { ...zipRuns[0], status: 'completed', conclusion: 'success' };
     await page.waitForFunction(() => /Pull request opened on GitHub/.test(document.querySelector('#deploy-bar')?.textContent || ''), null, { timeout: 15000 });
     zipRuns = null;
+  });
+
+  await step('header shows the installed APK version', async () => {
+    assert.equal(await page.textContent('#hdr-version'), 'v0.3.10-debug');
+  });
+
+  await step('Deploys tab: app version with update, last deploy per site with file count, versions', async () => {
+    devSiteRuns = [
+      { ...run(950, 'completed', 'success'), display_title: 'Deploy jerm747.dev/sites/747-heavy', created_at: '2026-12-14T03:00:00Z', run_started_at: '2026-12-14T03:00:05Z' },
+      { ...run(949, 'completed', 'success'), display_title: 'Deploy jerm747.dev/sites/flowtainment', created_at: '2026-12-14T02:00:00Z' },
+    ];
+    await page.click('nav button[data-page=deploys]');
+    await page.waitForSelector('#app-version');
+    assert.equal(await page.textContent('#app-version'), 'v0.3.10-debug');
+    await page.waitForFunction(() => /Download v0\.3\.12/.test(document.querySelector('#main').textContent));
+    const heavy = page.locator('[data-deploy-site=heavy]');
+    await heavy.locator('text=3 files uploaded').waitFor({ timeout: 10000 });
+    assert.equal(await page.locator('[data-deploy-site=flowtainment] .last-deploy a').getAttribute('href'), '#/deploys/flowtainment/949');
+    await heavy.locator('text=v0.2.2 HD').waitFor();
+    assert.match(await heavy.textContent(), /747 GP \(on 747 Heavy\)\s*v1\.3\.\d+/);
+    assert.match(await heavy.textContent(), /Wave Run 747 \(on 747 Heavy\)\s*v0\.\d+/);
+    await page.locator('[data-deploy-site=games]').locator('text=v9.9.9').first().waitFor();
+    if (process.env.SHOT_DEPLOYS) await page.screenshot({ path: process.env.SHOT_DEPLOYS, fullPage: true });
+  });
+
+  await step('Deploys: history and one deploy with timestamps and its changed files', async () => {
+    await page.locator('[data-deploy-site=heavy] a:has-text("History")').click();
+    await page.waitForSelector('.run-list li a');
+    await page.locator('.run-list li a').first().click();
+    await page.waitForSelector('.file-list li');
+    const files = await page.$$eval('.file-list li', (els) => els.map((e) => e.textContent));
+    assert.deepEqual(files, ['games/747gp/index.html', 'games/747gp/cars/car.js', 'data/library.json']);
+    assert.match(await page.textContent('#main'), /3 of 1,200 files uploaded/);
+    assert.match(await page.textContent('#main'), /Started/);
+    assert.match(await page.textContent('#main'), /Finished/);
+    const hist = await page.evaluate(() => location.hash);
+    assert.equal(hist, '#/deploys/heavy/950');
+    devSiteRuns = null;
   });
 
   await step('Activity lists every action', async () => {

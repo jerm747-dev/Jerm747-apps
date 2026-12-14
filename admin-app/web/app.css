@@ -58,3 +58,9 @@ nav button { font-size: 14px; padding: 10px 4px; }
 .badge.gh { background: #e6e9ef; color: #111318; }
 .deploy-item .grow { flex: 1; min-width: 0; }
 .deploy-item .row { justify-content: flex-start; }
+.kv { display: flex; gap: 8px; align-items: baseline; padding: 3px 0; flex-wrap: wrap; } .kv > :first-child { min-width: 9em; }
+.row.start { justify-content: flex-start; flex-wrap: wrap; }
+a.plain { color: inherit; text-decoration: none; }
+.file-list { list-style: none; padding: 0; margin: 0; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; max-height: 50vh; overflow: auto; word-break: break-all; }
+.last-deploy { margin: 4px 0 8px; } .versions { border-top: 1px solid var(--line); padding-top: 6px; }
+header.row { justify-content: space-between; }

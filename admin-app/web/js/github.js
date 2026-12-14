@@ -78,6 +78,18 @@ export function createClient({ token, fetchImpl = globalThis.fetch, api = API } 
       return (data.workflow_runs || []).map(summarizeRun);
     },
 
+    // Jobs of one run, with their steps (for progress) and ids (for annotations).
+    jobs: async (repo, runId) => {
+      const data = await request('GET', `${repoPath(repo)}/actions/runs/${Number(runId)}/jobs`, { what: 'read the run' });
+      return data.jobs || [];
+    },
+
+    // Notices a job wrote with ::notice:: (the deploy file list lives there).
+    annotations: (repo, jobId) =>
+      request('GET', `${repoPath(repo)}/check-runs/${Number(jobId)}/annotations?per_page=50`, { what: 'read the run notes' }),
+
+    releaseByTag: (repo, tag) => request('GET', `${repoPath(repo)}/releases/tags/${enc(tag)}`, { what: `read release ${tag}` }),
+
     pulls: async (repo) => {
       const data = await request('GET', `${repoPath(repo)}/pulls?state=open&per_page=30`, { what: `list pull requests in ${repo}` });
       return data.map((p) => ({ number: p.number, title: p.title, branch: p.head && p.head.ref, url: p.html_url, draft: !!p.draft }));

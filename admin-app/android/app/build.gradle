@@ -9,15 +9,21 @@ def copyWeb = tasks.register('copyWeb', Sync) {
     into(new File(webAssets, 'web'))
 }
 
+// Version: admin-app/VERSION holds major.minor (e.g. 0.3). Cloud builds pass the build number,
+// so each APK is 0.3.<build> with a versionCode that always goes up. Local builds say "-local".
+def baseVersion = rootProject.file('../VERSION').text.trim()
+def buildNumber = System.getenv('HOVER_BUILD_NUMBER')
+
 android {
     namespace 'com.jerm747.admin'
     compileSdk 35
+    buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'com.jerm747.admin'
         minSdk 26
         targetSdk 35
-        versionCode 4
-        versionName '0.2.2'
+        versionCode buildNumber ? 100 + buildNumber.toInteger() : 1
+        versionName buildNumber ? "${baseVersion}.${buildNumber}" : "${baseVersion}.0-local"
     }
     sourceSets { main { assets.srcDir(webAssets) } }
 

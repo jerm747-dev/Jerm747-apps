@@ -29,6 +29,17 @@ echo "$COUNT of $TOTAL files to upload."
   echo '```'; head -n 200 changed-paths.txt; [[ $COUNT -gt 200 ]] && echo "... and $((COUNT-200)) more"; echo '```'
 } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
+# 2b. Record the file list on the run as a notice, so the 747 Hover Deck Deploys tab can show it
+#     (GitHub keeps annotations with the run; first line is machine-readable).
+{
+  printf 'files %s of %s%s\n' "$COUNT" "$TOTAL" "$([[ "$DRY" == "true" ]] && echo ' (dry run, nothing uploaded)')"
+  head -n 400 changed-paths.txt | sed 's#^\./##'
+  if [[ $COUNT -gt 400 ]]; then echo "... and $((COUNT-400)) more"; fi
+} > deploy-notice.txt
+msg="$(sed -e 's/%/%25/g' -e 's/\r/%0D/g' deploy-notice.txt | awk 'BEGIN{ORS="%0A"} {print}')"
+echo "::notice title=Deploy files::${msg%\%0A}"
+rm -f deploy-notice.txt
+
 if [[ "$DRY" == "true" ]]; then echo "Dry run: nothing uploaded."; exit 0; fi
 if [[ $COUNT -eq 0 ]]; then echo "Nothing changed."; exit 0; fi
 

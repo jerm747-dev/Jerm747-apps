@@ -1,6 +1,8 @@
 {
  "studio": {
   "name": "747 Heavy",
+  "version": "0.2.2",
+  "build": "HD",
   "line": "Independent 3D games by Jerm747. This site is the open library: specs, references, decisions and history for every game.",
   "log": [
    {

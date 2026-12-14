@@ -4,8 +4,9 @@ One phone app for pushing the buttons: upload a zip, merge what it produced, dep
 runs. Organised by site: **Games**, **Music**, **Dev**, **Flowtainment**, **747 Heavy** and **Meshy Studio**.
 
 Tabs: **Console** (one page per site), **Websites** (the live sites inside the app, with Reload),
-**Admin** (each site's admin pages, opened in your browser so saved sign-ins work), **Activity** and
-**Settings**. While a deploy is running, a progress bar with the current step stays at the top of every
+**Deploys** (last deploy per site with time and file count, tap through to the exact files a deploy
+sent; the versions in the repo for each site and game; this app's version and whether a newer build
+is out), **Admin** (each site's admin pages, opened in your browser so saved sign-ins work) and **Settings**. While a deploy is running, a progress bar with the current step stays at the top of every
 tab; when it finishes it says so and offers **Reload site**. (GitHub reports progress per step, so the
 bar moves step by step; the upload step is the long one.)
 
@@ -35,6 +36,12 @@ Make a key on your PC with
 then `base64 -w0 admin.jks` (or `certutil -encode` on Windows) for the first secret. Without them the
 build uses a throwaway key and you have to uninstall before installing a newer one.
 
+## Version number
+
+`admin-app/VERSION` holds the major.minor (`0.3`). Every cloud build adds its build number, so APKs
+are `0.3.<build>` and always count up. The header shows the installed version, the Deploys tab shows
+it next to the newest build, and the download page names the version too.
+
 ## First run: the token
 
 Make a **fine-grained personal access token** (github.com → Settings → Developer settings →
@@ -42,7 +49,7 @@ Fine-grained tokens):
 
 - Repository access: `Jerm747-apps`, `jerm747-player`, `meshy-studio`.
 - Permissions: **Actions** read and write, **Contents** read and write, **Pull requests** read and write
-  (Metadata read is added automatically).
+  and **Checks** read, which the Deploys tab uses for file lists on the private music repo (Metadata read is added automatically).
 
 Paste it in Settings. It is stored only on the phone (app storage), and **Save and check** confirms it works.
 
