@@ -4,7 +4,7 @@
   "description": "Race the same buoy courses with WebGPU or a lightweight WebGL 2 chase camera. A top-down view is available on devices without either renderer.",
   "kind": "game",
   "status": "playable",
-  "version": "0.16",
+  "version": "0.17",
   "controls": [
     "gamepad",
     "keyboard",

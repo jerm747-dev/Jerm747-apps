@@ -106,6 +106,37 @@ button:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
 #menu .card{margin-bottom:8px;max-height:100%;overflow-y:auto}
 .rider{display:flex;gap:12px;align-items:center}
 .rider img{width:64px;height:64px;border-radius:50%;object-fit:cover;object-position:50% 30%;border:2px solid var(--sea);background:#cfc9d6;flex:none}
+.rider{display:flex;gap:12px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:1px solid transparent;border-radius:10px;padding:4px 8px 4px 4px;cursor:pointer;pointer-events:auto}
+.rider:hover{border-color:var(--line);background:rgba(95,224,230,.06)}
+.rider img{border-color:var(--rc,var(--sea))!important}
+.rider>div{flex:1;min-width:0}
+.rider-change{font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--rc,var(--sea));border:1px solid currentColor;border-radius:999px;padding:4px 9px;flex:none}
+/* Player select: a low panel over the live water, the rider turning on the swell above it. */
+#selectMenu{background:linear-gradient(180deg,rgba(5,7,15,0) 40%,rgba(5,7,15,.55));align-items:end}
+#selectMenu .card{margin-bottom:8px;max-height:100%;overflow-y:auto;gap:12px;border-color:color-mix(in srgb,var(--rc) 45%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--rc) 18%,transparent),0 18px 40px rgba(0,0,0,.4);touch-action:pan-y}
+.sel-top{display:flex;justify-content:space-between;align-items:center}
+.sel-main{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;gap:6px}
+.sel-arrow{width:40px;height:56px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--rc);font:700 30px/1 var(--display);cursor:pointer}
+.sel-arrow:hover{background:color-mix(in srgb,var(--rc) 16%,transparent)}
+.sel-info{text-align:center;min-height:104px}
+.sel-info h2{font-family:var(--display);font-size:24px;letter-spacing:.02em;margin:2px 0 2px;line-height:1.1}
+.sel-role{font:600 10px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--rc)}
+.sel-ski{font-size:12px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.sel-line{font-size:13px;line-height:1.45;margin-top:6px;color:var(--ink)}
+.stats{display:grid;gap:6px}
+.stat{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:10px}
+.bar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.bar i{height:8px;border-radius:2px;background:rgba(255,255,255,.1);transition:background .2s,box-shadow .2s}
+.bar[data-n="1"] i:nth-child(-n+1),.bar[data-n="2"] i:nth-child(-n+2),.bar[data-n="3"] i:nth-child(-n+3),.bar[data-n="4"] i:nth-child(-n+4),.bar[data-n="5"] i:nth-child(-n+5){background:var(--rc);box-shadow:0 0 8px color-mix(in srgb,var(--rc) 50%,transparent)}
+.sel-roster{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sel-roster button{display:grid;justify-items:center;gap:4px;padding:6px 2px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dim);font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.sel-roster img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 30%;border:2px solid transparent;background:#1a2233}
+.sel-roster button[aria-pressed="true"]{border-color:var(--c);color:var(--ink);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.sel-roster button[aria-pressed="true"] img{border-color:var(--c)}
+.sel-btns{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+#selectMenu[data-loading] #selName::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-radius:50%;background:var(--rc);vertical-align:middle;animation:selpulse .7s infinite alternate}
+@keyframes selpulse{to{opacity:.2}}
+@media (max-height:620px){ .sel-line{display:none} .sel-info{min-height:0} .sel-roster img{width:30px;height:30px} }
 .rider b{display:block;font-family:var(--display);font-size:15px;letter-spacing:.03em}
 .story-link{display:block;margin:2px 0 10px;padding:8px 12px;border:1px solid #5fe0e655;border-radius:10px;color:var(--ink);text-decoration:none;font-size:13px;background:#5fe0e612}.story-link b{color:var(--sea);font-family:var(--display);letter-spacing:.08em;text-transform:uppercase;margin-right:6px}
 .rider span{font-size:11px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
@@ -180,7 +211,7 @@ button:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
   <div class="card plate">
     <img src="./v014/key.jpg" class="banner" id="menuArt" alt="Rider carving through the surf at sunset"><h1>Wave Run <b>747</b> <span class="ver vchip"></span> <span id="viewLabel" class="view-chip"></span></h1>
     <p id="boot" role="status">Opening the course…</p><button class="go" id="startBtn" disabled>Start</button>
-    <div class="rider"><img src="./v014/portrait.jpg" id="portrait" alt="Reese Monroe portrait"><div><b>Reese “Riptide” Monroe</b><span>on the Neon Wave 747</span></div></div>
+    <button type="button" class="rider" id="riderBtn" aria-label="Change rider"><img src="./v014/portrait.jpg" id="portrait" alt="Riptide portrait"><div><b>Reese “Riptide” Monroe</b><span class="rider-ski">on the Neon Wave 747</span></div><span class="rider-change" aria-hidden="true">Change</span></button>
     <p class="tag" id="tag">3 laps. Let's ride.</p>
     <a class="story-link" href="./story/pelican-bay.html"><b>Story</b> Pelican Bay · Riptide meets Mara “Skim” Bennett <span aria-hidden="true">→</span></a>
     <div class="row"><span class="k">Mode</span>
@@ -194,6 +225,33 @@ button:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
     <div class="row"><span class="k">Engine</span><span class="mixer"><input type="range" id="engineVolM" class="volume" min="0" max="100" step="5" value="100" aria-label="Engine volume"><output class="mixv">100%</output></span></div>
     <div class="row"><span class="k">Effects</span><span class="mixer"><input type="range" id="fxVolM" class="volume" min="0" max="100" step="5" value="100" aria-label="Effects volume"><output class="mixv">100%</output></span></div>
     <div class="row"><span class="k">Best</span><span class="v" id="bestMenu" style="font-size:16px">--</span></div>
+  </div>
+</div>
+<div class="overlay" id="selectMenu" hidden>
+  <div class="card plate sel" role="dialog" aria-labelledby="selTitle">
+    <div class="sel-top"><span class="k" id="selTitle">Choose your rider</span><span class="k" id="selCount">1 / 4</span></div>
+    <div class="sel-main">
+      <button type="button" class="sel-arrow" id="selPrev" aria-label="Previous rider">&#8249;</button>
+      <div class="sel-info" aria-live="polite">
+        <p class="sel-role" id="selRole"></p>
+        <h2 id="selName"></h2>
+        <p class="sel-ski" id="selSki"></p>
+        <p class="sel-line" id="selLine"></p>
+      </div>
+      <button type="button" class="sel-arrow" id="selNext" aria-label="Next rider">&#8250;</button>
+    </div>
+    <div class="stats" id="selStats">
+      <div class="stat" data-k="speed"><span class="k">Top speed</span><span class="bar"><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="stat" data-k="launch"><span class="k">Launch</span><span class="bar"><i></i><i></i><i></i><i></i><i></i></span></div>
+      <div class="stat" data-k="grip"><span class="k">Grip</span><span class="bar"><i></i><i></i><i></i><i></i><i></i></span></div>
+    </div>
+    <div class="sel-roster" id="selRoster">
+      <button type="button" style="--c:#5fe0e6" aria-pressed="true"><img src="./v014/portrait.jpg" alt=""><span>Riptide</span></button>
+      <button type="button" style="--c:#ff5fae" aria-pressed="false"><img src="./story/art/mara-portrait.webp" alt=""><span>Skim</span></button>
+      <button type="button" style="--c:#ffd23c" aria-pressed="false"><img src="./riders/drift-face.webp" alt=""><span>Drift</span></button>
+      <button type="button" style="--c:#ff7a1f" aria-pressed="false"><img src="./riders/coldsnap-face.webp" alt=""><span>Cold Snap</span></button>
+    </div>
+    <div class="sel-btns"><button type="button" class="ghost" id="selBack">Back</button><button type="button" class="go" id="selGo">Ride</button></div>
   </div>
 </div>
 <div class="overlay" id="pauseMenu" hidden>
@@ -213,4 +271,4 @@ button:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
 </div>
 
 <div class="fallback" id="fallback" hidden><div class="plate"><h2>Wave Run could not open</h2><p id="fbmsg"></p><button class="go" type="button" onclick="location.reload()">Retry</button></div></div>
-<script src="./race-0.15.js?v=211" onerror="document.getElementById('fbmsg').textContent='The racing code did not finish downloading. Check your connection and retry.';document.getElementById('fallback').hidden=false"></script></body></html>
+<script src="./race-0.15.js?v=212" onerror="document.getElementById('fbmsg').textContent='The racing code did not finish downloading. Check your connection and retry.';document.getElementById('fallback').hidden=false"></script></body></html>
