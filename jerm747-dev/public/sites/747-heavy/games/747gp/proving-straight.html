@@ -144,7 +144,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
   <div class="pedal" id="pGas"><div class="fill"></div><div class="ticks"></div><b>0</b><span>GAS</span></div>
 </div>
 <div id="msg"></div>
-<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.3.1</div>
+<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.3.0</div>
 
 <div id="startP" class="panel">
   <div class="card">
@@ -178,7 +178,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
     <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button><button data-v="3">COCKPIT</button></div></div>
     <div class="opt"><label>TELEMETRY</label><div class="seg" data-k="tele"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
     <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="e">MODEL E</button><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
-    <div class="note">MODEL E is the Rev E build: opening doors, molded cabin and working controls. In COCKPIT, hold V or hold the camera button while stopped to look down. HIGH / LOW are the original Wyvern and the rival LOD.</div>
+    <div class="note">MODEL E · CABIN 0.3.1 — opening doors, molded panels and working controls. In COCKPIT, hold V or hold the camera button while stopped to look down. HIGH / LOW are the original Wyvern and the rival LOD.</div>
     <div class="opt"><label>SKY</label><div class="seg" data-k="sky"><button data-v="morning">MORNING</button><button data-v="midday">MIDDAY</button><button data-v="golden">GOLDEN HOUR</button></div></div>
     <div class="opt"><label>QUEEN CITY</label><div class="seg" data-k="venue"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
     <div class="note">Grandstand, suites, pit road, garages, walls and fence from the Queen City V4 kit.</div>
@@ -684,7 +684,7 @@ function showPlayerModel(){
       MODEL.e.built={root,...buildModelE(root)};
     }
     const r=MODEL.e.built;CAR.body.add(r.root);CAR.cabin=r.cabin;CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;Object.assign(DOORS,{L:r.doors.L,R:r.doors.R,cfg:MODEL.e.E.fit.door,t:0});
-    $('load').textContent='MODEL E READY · '+Math.round(MODEL.e.tris/1000)+'K TRIS · DOORS: O OR 🚪 · COCKPIT: C';return;}
+    $('load').textContent='MODEL E READY · CABIN 0.3.1 · '+Math.round(MODEL.e.tris/1000)+'K TRIS · DOORS: O OR 🚪 · COCKPIT: C';return;}
   CAR.cabin=null;DOORS.L=DOORS.R=null;
   const M=SET.model==='low'&&MODEL.low?MODEL.low:MODEL.high;if(!M)return;
   for(const c of CAR.body.children.slice())CAR.body.remove(c);
