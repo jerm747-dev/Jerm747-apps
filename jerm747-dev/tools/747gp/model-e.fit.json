@@ -1,0 +1,31 @@
+{
+  "_about": "Model E (Cinder Wyvern Rev E) fit sheet. Edit numbers here, then re-run assemble-model-e.mjs. Car frame: metres, +x = driver's left, +y = up, +z = forward, ground at y=0. Rotations are degrees (x, y, z). 'size' scales the part so its longest side (or the named side) matches, in metres.",
+  "body": { "src": "cars/hyper.js", "cut": "hyper" },
+  "regions": {
+    "wing":    { "yAbove": 0.9, "zBelow": -1.6, "endplateYAbove": 0.78, "endplateAbsX": 0.72 },
+    "mirror":  { "yAbove": 0.6, "absXAbove": 0.84, "zFrom": 0.2, "zTo": 0.9 },
+    "door":    { "belt": 0.68, "top": 1.0, "bottom": 0.16, "front": 0.76, "rear": -0.52, "aPillarRake": 1.6, "cPillarRake": 0.6, "absXAbove": 0.6 },
+    "windshield": { "yAbove": 0.72, "absXBelow": 0.72, "zFrom": 0.0, "zTo": 0.95, "nyAbove": 0.3, "nzAbove": 0.2 }
+  },
+  "door": { "lift": 72, "out": 14, "roll": 8, "seconds": 1.1 },
+  "wheel": { "rim": 0.74, "rimDepth": 0.8, "brake": 0.56, "brakeDepth": 0.42 },
+  "parts": [
+    { "id": "tire",  "src": "C04_Tire.glb",  "tex": 1024, "maxTris": 2400, "attach": "wheel", "spin": true,  "axis": "y" },
+    { "id": "rim",   "src": "C03_Wheel_Rim.glb", "tex": 1024, "maxTris": 4000, "attach": "wheel", "spin": true,  "axis": "z" },
+    { "id": "brake", "src": "C05_Brake_Rotor_and_Caliper.glb", "tex": 512, "maxTris": 2500, "attach": "wheel", "spin": false, "axis": "z" },
+    { "id": "sideMirror", "src": "C01_Side_Mirror.glb", "tex": 512, "maxTris": 2500, "size": 0.27,
+      "at": [ { "attach": "doorL", "p": [0.93, 0.80, 0.52], "r": [0, 180, 0] }, { "attach": "doorR", "p": [-0.93, 0.80, 0.52], "r": [0, 180, 0], "flipX": true } ] },
+    { "id": "wing", "src": "C02_Rear_Wing.glb", "tex": 1024, "maxTris": 5000, "size": 1.6, "at": [ { "p": [0, 0.84, -1.92], "r": [0, 0, 0] } ] },
+    { "id": "seat", "src": "C11_Bucket_Seat.glb", "tex": 1024, "maxTris": 6000, "size": 0.84, "sizeAxis": "y",
+      "at": [ { "p": [0.36, 0.46, -0.42], "r": [-8, 0, 0] }, { "p": [-0.36, 0.46, -0.42], "r": [-8, 0, 0] } ] },
+    { "id": "steering", "src": "C12_Steering_Wheel.glb", "tex": 1024, "maxTris": 4000, "size": 0.33, "at": [ { "p": [0.36, 0.66, 0.14], "r": [-22, 180, 0] } ] },
+    { "id": "cabinMirror", "src": "C13_Interior_Mirror.glb", "tex": 512, "maxTris": 1500, "size": 0.17, "at": [ { "p": [0, 1.0, 0.04], "r": [0, 0, 0] } ] },
+    { "id": "wiper", "src": "C14_Wiper.glb", "tex": 512, "maxTris": 1200, "size": 0.52,
+      "at": [ { "p": [0.22, 0.73, 0.86], "r": [-28, 0, 4] }, { "p": [-0.32, 0.73, 0.86], "r": [-28, 0, 4] } ] }
+  ],
+  "textures": {
+    "dash":  "A_Cinder_Wyvern/07_Texture_Masters/CP_DashPolymer_BaseColor.png",
+    "suede": "A_Cinder_Wyvern/07_Texture_Masters/CP_SeatWheelSuede_BaseColor.png",
+    "gauge": "A_Cinder_Wyvern/07_Texture_Masters/CP_Gauge_MPH_RGBA.png"
+  }
+}
