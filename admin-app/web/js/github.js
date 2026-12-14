@@ -93,7 +93,8 @@ export function createClient({ token, fetchImpl = globalThis.fetch, api = API } 
 
     // Creates or replaces one file on a branch (used for zip and patch uploads).
     // base64 is the file's content, already base64-encoded.
-    putFile: async (repo, path, base64, message, branch = 'main') => {
+    // onProgress(fraction) reports the upload itself when the browser can (XMLHttpRequest).
+    putFile: async (repo, path, base64, message, branch = 'main', { onProgress } = {}) => {
       let sha;
       try {
         const existing = await request('GET', `${repoPath(repo)}/contents/${filePath(path)}?ref=${enc(branch)}`, { what: `check ${path}` });
@@ -103,7 +104,10 @@ export function createClient({ token, fetchImpl = globalThis.fetch, api = API } 
       }
       const body = { message, content: base64, branch };
       if (sha) body.sha = sha;
-      const data = await request('PUT', `${repoPath(repo)}/contents/${filePath(path)}`, { body, what: `upload ${path}` });
+      const url = `${repoPath(repo)}/contents/${filePath(path)}`;
+      const data = onProgress && typeof XMLHttpRequest !== 'undefined'
+        ? await xhrPut(api + url, token, body, onProgress, `upload ${path}`)
+        : await request('PUT', url, { body, what: `upload ${path}` });
       return { path, commit: data && data.commit && data.commit.html_url };
     },
 
@@ -129,6 +133,27 @@ export function createClient({ token, fetchImpl = globalThis.fetch, api = API } 
       return { branch, sha: newCommit.sha };
     },
   };
+}
+
+// PUT with upload progress (fetch can't report it).
+function xhrPut(url, token, body, onProgress, what) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', url);
+    x.setRequestHeader('Accept', 'application/vnd.github+json');
+    x.setRequestHeader('X-GitHub-Api-Version', '2022-11-28');
+    x.setRequestHeader('Content-Type', 'application/json');
+    if (token) x.setRequestHeader('Authorization', `Bearer ${token}`);
+    x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    x.onload = () => {
+      let data = null;
+      try { data = x.responseText ? JSON.parse(x.responseText) : null; } catch { data = x.responseText; }
+      if (x.status >= 200 && x.status < 300) { onProgress(1); resolve(data); }
+      else reject(new GitHubError(x.status, explainError(x.status, data, what), data));
+    };
+    x.onerror = () => reject(new GitHubError(0, `Couldn't ${what}: no connection to GitHub.`));
+    x.send(JSON.stringify(body));
+  });
 }
 
 // workflow_dispatch only accepts string values.

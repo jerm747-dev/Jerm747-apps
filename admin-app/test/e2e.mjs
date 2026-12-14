@@ -19,7 +19,8 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
 let deployState = 'idle'; // idle -> running -> done, for the progress bar test
 let nextRunId = 1000;
-let devSiteRuns = null; // when set, the exact deploy-dev-site runs to report (dry run then real run test)
+let devSiteRuns = null;
+let zipRuns = null; // controls zip-to-pr runs for the GitHub-side tracking test // when set, the exact deploy-dev-site runs to report (dry run then real run test)
 const run = (id, state, conclusion) => ({ id, display_title: 'run ' + id, status: state, conclusion, html_url: `https://github.com/x/runs/${id}`, created_at: new Date().toISOString(), event: 'workflow_dispatch' });
 
 const siteHits = [];
@@ -36,6 +37,8 @@ await page.route('https://api.github.com/**', async (route) => {
   const p = url.pathname;
   if (p === '/user') return call.auth === 'Bearer good-token' ? json(200, { login: 'jerm747-dev' }) : json(401, { message: 'Bad credentials' });
   if (p.endsWith('/dispatches')) return json(204);
+  if (p === '/repos/jerm747-dev/Jerm747-apps/actions/workflows/zip-to-pr.yml/runs' && zipRuns) return json(200, { workflow_runs: zipRuns });
+  if (p.endsWith('/runs/900/jobs')) return json(200, { jobs: [{ steps: [{ name: 'Set up job', status: 'completed' }, { name: 'Unpack each zip on its own branch and open a PR', status: 'in_progress' }, { name: 'Complete job', status: 'queued' }] }] });
   if (p.includes('deploy-dev-site.yml/runs') && devSiteRuns) return json(200, { workflow_runs: devSiteRuns });
   if (p.endsWith('/runs/888/jobs')) return json(200, { jobs: [{ steps: [{ name: 'Checkout', status: 'completed' }, { name: 'Install lftp', status: 'completed' }, { name: 'Upload to GoDaddy (never deletes)', status: 'in_progress' }, { name: 'Save', status: 'queued' }] }] });
   if (p.includes('deploy-dev-site.yml/runs') && deployState !== 'idle') {
@@ -214,7 +217,7 @@ try {
     await page.click('#deploy-reload');
     await page.waitForTimeout(300);
     assert.ok(siteHits.length > before, 'Reload site reloaded the frame');
-    assert.ok(await page.isHidden('#deploy-bar'));
+    assert.equal(await page.locator('#deploy-reload').count(), 0, 'finished deploy dismissed');
   });
 
   await step('after a dry run, a real run takes over the bar with live details', async () => {
@@ -240,6 +243,28 @@ try {
     const live = calls.filter((c) => c.path.endsWith('deploy-dev-site.yml/dispatches')).pop();
     assert.deepEqual(live.body.inputs, { site: '747-heavy', dry_run: 'false', full_upload: 'false' });
     devSiteRuns = null;
+  });
+
+  await step('GitHub-side work: a zip upload is tracked through Zip to PR, labeled GitHub, with a link', async () => {
+    const at = (s) => new Date(Date.now() + s * 1000).toISOString();
+    zipRuns = [{ ...run(899, 'completed', 'success'), display_title: 'old', created_at: at(-3600) }];
+    await page.evaluate(() => { location.hash = '#/site/games'; });
+    await page.waitForSelector('input[type=file]');
+    await page.waitForTimeout(500);
+    await page.locator('input[type=file]').first().setInputFiles({ name: 'games-site.zip', mimeType: 'application/zip', buffer: Buffer.alloc(2000, 1) });
+    await page.click('button:has-text("Upload site zip")');
+    await waitToast('Uploaded games-site.zip');
+    await page.waitForSelector('#deploy-bar [data-kind=waiting][data-where=github]', { timeout: 5000 });
+    assert.match(await page.textContent('#deploy-bar [data-kind=waiting]'), /Zip to pull request/);
+    zipRuns = [{ ...run(900, 'in_progress', null), display_title: 'Upload games-site.zip from the admin app', created_at: at(0), run_started_at: at(0) }, zipRuns[0]];
+    await page.waitForSelector('#deploy-bar [data-kind=running][data-where=github]', { timeout: 15000 });
+    const item = page.locator('#deploy-bar [data-kind=running][data-where=github]');
+    assert.match(await item.textContent(), /GitHub/);
+    assert.match(await item.textContent(), /Step 2 of 3: Unpack each zip/);
+    assert.equal(await item.locator('a').getAttribute('href'), 'https://github.com/x/runs/900');
+    zipRuns[0] = { ...zipRuns[0], status: 'completed', conclusion: 'success' };
+    await page.waitForFunction(() => /Pull request opened on GitHub/.test(document.querySelector('#deploy-bar')?.textContent || ''), null, { timeout: 15000 });
+    zipRuns = null;
   });
 
   await step('Activity lists every action', async () => {

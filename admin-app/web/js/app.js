@@ -1,5 +1,5 @@
 import { createClient, GitHubError, relativeTime, safeFileName, UPLOAD_MAX_BYTES, UPLOAD_WARN_BYTES } from './github.js';
-import { SITES, cleanInputs, defaultInputs, matchesPrBranch, deployTargets, stepProgress } from './sites.js';
+import { SITES, cleanInputs, defaultInputs, matchesPrBranch, trackTargets, uploadWorkflow, stepProgress } from './sites.js';
 import { deployBarModel, formatElapsed } from './deploybar.js';
 import { renderSongUpload } from './songs.js';
 
@@ -143,8 +143,22 @@ function uploadCard(site, cfg) {
     const name = safeFileName(file.name);
     btn.textContent = 'Uploading...';
     const b64 = await fileToBase64(file);
-    const res = await gh.putFile(site.repo, `${cfg.path}/${name}`, b64, `Upload ${name} from the admin app`);
+    const upId = `${Date.now()}-${name}`;
+    uploadsInFlight.set(upId, { name, repo: site.repo, percent: 0 });
+    drawBar();
+    let res;
+    try {
+      res = await gh.putFile(site.repo, `${cfg.path}/${name}`, b64, `Upload ${name} from the admin app`, 'main', {
+        onProgress: (f) => { const u = uploadsInFlight.get(upId); if (u) { u.percent = Math.round(f * 100); drawBar(); } },
+      });
+    } finally {
+      uploadsInFlight.delete(upId);
+      drawBar();
+    }
     toast(`Uploaded ${name}.`, 'success');
+    const wf = uploadWorkflow(site, cfg);
+    const t = trackTargets().find((x) => x.repo === site.repo && x.workflow === wf);
+    noteStarted(t ? t.label : wf, site.repo, wf);
     input.value = '';
     setTimeout(() => { loadRuns(site); if (site.prBranches) loadPrs(site); }, 4000);
     return res;
@@ -184,7 +198,7 @@ function actionCard(site, action) {
     await gh.dispatch(repo, action.workflow, inputs);
     toast(`Started ${action.label}. It shows below in a few seconds.`, 'success');
     setTimeout(() => loadRuns(site), 3500);
-    if (action.deploy) noteDeployStarted(action.label, repo, action.workflow);
+    noteStarted(action.label, repo, action.workflow);
   }));
   return h('section', { class: 'card action' }, h('h3', {}, action.label), fields, btn,
     h('p', { class: 'muted small' }, `${repo} · ${action.workflow}`));
@@ -293,67 +307,98 @@ function reloadSite() {
   if (f && webSite) f.src = bust(webSite.url);
 }
 
-// ---------- deploy progress bar, shown on every tab ----------
-// Always shows the newest deploy: a start from this app shows at once, then follows the run GitHub
-// creates for it, step by step, until it finishes. A newer run replaces whatever was shown.
+// ---------- activity bar, shown on every tab ----------
+// Tracks everything the app sets off: file uploads to GitHub, work that runs on GitHub (zip or patch
+// to pull request, APK builds, the Meshy queue) and FTP deploys to the live sites. A start from the
+// app shows at once, then follows the run GitHub creates for it, step by step, until it finishes.
 let deployTimer = null;
 let barState = { pending: [], watched: new Set() };
-let barItems = [];
-let barDismissed = null;
-let lastRuns = []; // runs seen in the last poll, so a new start isn't matched to an older run
+let activeItems = [];
+let finishedItems = []; // stay until dismissed or pushed out by newer ones
+const uploadsInFlight = new Map(); // id -> { name, repo, percent }
+let lastRuns = []; // runs seen so far, so a new start isn't matched to an older run
+let tick = 0;
 
-export function noteDeployStarted(label, repo, workflow) {
+export function noteStarted(label, repo, workflow) {
+  const t = trackTargets().find((x) => x.repo === repo && x.workflow === workflow);
   const known = lastRuns.filter((r) => r.repo === repo && r.workflow === workflow).map((r) => r.id);
-  barState.pending.push({ label, repo, workflow, since: Date.now(), known });
-  barDismissed = null;
-  pollDeploys();
+  barState.pending.push({ label, repo, workflow, kind: t ? t.kind : 'github', since: Date.now(), known });
+  pollDeploys(true);
 }
 
-export async function pollDeploys() {
+export async function pollDeploys(full = true) {
   clearTimeout(deployTimer);
   if (!store.token) return;
-  const found = await Promise.all(deployTargets().map(async (t) => {
-    try { return (await gh.runs(t.repo, t.workflow, 3)).map((r) => ({ ...r, repo: t.repo, workflow: t.workflow })); } catch { return []; }
+  tick++;
+  // To stay well inside GitHub's hourly limit: while something is busy, check just the busy
+  // workflows every few seconds and everything else once a minute.
+  const all = trackTargets();
+  const busyKeys = new Set([
+    ...barState.pending.map((p) => `${p.repo} ${p.workflow}`),
+    ...lastRuns.filter((r) => r.state === 'running').map((r) => `${r.repo} ${r.workflow}`),
+  ]);
+  const targets = full || tick % 10 === 0 ? all : all.filter((t) => busyKeys.has(`${t.repo} ${t.workflow}`));
+  const found = await Promise.all(targets.map(async (t) => {
+    try { return (await gh.runs(t.repo, t.workflow, 3)).map((r) => ({ ...r, repo: t.repo, workflow: t.workflow, kind: t.kind, label: t.label })); } catch { return null; }
   }));
-  const runs = found.flat();
-  lastRuns = runs;
+  const polled = new Set(targets.filter((t, i) => found[i]).map((t) => `${t.repo} ${t.workflow}`));
+  lastRuns = [...lastRuns.filter((r) => !polled.has(`${r.repo} ${r.workflow}`)), ...found.filter(Boolean).flat()];
   const progress = new Map();
-  await Promise.all(runs.filter((r) => r.state === 'running').map(async (r) => {
+  await Promise.all(lastRuns.filter((r) => r.state === 'running').map(async (r) => {
     try {
-      const jobs = await gh.request('GET', `/repos/${r.repo}/actions/runs/${r.id}/jobs`, { what: 'read deploy progress' });
+      const jobs = await gh.request('GET', `/repos/${r.repo}/actions/runs/${r.id}/jobs`, { what: 'read run progress' });
       progress.set(r.id, stepProgress(jobs.jobs));
     } catch { /* keep the bar without percentages */ }
   }));
-  const model = deployBarModel({ runs, progress, pending: barState.pending, watched: barState.watched });
+  const model = deployBarModel({ runs: lastRuns, progress, pending: barState.pending, watched: barState.watched });
   barState = { pending: model.pending, watched: model.watched };
-  if (model.items.length) barItems = model.items;
-  else if (barItems.some((i) => i.kind !== 'finished')) barItems = [];
+  activeItems = model.items.filter((i) => i.kind !== 'finished');
+  const done = model.items.filter((i) => i.kind === 'finished');
+  if (done.length) finishedItems = [...done, ...finishedItems.filter((f) => !done.some((d) => d.id === f.id))].slice(0, 3);
+  // A newer run of the same workflow replaces its old result, so the bar shows the latest run.
+  const sameWf = (a, b) => a.repo === b.repo && a.workflow === b.workflow;
+  finishedItems = finishedItems.filter((f) => !activeItems.some((a) => sameWf(a, f)) && !done.some((d) => d !== f && sameWf(d, f) && d.id > f.id));
   drawBar();
-  const busy = barItems.some((i) => i.kind === 'running' || i.kind === 'waiting');
-  deployTimer = setTimeout(pollDeploys, busy ? 5000 : 30000);
+  const busy = activeItems.some((i) => i.kind === 'running' || i.kind === 'waiting') || uploadsInFlight.size > 0;
+  deployTimer = setTimeout(() => pollDeploys(false), busy ? 6000 : 45000);
+}
+
+function whereTag(i) {
+  if (i.kind === 'upload' || i.where === 'github') return h('span', { class: 'badge gh' }, 'GitHub');
+  return h('span', { class: `badge ${i.dryRun ? 'other' : 'running'}` }, i.dryRun ? 'FTP · Dry run' : 'FTP · Live');
 }
 
 function drawBar() {
   const bar = document.getElementById('deploy-bar');
   if (!bar) return;
-  const items = barItems.filter((i) => !(i.kind === 'finished' && barDismissed === i.id));
+  const uploads = [...uploadsInFlight.values()].map((u) => ({ kind: 'upload', title: `Uploading ${u.name}`, percent: u.percent,
+    text: u.percent >= 100 ? 'Saving on GitHub...' : `Sending to ${u.repo}`, url: `https://github.com/${u.repo}/commits/main` }));
+  const items = [...uploads, ...activeItems, ...finishedItems];
   if (!items.length) { bar.hidden = true; put(bar); return; }
   put(bar, items.map((i) => {
     if (i.kind === 'finished') {
       const ok = i.state === 'success';
-      return h('div', { class: `deploy-item done ${ok ? 'ok' : 'bad'}` },
-        h('div', { class: 'row' }, h('strong', {}, i.text),
-          h('button', { class: 'small', id: 'deploy-reload', onclick: () => { if (ok && !i.dryRun) reloadSite(); barDismissed = i.id; drawBar(); } }, ok && !i.dryRun ? 'Reload site' : 'OK')),
-        h('div', { class: 'small' }, stateBadge(i.state), ' ', link(i.url, i.title)));
+      const reload = ok && !i.dryRun && i.where !== 'github';
+      return h('div', { class: `deploy-item done ${ok ? 'ok' : 'bad'}`, dataset: { kind: 'finished', where: i.where } },
+        h('div', { class: 'row' }, whereTag(i), h('strong', { class: 'grow' }, i.text),
+          h('button', { class: 'small', id: reload ? 'deploy-reload' : null, onclick: () => {
+            if (reload) reloadSite();
+            finishedItems = finishedItems.filter((f) => f.id !== i.id);
+            drawBar();
+          } }, reload ? 'Reload site' : 'OK')),
+        h('div', { class: 'small' }, stateBadge(i.state), ' ', link(i.url, `${i.title} ↗`)));
     }
-    if (i.kind === 'missing') return h('div', { class: 'deploy-item done bad' }, h('strong', {}, i.title), h('div', { class: 'small' }, i.text));
-    return h('div', { class: 'deploy-item', dataset: { kind: i.kind } },
-      h('div', { class: 'row' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }),
-        h('strong', {}, i.title), i.dryRun ? h('span', { class: 'badge other' }, 'Dry run') : h('span', { class: 'badge running' }, 'Live'),
-        i.url ? link(i.url, i.kind === 'running' ? `${i.percent}%` : 'Open') : h('span', { class: 'muted small' }, '')),
-      h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(i.percent || 0) },
-        h('div', { style: `width:${Math.max(4, i.percent || 0)}%` })),
-      h('span', { class: 'muted small' }, `${i.text} · ${formatElapsed(i.elapsed)}`));
+    if (i.kind === 'missing') {
+      return h('div', { class: 'deploy-item done bad' }, h('div', { class: 'row' }, whereTag(i), h('strong', {}, i.title)), h('div', { class: 'small' }, i.text));
+    }
+    const pct = i.percent || 0;
+    return h('div', { class: 'deploy-item', dataset: { kind: i.kind, where: i.kind === 'upload' ? 'github' : i.where } },
+      h('div', { class: 'row' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), whereTag(i),
+        h('strong', { class: 'grow' }, i.title),
+        i.url ? link(i.url, i.kind === 'waiting' ? 'Open ↗' : `${pct}% ↗`) : null),
+      h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) },
+        h('div', { style: `width:${Math.max(4, pct)}%` })),
+      h('span', { class: 'muted small' }, i.elapsed !== undefined ? `${i.text} · ${formatElapsed(i.elapsed)}` : i.text));
   }));
   bar.hidden = false;
 }
@@ -372,7 +417,7 @@ function renderSettings(firstRun) {
     const me = await gh.whoami();
     who.textContent = `Signed in as ${me.login}.`;
     toast(`Token works for ${me.login}.`, 'success');
-    pollDeploys();
+    pollDeploys(true);
     if (firstRun) location.hash = '#/';
   }));
   put(main(), 

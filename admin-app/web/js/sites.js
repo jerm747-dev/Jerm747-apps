@@ -206,3 +206,33 @@ export function stepProgress(jobs) {
   }
   return { fraction: total ? done / total : 0, current, done, total };
 }
+
+// Every workflow the app starts or watches, for the activity bar: deploys (FTP to a live site)
+// and GitHub-only work (zip/patch to PR, APK builds, Meshy queue, song uploads).
+export function trackTargets(sites = SITES) {
+  const map = new Map();
+  const add = (repo, workflow, label, deploy) => {
+    const key = `${repo} ${workflow}`;
+    if (!map.has(key)) map.set(key, { repo, workflow, label, kind: deploy ? 'ftp' : 'github' });
+    else if (deploy) map.get(key).kind = 'ftp';
+  };
+  for (const s of sites) {
+    for (const a of [...s.actions, ...(s.extraActions || [])]) add(a.repo || s.repo, a.workflow, a.label, !!a.deploy);
+    for (const w of s.watch || []) add(s.repo, w, WATCH_LABELS[w] || w.replace(/\.ya?ml$/, ''), false);
+  }
+  return [...map.values()];
+}
+
+const WATCH_LABELS = {
+  'zip-to-pr.yml': 'Zip to pull request',
+  'patch-to-pr.yml': 'Patch to pull request',
+  'add-song.yml': 'Add a song',
+};
+
+// The workflow that picks up a file committed by an upload card.
+export function uploadWorkflow(site, upload) {
+  if (upload.workflow) return upload.workflow;
+  if (upload.path === 'patches' || upload.path.startsWith('patches/')) return 'patch-to-pr.yml';
+  if (site.repo.endsWith('/meshy-studio')) return 'meshy-queue.yml';
+  return 'zip-to-pr.yml';
+}

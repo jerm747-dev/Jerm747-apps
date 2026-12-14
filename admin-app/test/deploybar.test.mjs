@@ -71,3 +71,22 @@ test('a run that already existed before the start is never taken for the new one
   const m = deployBarModel({ runs: [run(6, 'success', T0 - 1000, { title: 'Deploy (dry run)' })], pending: [{ ...pend(T0), known: [6] }], now: T0 + 2000 });
   assert.equal(m.items[0].kind, 'waiting');
 });
+
+test('GitHub-side work is labeled and explained when it finishes', async () => {
+  const { finishedText } = await import('../web/js/deploybar.js');
+  assert.match(finishedText({ state: 'success', kind: 'github', workflow: 'zip-to-pr.yml' }), /Pull request opened on GitHub/);
+  assert.match(finishedText({ state: 'success', kind: 'github', workflow: 'build-admin.yml' }), /APK is on the run page/);
+  assert.match(finishedText({ state: 'success', kind: 'github', workflow: 'meshy-queue.yml', title: 'x (dry run)' }), /Nothing was spent/);
+  assert.match(finishedText({ state: 'failure', kind: 'github' }), /Failed on GitHub/);
+  const m = deployBarModel({ runs: [run(9, 'running', T0, { kind: 'github', workflow: 'zip-to-pr.yml' })], now: T0 + 1000 });
+  assert.equal(m.items[0].where, 'github');
+});
+
+test('several runs at once: one finishing is reported while another keeps going', () => {
+  const m = deployBarModel({
+    runs: [run(10, 'running', T0 + 5000), run(11, 'success', T0, { kind: 'github', workflow: 'zip-to-pr.yml' })],
+    watched: new Set([11]), now: T0 + 9000,
+  });
+  assert.deepEqual(m.items.map((i) => [i.kind, i.id]), [['running', 10], ['finished', 11]]);
+  assert.ok(!m.watched.has(11));
+});

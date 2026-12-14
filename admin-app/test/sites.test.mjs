@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITES, workflowsByRepo, defaultInputs, cleanInputs, matchesPrBranch, deployTargets, stepProgress } from '../web/js/sites.js';
+import { SITES, workflowsByRepo, defaultInputs, cleanInputs, matchesPrBranch, deployTargets, stepProgress, trackTargets, uploadWorkflow } from '../web/js/sites.js';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const THIS_REPO = 'jerm747-dev/Jerm747-apps';
@@ -113,4 +113,18 @@ test('deploy targets and step progress feed the progress bar', () => {
   assert.equal(p.fraction, 0.25);
   assert.equal(p.current, 'Upload to GoDaddy');
   assert.equal(stepProgress([]).fraction, 0);
+});
+
+test('the activity bar tracks every workflow, and every upload maps to a tracked workflow', () => {
+  const t = trackTargets();
+  const key = (x) => `${x.repo} ${x.workflow}`;
+  assert.equal(t.find((x) => x.workflow === 'deploy-websites.yml').kind, 'ftp');
+  assert.equal(t.find((x) => x.workflow === 'zip-to-pr.yml' && x.repo === THIS_REPO).kind, 'github');
+  assert.equal(t.find((x) => x.workflow === 'build-arcade.yml').kind, 'github');
+  for (const s of SITES) for (const u of s.uploads || []) {
+    const wf = uploadWorkflow(s, u);
+    assert.ok(t.some((x) => key(x) === `${s.repo} ${wf}`), `${s.id} ${u.path} -> ${wf} is not tracked`);
+  }
+  assert.equal(uploadWorkflow(SITES.find((s) => s.id === 'games'), { path: 'patches' }), 'patch-to-pr.yml');
+  assert.equal(uploadWorkflow(SITES.find((s) => s.id === 'meshy'), { path: 'inbox' }), 'meshy-queue.yml');
 });
