@@ -4,6 +4,11 @@
   "line": "Independent 3D games by Jerm747. This site is the open library: specs, references, decisions and history for every game.",
   "log": [
    {
+    "date": "2026-12-13",
+    "version": "0.2.2 HD",
+    "text": "Wave Run 747 0.17: player select with four playable riders. Rider pages updated with handling and model portraits."
+   },
+   {
     "date": "2026-12-05",
     "version": "0.2.2 HD",
     "text": "Swipe through every collection: a card strip under each list and sheet, swipe or arrow keys to move between entries. Nav underline back to white."
@@ -1060,11 +1065,11 @@
    "genre": "Water racing",
    "line": "Ride the 747 jet ski through the buoys, on real WebGPU water.",
    "about": "Race buoy courses with WebGPU, a lightweight WebGL 2 chase camera, or a top-down view on devices without either.",
-   "status": "Playable · v0.16",
+   "status": "Playable · v0.17",
    "platforms": "Browser (WebGPU, WebGL 2 or Canvas 2D) and Android APK",
    "controls": "Controller, keyboard, touch",
    "build": {
-    "version": "0.16",
+    "version": "0.17",
     "path": "games/wave-run-747/index.html"
    },
    "play": "https://jerm747.games",
@@ -1072,7 +1077,7 @@
     {
      "id": "riders",
      "name": "Riders",
-     "intro": "Riptide leads, Skim is the secret rider, and Drift and Cold Snap race you in story mode.",
+     "intro": "Four playable riders. Pick one on the player select screen; the two you don’t pick race you in story mode.",
      "attributes": [],
      "items": [
       {
@@ -1081,8 +1086,11 @@
        "sub": "Lead rider",
        "image": "img/lib/wave/riptide.webp",
        "specs": {
-        "Status": "Playable from the start",
+        "Status": "Playable",
         "Ski": "Neon Wave 747; Purple Thundercraft in Wicked Splash",
+        "Top speed": "3 / 5",
+        "Launch": "3 / 5",
+        "Grip": "4 / 5",
         "Story": "Chapter 1, Pelican Bay"
        },
        "notes": "The lead. Every race starts with Riptide. He reads the other riders’ wakes and cuts in as soon as they cross.",
@@ -1101,12 +1109,15 @@
       {
        "id": "skim",
        "name": "Mara \"Skim\" Bennett",
-       "sub": "Secret rider",
+       "sub": "Pro rider",
        "image": "img/lib/wave/skim.webp",
        "specs": {
-        "Status": "Secret rider; unlocks with story mode",
+        "Status": "Playable",
         "Ski": "Aqua Surge; Velocity in Wicked Splash",
-        "Height": "1.7 m"
+        "Height": "1.7 m",
+        "Top speed": "2 / 5",
+        "Launch": "3 / 5",
+        "Grip": "5 / 5"
        },
        "notes": "Meets Riptide at the Pelican Bay smoothie bar before the first heat, and asks if he always takes the red buoy that wide.",
        "ref": {
@@ -1116,44 +1127,50 @@
        },
        "decisions": [
         {
-         "title": "Hidden until story mode",
-         "why": "She’s in the game but stays a secret until story mode unlocks her."
+         "title": "Playable now",
+         "why": "Opened up on the player select screen in 0.17 instead of waiting for story mode."
         }
        ]
       },
       {
        "id": "drift",
        "name": "Dante \"Drift\" Alvarez",
-       "sub": "Rival",
+       "sub": "Playable · rival",
        "specs": {
-        "Role": "Story-mode rival",
-        "Start": "Slower off the line",
-        "Line": "Swings wide, carries speed out of corners",
-        "Accel (game value)": "7.6",
-        "Top speed (game value)": "20.4",
-        "Grip (game value)": "12.5"
+        "Status": "Playable; story-mode rival",
+        "Ski": "Yellow Jet Ski",
+        "Top speed": "5 / 5",
+        "Launch": "2 / 5",
+        "Grip": "2 / 5",
+        "Handling": "Heavy ski, big top end, sloppy grip; leans hard into turns",
+        "Rival line": "Slower off the line, swings wide and carries speed out of the corners"
        },
        "notes": "Riptide’s bunkmate and class clown. Runs a scripted line until recorded runs replace it, a touch slower than a clean player lap.",
        "ref": {
-        "Model": "riders/drift-vb.bin"
-       }
+        "Model": "riders/drift-vb.bin",
+        "Portrait": "riders/drift-face.webp (rendered from the model)"
+       },
+       "image": "img/lib/wave/drift.webp"
       },
       {
        "id": "coldsnap",
        "name": "Wade \"Cold Snap\"",
-       "sub": "Rival",
+       "sub": "Playable · rival",
        "specs": {
-        "Role": "Story-mode rival",
-        "Start": "Launches hard",
-        "Line": "Takes the inside early",
-        "Accel (game value)": "11.5",
-        "Top speed (game value)": "19.9",
-        "Grip (game value)": "10.5"
+        "Status": "Playable; story-mode rival",
+        "Ski": "Inferno",
+        "Top speed": "3 / 5",
+        "Launch": "5 / 5",
+        "Grip": "3 / 5",
+        "Handling": "Hardest launch in the field, a touch less top speed",
+        "Rival line": "Launches hard and takes the inside early"
        },
        "notes": "The second rival. Fast off the line and greedy for the inside.",
        "ref": {
-        "Model": "riders/coldsnap-vb.bin"
-       }
+        "Model": "riders/coldsnap-vb.bin",
+        "Portrait": "riders/coldsnap-face.webp (rendered from the model)"
+       },
+       "image": "img/lib/wave/coldsnap.webp"
       }
      ]
     },
@@ -1223,13 +1240,29 @@
       {
        "id": "inferno",
        "name": "Inferno",
-       "sub": "In the build",
+       "sub": "Cold Snap",
        "specs": {
-        "Status": "Model and texture in the 0.16 build"
+        "Rider": "Cold Snap",
+        "Colour": "Orange"
        },
-       "notes": "A ski in the files with no notes yet.",
+       "notes": "Cold Snap’s ski, part of his seated rider-on-ski model.",
        "ref": {
-        "Model": "skis/inferno-vb.bin"
+        "Model": "riders/coldsnap-vb.bin (rider and ski together)",
+        "Ski only": "skis/inferno-vb.bin"
+       }
+      },
+      {
+       "id": "yellow",
+       "name": "Yellow Jet Ski",
+       "sub": "Drift",
+       "specs": {
+        "Rider": "Drift",
+        "Colour": "Yellow"
+       },
+       "notes": "Drift’s heavy ski, part of his seated rider-on-ski model.",
+       "ref": {
+        "Model": "riders/drift-vb.bin (rider and ski together)",
+        "Ski only": "skis/drift-vb.bin"
        }
       }
      ]
@@ -1345,6 +1378,11 @@
     }
    ],
    "log": [
+    {
+     "version": "0.17",
+     "date": "2026-12",
+     "text": "Player select screen: Riptide, Skim, Drift and Cold Snap are all playable, each with their own handling. The rivals in story mode are whoever you didn’t pick."
+    },
     {
      "version": "0.16",
      "date": "2026-12",
