@@ -1,12 +1,12 @@
-# Builds the Jerm747 Admin APK (admin-app/). Runs on its own when admin-app/ changes on main
-# or in a pull request, or from Actions > "Build Admin APK" > Run workflow (or the admin app itself).
+# Builds the 747 Hover Deck APK (admin-app/). Runs on its own when admin-app/ changes on main
+# or in a pull request, or from Actions > "Build 747 Hover Deck APK" > Run workflow (or the admin app itself).
 # The APK is attached to the run as an artifact.
 #
 # Optional secrets, so every build is signed with the same key and installs over the last one:
 #   ADMIN_KEYSTORE_BASE64, ADMIN_KEYSTORE_PASSWORD, ADMIN_KEY_ALIAS, ADMIN_KEY_PASSWORD
 # Without them the APK is signed with a throwaway debug key, so you must uninstall before
 # installing a newer build (which also clears the saved token).
-name: Build Admin APK
+name: Build 747 Hover Deck APK
 
 on:
   workflow_dispatch:
@@ -119,8 +119,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out"
           f=$(ls app/build/outputs/apk/"$VARIANT"/*.apk | head -1)
           [ -n "$f" ] || { echo "::error::No APK found"; exit 1; }
-          cp "$f" "$RUNNER_TEMP/out/Jerm747-Admin-${version}-${VARIANT}.apk"
-          echo "name=Jerm747-Admin-${version}-${VARIANT}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          cp "$f" "$RUNNER_TEMP/out/747-Hover-Deck-${version}-${VARIANT}.apk"
+          echo "name=747-Hover-Deck-${version}-${VARIANT}-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
       - name: Remove signing files
         if: always()

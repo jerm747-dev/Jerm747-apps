@@ -1,5 +1,5 @@
 import { createClient, GitHubError, relativeTime, safeFileName, UPLOAD_MAX_BYTES, UPLOAD_WARN_BYTES } from './github.js';
-import { SITES, cleanInputs, defaultInputs, matchesPrBranch } from './sites.js';
+import { SITES, cleanInputs, defaultInputs, matchesPrBranch, deployTargets, stepProgress } from './sites.js';
 
 const store = {
   get token() { return localStorage.getItem('admin.token') || ''; },
@@ -19,6 +19,7 @@ function h(tag, attrs = {}, ...kids) {
     if (v === undefined || v === null || v === false) continue;
     if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v; // CSSOM, allowed by the page's CSP
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else el.setAttribute(k, v === true ? '' : v);
   }
@@ -77,13 +78,15 @@ export function route() {
   if (!store.token && page !== 'settings') return renderSettings(true);
   if (page === 'site' && SITES.some((s) => s.id === id)) return renderSite(SITES.find((s) => s.id === id));
   if (page === 'activity') return renderActivity();
+  if (page === 'admin') return renderAdmin();
+  if (page === 'web') return renderWeb(id);
   if (page === 'settings') return renderSettings(false);
   return renderHome();
 }
 
 function renderHome() {
   put(main(), 
-    h('h2', {}, 'Sites'),
+    h('h2', {}, 'Console'),
     h('div', { class: 'grid' }, SITES.map((s) =>
       h('a', { class: 'card site-card', href: `#/site/${s.id}`, dataset: { site: s.id } },
         h('strong', {}, s.name), h('span', { class: 'muted' }, s.subtitle),
@@ -108,11 +111,10 @@ function renderSite(site) {
   const statusBox = site.statusFile ? h('pre', { class: 'status-file', id: 'status-file' }, 'Loading...') : null;
 
   put(main(), 
-    h('div', { class: 'row' }, h('a', { href: '#/', class: 'back' }, '‹ Sites'), site.url ? link(site.url, 'Open site ↗') : null),
+    h('div', { class: 'row' }, h('a', { href: '#/', class: 'back' }, '‹ Console'), site.url ? link(site.url, 'Open site ↗') : null),
     h('h2', {}, site.name),
     h('p', { class: 'muted' }, `${site.subtitle} · ${site.repo}`),
-    site.upload ? uploadCard(site, site.upload) : null,
-    site.patch ? uploadCard(site, site.patch) : null,
+    (site.uploads || []).map((u) => uploadCard(site, u)),
     site.id === 'meshy' ? meshyPcCard() : null,
     site.prBranches ? h('section', { class: 'card' }, h('h3', {}, 'Waiting to merge'), prBox) : null,
     [...site.actions, ...(site.extraActions || [])].map((a) => actionCard(site, a)),
@@ -129,7 +131,7 @@ function renderSite(site) {
 function uploadCard(site, cfg) {
   const input = h('input', { type: 'file', accept: cfg.accept, 'aria-label': cfg.label });
   const btn = h('button', { class: 'primary' }, cfg.label);
-  const note = h('p', { class: 'muted small' }, `Commits the file to ${cfg.path}/ on main in ${site.repo}. The repo's workflow takes it from there.`);
+  const note = h('p', { class: 'muted small' }, cfg.note ? `${cfg.note} ` : '', `Commits the file to ${cfg.path}/ on main in ${site.repo}. The repo's workflow takes it from there.`);
   btn.addEventListener('click', () => guard(btn, async () => {
     const file = input.files && input.files[0];
     if (!file) return toast('Pick a file first.', 'error');
@@ -179,6 +181,7 @@ function actionCard(site, action) {
     await gh.dispatch(repo, action.workflow, inputs);
     toast(`Started ${action.label}. It shows below in a few seconds.`, 'success');
     setTimeout(() => loadRuns(site), 3500);
+    if (action.deploy) setTimeout(pollDeploys, 4000);
   }));
   return h('section', { class: 'card action' }, h('h3', {}, action.label), fields, btn,
     h('p', { class: 'muted small' }, `${repo} · ${action.workflow}`));
@@ -250,6 +253,84 @@ async function renderActivity() {
     r ? link(r.url, relativeTime(r.created)) : h('span', { class: 'muted small' }, err ? err : ''))));
 }
 
+
+// ---------- admin pages: each site's own admin, opened in the phone's browser ----------
+function renderAdmin() {
+  put(main(), h('h2', {}, 'Admin'),
+    h('p', { class: 'muted small' }, 'These open in your browser, so your saved sign-ins work there.'),
+    SITES.filter((s) => s.admin && s.admin.length).map((s) => h('section', { class: 'card' },
+      h('h3', {}, s.name),
+      h('ul', { class: 'link-list' }, s.admin.map((a) => h('li', {}, link(a.url, `${a.label} ↗`)))))));
+}
+
+// ---------- websites: the live sites inside the app, with reload ----------
+let webSite = null;
+function renderWeb(id) {
+  const sites = SITES.filter((s) => s.url);
+  webSite = sites.find((s) => s.id === id) || webSite || sites[0];
+  const frame = h('iframe', { id: 'site-frame', src: bust(webSite.url), title: webSite.name, referrerpolicy: 'no-referrer' });
+  const picker = h('select', { 'aria-label': 'Website', onchange: (e) => { location.hash = `#/web/${e.target.value}`; } },
+    sites.map((s) => h('option', { value: s.id, selected: s === webSite }, s.name)));
+  put(main(),
+    h('div', { class: 'row web-bar' }, picker,
+      h('button', { class: 'small', id: 'reload-site', onclick: () => reloadSite() }, 'Reload'),
+      link(webSite.url, 'Browser ↗')),
+    h('div', { class: 'frame-wrap' }, frame));
+}
+
+// Adds a throwaway query so a reload after a deploy skips the browser cache.
+export function bust(url, now = Date.now()) {
+  const u = new URL(url);
+  u.searchParams.set('_r', String(now));
+  return u.toString();
+}
+
+function reloadSite() {
+  const f = document.getElementById('site-frame');
+  if (f && webSite) f.src = bust(webSite.url);
+}
+
+// ---------- deploy progress bar, shown on every tab ----------
+let deployTimer = null;
+let lastActive = new Map(); // run id -> { label, siteIds }
+export async function pollDeploys() {
+  clearTimeout(deployTimer);
+  if (!store.token) return;
+  const bar = document.getElementById('deploy-bar');
+  const targets = deployTargets();
+  const found = await Promise.all(targets.map(async (t) => {
+    try { return (await gh.runs(t.repo, t.workflow, 3)).map((r) => ({ ...r, repo: t.repo, sites: t.sites })); } catch { return []; }
+  }));
+  const runs = found.flat();
+  const active = runs.filter((r) => r.state === 'running');
+  const items = await Promise.all(active.map(async (r) => {
+    try {
+      const jobs = await gh.request('GET', `/repos/${r.repo}/actions/runs/${r.id}/jobs`, { what: 'read deploy progress' });
+      return { r, p: stepProgress(jobs.jobs) };
+    } catch { return { r, p: { fraction: 0, current: '' } }; }
+  }));
+  const finished = [...lastActive.keys()].map((id) => runs.find((r) => r.id === id && r.state !== 'running')).filter(Boolean);
+  lastActive = new Map(active.map((r) => [r.id, r]));
+
+  if (items.length) {
+    put(bar, items.map(({ r, p }) => h('div', { class: 'deploy-item' },
+      h('div', { class: 'row' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), h('strong', {}, r.title),
+        link(r.url, `${Math.round(p.fraction * 100)}%`)),
+      h('div', { class: 'progress', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(p.fraction * 100)) },
+        h('div', { style: `width:${Math.max(4, Math.round(p.fraction * 100))}%` })),
+      h('span', { class: 'muted small' }, p.current ? `Now: ${p.current}` : 'Starting...'))));
+    bar.hidden = false;
+  } else if (finished.length) {
+    const ok = finished.every((r) => r.state === 'success');
+    put(bar, h('div', { class: `deploy-item done ${ok ? 'ok' : 'bad'}` },
+      h('div', { class: 'row' }, h('strong', {}, ok ? 'Deploy finished. The site is updated.' : 'A deploy failed or was cancelled.'),
+        h('button', { class: 'small', id: 'deploy-reload', onclick: () => { reloadSite(); bar.hidden = true; } }, ok ? 'Reload site' : 'OK')),
+      finished.map((r) => h('div', { class: 'small' }, stateBadge(r.state), ' ', link(r.url, r.title))))); 
+    bar.hidden = false;
+  }
+  deployTimer = setTimeout(pollDeploys, items.length ? 8000 : 60000);
+}
+
 // ---------- settings ----------
 function renderSettings(firstRun) {
   const tok = h('input', { type: 'password', id: 'token', autocomplete: 'off', placeholder: 'github_pat_...', value: store.token });
@@ -264,6 +345,7 @@ function renderSettings(firstRun) {
     const me = await gh.whoami();
     who.textContent = `Signed in as ${me.login}.`;
     toast(`Token works for ${me.login}.`, 'success');
+    pollDeploys();
     if (firstRun) location.hash = '#/';
   }));
   put(main(), 
@@ -275,7 +357,7 @@ function renderSettings(firstRun) {
       h('h3', {}, 'Meshy Studio address (optional)'),
       mesh,
       save, who),
-    h('p', { class: 'muted small' }, 'Jerm747 Admin · same code runs in the APK and in a browser.'),
+    h('p', { class: 'muted small' }, '747 Hover Deck · same code runs in the APK and in a browser.'),
   );
 }
 
@@ -283,6 +365,7 @@ export function start() {
   window.addEventListener('hashchange', route);
   for (const b of document.querySelectorAll('nav button')) b.addEventListener('click', () => { location.hash = `#/${b.dataset.page === 'home' ? '' : b.dataset.page}`; });
   route();
+  pollDeploys();
 }
 
 if (typeof window !== 'undefined' && !window.__ADMIN_NO_AUTOSTART__) start();

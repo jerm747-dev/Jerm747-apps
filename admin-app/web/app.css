@@ -39,3 +39,16 @@ nav button.active { color: var(--accent); }
 .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: grid; place-items: center; z-index: 30; padding: 16px; }
 .dialog { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; max-width: 420px; width: 100%; }
 .dialog button.primary { width: auto; margin: 0; }
+#deploy-bar { position: sticky; top: 0; z-index: 15; background: #0b0d11; border-bottom: 1px solid var(--line); padding: 8px 16px; }
+.deploy-item { max-width: 720px; margin: 0 auto 6px; }
+.deploy-item.done.ok strong { color: var(--ok); } .deploy-item.done.bad strong { color: var(--bad); }
+.progress { height: 6px; border-radius: 99px; background: #262a34; overflow: hidden; margin: 6px 0 2px; }
+.progress > div { height: 100%; background: var(--run); transition: width .6s ease; }
+.spinner { width: 14px; height: 14px; border: 2px solid var(--run); border-right-color: transparent; border-radius: 50%; animation: spin .9s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+.web-bar select { flex: 1; }
+.frame-wrap { position: relative; height: calc(100vh - 250px); min-height: 360px; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.frame-wrap iframe { width: 100%; height: 100%; border: 0; }
+.link-list { list-style: none; padding: 0; margin: 0; } .link-list li { padding: 8px 0; border-top: 1px solid var(--line); } .link-list li:first-child { border-top: 0; }
+nav button { font-size: 14px; padding: 10px 4px; }

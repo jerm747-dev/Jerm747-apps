@@ -57,7 +57,8 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
-                if (HOST.equals(u.getHost())) return false;
+                // The Websites tab shows live sites in an iframe: let those load in place.
+                if (HOST.equals(u.getHost()) || !req.isForMainFrame()) return false;
                 openOutside(u);
                 return true;
             }

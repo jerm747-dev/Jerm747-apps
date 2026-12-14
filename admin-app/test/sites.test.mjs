@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITES, workflowsByRepo, defaultInputs, cleanInputs, matchesPrBranch } from '../web/js/sites.js';
+import { SITES, workflowsByRepo, defaultInputs, cleanInputs, matchesPrBranch, deployTargets, stepProgress } from '../web/js/sites.js';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const THIS_REPO = 'jerm747-dev/Jerm747-apps';
@@ -42,7 +42,7 @@ test('every site entry is well formed', () => {
     assert.ok(!ids.has(s.id), `duplicate id ${s.id}`); ids.add(s.id);
     assert.match(s.repo, /^jerm747-dev\/[\w.-]+$/);
     assert.ok(s.actions.length > 0, `${s.id} has no actions`);
-    for (const up of [s.upload, s.patch].filter(Boolean)) {
+    for (const up of s.uploads || []) {
       assert.ok(up.path && !up.path.startsWith('/') && !up.path.includes('..'), `${s.id} upload path`);
       assert.ok(up.accept);
     }
@@ -57,7 +57,9 @@ test('every site entry is well formed', () => {
 });
 
 test('the five platforms are all present', () => {
-  assert.deepEqual(SITES.map((s) => s.id), ['games', 'music', 'dev', 'flowtainment', 'meshy']);
+  assert.deepEqual(SITES.map((s) => s.id), ['games', 'music', 'dev', 'flowtainment', 'heavy', 'meshy']);
+  for (const s of SITES) for (const a of s.admin || []) assert.match(a.url, /^https:\/\//, `${s.id} admin link`);
+  for (const s of SITES) if (s.url) assert.match(s.url, /^https:\/\//, `${s.id} url`);
 });
 
 test('every Jerm747-apps workflow the app uses exists, accepts dispatch, and has the inputs the app sends', () => {
@@ -82,9 +84,11 @@ test('every Jerm747-apps workflow the app uses exists, accepts dispatch, and has
 
 test('zip inbox folders in this repo are handled by zip-to-pr', () => {
   const script = readFileSync(join(REPO_ROOT, '.github/scripts/zip-to-pr.sh'), 'utf8');
-  for (const s of SITES.filter((x) => x.repo === THIS_REPO && x.upload)) {
-    const target = s.upload.path.split('/')[1];
-    assert.match(script, new RegExp(`^\\s*${target}\\)`, 'm'), `zip-to-pr.sh has no case for inbox/${target}`);
+  for (const s of SITES.filter((x) => x.repo === THIS_REPO)) {
+    for (const up of (s.uploads || []).filter((u) => u.path.startsWith('inbox/'))) {
+      const target = up.path.split('/')[1];
+      assert.match(script, new RegExp(`^\\s*${target}\\)`, 'm'), `zip-to-pr.sh has no case for inbox/${target}`);
+    }
   }
 });
 
@@ -98,4 +102,15 @@ test('input helpers keep fixed values and drop blank strings', () => {
   assert.equal(defaultInputs(games.actions[0]).dry_run, true, 'deploys default to a dry run');
   assert.ok(matchesPrBranch(games, 'zip/games-site-abc123'));
   assert.ok(!matchesPrBranch(games, 'claude/other'));
+});
+
+test('deploy targets and step progress feed the progress bar', () => {
+  const t = deployTargets();
+  const dev = t.find((x) => x.workflow === 'deploy-dev-site.yml');
+  assert.deepEqual(dev.sites, ['flowtainment', 'heavy']);
+  assert.ok(t.some((x) => x.repo === 'jerm747-dev/jerm747-player' && x.workflow === 'deploy-site.yml'));
+  const p = stepProgress([{ steps: [{ name: 'a', status: 'completed' }, { name: 'Upload to GoDaddy', status: 'in_progress' }, { name: 'c', status: 'queued' }, { name: 'd', status: 'queued' }] }]);
+  assert.equal(p.fraction, 0.25);
+  assert.equal(p.current, 'Upload to GoDaddy');
+  assert.equal(stepProgress([]).fraction, 0);
 });

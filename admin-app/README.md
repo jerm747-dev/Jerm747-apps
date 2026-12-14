@@ -1,7 +1,13 @@
-# Jerm747 Admin
+# 747 Hover Deck
 
 One phone app for pushing the buttons: upload a zip, merge what it produced, deploy, and watch the
-runs. Organised by site: **Games**, **Music**, **Dev**, **Flowtainment** and **Meshy Studio**.
+runs. Organised by site: **Games**, **Music**, **Dev**, **Flowtainment**, **747 Heavy** and **Meshy Studio**.
+
+Tabs: **Console** (one page per site), **Websites** (the live sites inside the app, with Reload),
+**Admin** (each site's admin pages, opened in your browser so saved sign-ins work), **Activity** and
+**Settings**. While a deploy is running, a progress bar with the current step stays at the top of every
+tab; when it finishes it says so and offers **Reload site**. (GitHub reports progress per step, so the
+bar moves step by step; the upload step is the long one.)
 
 The UI is plain HTML/JS in `web/`. The same files run three ways:
 
@@ -14,7 +20,7 @@ nothing goes through any other server.
 
 ## Get the APK
 
-The **Build Admin APK** workflow builds it automatically whenever `admin-app/` changes on `main` (and
+The **Build 747 Hover Deck APK** workflow builds it automatically whenever `admin-app/` changes on `main` (and
 for every pull request that touches it). Open the run in Actions and download the artifact, or
 start it yourself from the Dev site page in the app ("Build this admin app").
 
@@ -44,6 +50,7 @@ Paste it in Settings. It is stored only on the phone (app storage), and **Save a
 | Music | zip → `inbox/site/` | Deploy jerm747.com, Build Beat Room APK | jerm747-player (+ Jerm747-apps for the APK) |
 | Dev | zip → `inbox/dev/`, patch → `patches/` | Deploy jerm747.dev, Build Patch Bay APK, Build this admin app | Jerm747-apps |
 | Flowtainment | zip → `inbox/flowtainment/` | Deploy Flowtainment | Jerm747-apps |
+| 747 Heavy | Wave Run zip → `inbox/waverun-heavy/`, whole-site zip → `inbox/747heavy/` | Deploy 747 Heavy | Jerm747-apps |
 | Meshy Studio | pack zip → `inbox/` | Run Meshy queue (dry run, jobs, pack, zip link), shows `STATUS.md` | meshy-studio |
 
 The usual loop: **upload zip → "Waiting to merge" shows the PR → Merge → Deploy (dry run first if

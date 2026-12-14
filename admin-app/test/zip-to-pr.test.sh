@@ -9,11 +9,12 @@ fail() { echo "FAIL: $*"; exit 1; }
 cd "$T"
 git init -q -b main repo && cd repo
 git config user.name t; git config user.email t@t
-mkdir -p .github/scripts jerm747-dev/public/sites/flowtainment jerm747-games/src
+mkdir -p .github/scripts jerm747-dev/public/sites/flowtainment jerm747-games/src jerm747-dev/public/sites/747-heavy/games/wave-run-747/assets
 cp "$ROOT/.github/scripts/zip-to-pr.sh" "$ROOT/.github/scripts/unzip-safe.py" .github/scripts/
 echo old > jerm747-dev/public/sites/flowtainment/index.html
 echo keep > jerm747-dev/public/sites/flowtainment/keep.txt
 echo app > jerm747-games/src/App.jsx
+echo v15 > jerm747-dev/public/sites/747-heavy/games/wave-run-747/index.html
 git add -A && git commit -qm base
 
 mk() { python3 -I - "$@" <<'PY'
@@ -25,11 +26,13 @@ with zipfile.ZipFile(out, "w") as z:
         z.writestr(name, data)
 PY
 }
-mkdir -p inbox/flowtainment inbox/games inbox/nowhere
+mkdir -p inbox/flowtainment inbox/games inbox/nowhere inbox/waverun-heavy
 # 1. wrapped in one folder -> wrapper stripped
 mk inbox/flowtainment/Flow\ v3.zip "flowtainment-v3/index.html=new" "flowtainment-v3/art/a.txt=a" "__MACOSX/._x=junk"
 # 2. zip of src/ for games -> src/ kept because jerm747-games/src exists
 mk inbox/games/fix.zip "src/App.jsx=fixed"
+# 2b. Wave Run folder zip for 747 Heavy -> wrapper wave-run-747/ stripped into the game folder
+mk inbox/waverun-heavy/wave-run-747-0.16.zip "wave-run-747/index.html=v16" "wave-run-747/assets/x.js=x"
 git add -A && git commit -qm uploads
 
 out="$(DRY_RUN=1 GITHUB_STEP_SUMMARY=/dev/null bash .github/scripts/zip-to-pr.sh)" || fail "script failed: $out"
@@ -44,6 +47,10 @@ git ls-tree -r --name-only "$fb" | grep -q MACOSX && fail "__MACOSX not skipped"
 gb="$(git branch --list 'zip/games-*' | tr -d ' *')"
 [ "$(git show "$gb:jerm747-games/src/App.jsx")" = fixed ] || fail "src/ zip not applied under src/"
 git ls-tree -r --name-only "$gb" | grep -q '^jerm747-games/App.jsx$' && fail "src/ wrapper wrongly stripped"
+
+wb="$(git branch --list 'zip/waverun-heavy-*' | tr -d ' *')"
+[ "$(git show "$wb:jerm747-dev/public/sites/747-heavy/games/wave-run-747/index.html")" = v16 ] || fail "Wave Run index not updated"
+git show "$wb:jerm747-dev/public/sites/747-heavy/games/wave-run-747/assets/x.js" >/dev/null || fail "Wave Run asset missing"
 
 # 3. unknown target and unsafe zip are reported as failures, not applied
 git switch -q main

@@ -7,10 +7,12 @@ site's folder on a new `zip/...` branch and opens a pull request. Merge it, then
 |---|---|---|
 | `inbox/games/` | `jerm747-games/` | Deploy websites → jerm747.games |
 | `inbox/dev/` | `jerm747-dev/` | Deploy websites → jerm747.dev |
-| `inbox/flowtainment/` | `jerm747-dev/public/sites/flowtainment/` | Deploy Flowtainment |
+| `inbox/flowtainment/` | `jerm747-dev/public/sites/flowtainment/` | Deploy a jerm747.dev site → flowtainment |
+| `inbox/747heavy/` | `jerm747-dev/public/sites/747-heavy/` | Deploy a jerm747.dev site → 747-heavy |
+| `inbox/waverun-heavy/` | `jerm747-dev/public/sites/747-heavy/games/wave-run-747/` | Deploy a jerm747.dev site → 747-heavy |
 | `inbox/747gp/` | `747GP/` | (not deployed by a workflow yet) |
 
-- Easiest from the phone: the **Jerm747 Admin** app (`admin-app/`). Or the GitHub app / github.com:
+- Easiest from the phone: the **747 Hover Deck** app (`admin-app/`). Or the GitHub app / github.com:
   open the folder, **Add file → Upload files**, commit to `main`.
 - If everything in the zip sits inside one folder (`flowtainment-v3/index.html`), that wrapper folder is
   dropped. It's kept when the site already has a folder with that name (a zip of `src/` lands in `src/`).
