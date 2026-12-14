@@ -17,8 +17,14 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
+let deployState = 'idle'; // idle -> running -> done, for the progress bar test
 const run = (id, state, conclusion) => ({ id, display_title: 'run ' + id, status: state, conclusion, html_url: `https://github.com/x/runs/${id}`, created_at: new Date().toISOString(), event: 'workflow_dispatch' });
 
+const siteHits = [];
+await page.route(/^https:\/\/jerm747\.(games|dev|com)\//, (route) => {
+  siteHits.push(route.request().url());
+  return route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>live site</h1>' });
+});
 await page.route('https://api.github.com/**', async (route) => {
   const req = route.request();
   const url = new URL(req.url());
@@ -28,6 +34,10 @@ await page.route('https://api.github.com/**', async (route) => {
   const p = url.pathname;
   if (p === '/user') return call.auth === 'Bearer good-token' ? json(200, { login: 'jerm747-dev' }) : json(401, { message: 'Bad credentials' });
   if (p.endsWith('/dispatches')) return json(204);
+  if (p.includes('deploy-dev-site.yml/runs') && deployState !== 'idle') {
+    return json(200, { workflow_runs: [{ ...run(777, deployState === 'running' ? 'in_progress' : 'completed', deployState === 'running' ? null : 'success'), display_title: 'Deploy jerm747.dev/sites/flowtainment' }] });
+  }
+  if (p.endsWith('/runs/777/jobs')) return json(200, { jobs: [{ steps: [{ name: 'Checkout', status: 'completed' }, { name: 'Upload to GoDaddy (never deletes)', status: 'in_progress' }] }] });
   if (p.includes('/actions/workflows/') && p.endsWith('/runs')) return json(200, { workflow_runs: [run(p.length, 'completed', 'success')] });
   if (p.endsWith('/pulls') && call.method === 'GET') return json(200, p.includes('Jerm747-apps') ? [
     { number: 31, title: 'Zip: Flow v3 into jerm747-dev/public/sites/flowtainment', head: { ref: 'zip/flowtainment-flow-v3-ab12cd34' }, html_url: 'https://github.com/pr/31' },
@@ -66,7 +76,7 @@ try {
     await page.click('#save');
     await page.waitForSelector('.site-card');
     const names = await page.$$eval('.site-card strong', (els) => els.map((e) => e.textContent));
-    assert.deepEqual(names, ['Games', 'Music', 'Dev', 'Flowtainment', 'Meshy Studio']);
+    assert.deepEqual(names, ['Games', 'Music', 'Dev', 'Flowtainment', '747 Heavy', 'Meshy Studio']);
     assert.equal(await page.evaluate(() => localStorage.getItem('admin.token')), 'good-token');
   });
 
@@ -126,6 +136,50 @@ try {
     assert.deepEqual(d.body.inputs, { dry_run: 'true' });
   });
 
+  await step('Admin tab links every admin page', async () => {
+    await page.click('nav button[data-page=admin]');
+    await page.waitForSelector('.link-list a');
+    const hrefs = await page.$$eval('.link-list a', (as) => as.map((a) => a.href));
+    for (const u of ['https://jerm747.games/#/admin', 'https://jerm747.dev/#/admin', 'https://jerm747.com/admin/chart', 'https://jerm747.dev/sites/nige-hood/admin/']) {
+      assert.ok(hrefs.includes(u), `missing ${u}`);
+    }
+  });
+
+  await step('Websites tab shows the live site and reloads it', async () => {
+    await page.click('nav button[data-page=web]');
+    await page.waitForSelector('#site-frame');
+    await page.waitForFunction(() => document.querySelector('#site-frame').src.startsWith('https://jerm747.games/'));
+    await page.selectOption('.web-bar select', 'heavy');
+    await page.waitForFunction(() => document.querySelector('#site-frame').src.startsWith('https://jerm747.dev/sites/747-heavy/'));
+    const before = siteHits.length;
+    await page.click('#reload-site');
+    await page.waitForTimeout(300);
+    assert.ok(siteHits.length > before, 'reload fetched the site again');
+  });
+
+  await step('a running deploy shows a progress bar on the Websites tab, then offers Reload', async () => {
+    deployState = 'running';
+    await page.evaluate(() => { location.hash = '#/site/flowtainment'; });
+    await page.waitForSelector('[data-workflow="deploy-dev-site.yml"]');
+    await page.click('[data-workflow="deploy-dev-site.yml"]');
+    const d = calls.find((c) => c.path.endsWith('deploy-dev-site.yml/dispatches'));
+    assert.equal(d.body.inputs.site, 'flowtainment');
+    await page.click('nav button[data-page=web]');
+    await page.waitForSelector('#deploy-bar .progress', { timeout: 15000 });
+    assert.match(await page.textContent('#deploy-bar'), /50%/);
+    assert.match(await page.textContent('#deploy-bar'), /Upload to GoDaddy/);
+    assert.ok(await page.isVisible('#site-frame'), 'site still visible under the bar');
+    if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT });
+    deployState = 'done';
+    await page.waitForSelector('#deploy-reload', { timeout: 20000 });
+    assert.match(await page.textContent('#deploy-bar'), /Deploy finished/);
+    const before = siteHits.length;
+    await page.click('#deploy-reload');
+    await page.waitForTimeout(300);
+    assert.ok(siteHits.length > before, 'Reload site reloaded the frame');
+    assert.ok(await page.isHidden('#deploy-bar'));
+  });
+
   await step('Activity lists every action', async () => {
     await page.goto(base + '#/activity');
     await page.waitForFunction(() => document.querySelectorAll('.run-list li .badge.success').length >= 8);
@@ -135,7 +189,6 @@ try {
     assert.deepEqual(errors.filter((e) => !/Failed to load resource/.test(e)), []);
   });
 
-  if (process.env.SCREENSHOT) await page.screenshot({ path: process.env.SCREENSHOT, fullPage: true });
   console.log('e2e passed');
 } finally {
   await browser.close();

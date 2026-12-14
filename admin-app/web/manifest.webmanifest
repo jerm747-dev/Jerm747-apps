@@ -1,6 +1,6 @@
 {
-  "name": "Jerm747 Admin",
-  "short_name": "Admin",
+  "name": "747 Hover Deck",
+  "short_name": "Hover Deck",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#111318",

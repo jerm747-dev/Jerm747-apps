@@ -3,8 +3,9 @@
 // and input named here exists in the repo's .github/workflows folder.
 //
 // Fields
-//   upload.path     folder in the repo a zip is committed to (on main). A workflow there picks it up.
-//   upload.accept   file types offered by the picker.
+//   uploads[]       { label, path, accept }: path is the repo folder a file is committed to (on main);
+//                   a workflow there picks it up. accept is the file types offered by the picker.
+//   url             the live site (Websites tab). admin[] { label, url }: its admin pages (Admin tab).
 //   actions[]       workflow_dispatch buttons. `fixed` inputs are sent as-is; `inputs` are shown as fields.
 //   watch[]         extra workflow files whose runs show in the site's run list.
 //   statusFile      a Markdown file shown read-only (Meshy's STATUS.md).
@@ -22,13 +23,16 @@ export const SITES = [
     id: 'games',
     name: 'Games',
     subtitle: 'jerm747.games, Arcade APK',
-    url: 'https://jerm747.games',
+    url: 'https://jerm747.games/',
+    admin: [{ label: 'jerm747.games admin', url: 'https://jerm747.games/#/admin' }],
     repo: APPS,
-    upload: { label: 'Upload site zip', path: 'inbox/games', accept: '.zip' },
-    patch: { label: 'Upload patch', path: 'patches', accept: '.patch,.diff' },
+    uploads: [
+      { label: 'Upload site zip', path: 'inbox/games', accept: '.zip' },
+      { label: 'Upload patch', path: 'patches', accept: '.patch,.diff' },
+    ],
     prBranches: ['zip/games-', 'patch/'],
     actions: [
-      { label: 'Deploy jerm747.games', workflow: 'deploy-websites.yml', fixed: { site: 'jerm747.games' }, inputs: [dryRun, fullUpload] },
+      { label: 'Deploy jerm747.games', deploy: true, workflow: 'deploy-websites.yml', fixed: { site: 'jerm747.games' }, inputs: [dryRun, fullUpload] },
       {
         label: 'Build Arcade APK',
         workflow: 'build-arcade.yml',
@@ -41,11 +45,16 @@ export const SITES = [
     id: 'music',
     name: 'Music',
     subtitle: 'jerm747.com, Beat Room APK',
-    url: 'https://jerm747.com',
+    url: 'https://jerm747.com/',
+    admin: [
+      { label: 'Music admin chart', url: 'https://jerm747.com/admin/chart' },
+      { label: 'Music library versions', url: 'https://jerm747.com/admin/chart#library' },
+      { label: 'Admin studio', url: 'https://jerm747.com/admin/studio/' },
+    ],
     repo: PLAYER,
-    upload: { label: 'Upload site zip', path: 'inbox/site', accept: '.zip' },
+    uploads: [{ label: 'Upload site zip', path: 'inbox/site', accept: '.zip' }],
     prBranches: ['zip/'],
-    actions: [{ label: 'Deploy jerm747.com', workflow: 'deploy-site.yml', inputs: [dryRun, fullUpload] }],
+    actions: [{ label: 'Deploy jerm747.com', deploy: true, workflow: 'deploy-site.yml', inputs: [dryRun, fullUpload] }],
     watch: ['zip-to-pr.yml'],
     extraActions: [
       {
@@ -60,13 +69,19 @@ export const SITES = [
     id: 'dev',
     name: 'Dev',
     subtitle: 'jerm747.dev, Patch Bay APK',
-    url: 'https://jerm747.dev',
+    url: 'https://jerm747.dev/',
+    admin: [
+      { label: 'jerm747.dev admin', url: 'https://jerm747.dev/#/admin' },
+      { label: 'Returnity site admin', url: 'https://jerm747.dev/sites/nige-hood/admin/' },
+    ],
     repo: APPS,
-    upload: { label: 'Upload site zip', path: 'inbox/dev', accept: '.zip' },
-    patch: { label: 'Upload patch', path: 'patches', accept: '.patch,.diff' },
+    uploads: [
+      { label: 'Upload site zip', path: 'inbox/dev', accept: '.zip' },
+      { label: 'Upload patch', path: 'patches', accept: '.patch,.diff' },
+    ],
     prBranches: ['zip/dev-', 'patch/'],
     actions: [
-      { label: 'Deploy jerm747.dev', workflow: 'deploy-websites.yml', fixed: { site: 'jerm747.dev' }, inputs: [dryRun, fullUpload] },
+      { label: 'Deploy jerm747.dev', deploy: true, workflow: 'deploy-websites.yml', fixed: { site: 'jerm747.dev' }, inputs: [dryRun, fullUpload] },
       { label: 'Build Patch Bay APK', workflow: 'build-patchbay.yml', inputs: [{ name: 'signed', label: 'Signed', type: 'boolean', default: true }] },
       { label: 'Build this admin app', workflow: 'build-admin.yml' },
     ],
@@ -78,17 +93,33 @@ export const SITES = [
     subtitle: 'jerm747.dev/sites/flowtainment',
     url: 'https://jerm747.dev/sites/flowtainment/',
     repo: APPS,
-    upload: { label: 'Upload Flowtainment zip', path: 'inbox/flowtainment', accept: '.zip' },
+    uploads: [{ label: 'Upload Flowtainment zip', path: 'inbox/flowtainment', accept: '.zip' }],
     prBranches: ['zip/flowtainment-'],
-    actions: [{ label: 'Deploy Flowtainment', workflow: 'deploy-flowtainment.yml', inputs: [dryRun, fullUpload] }],
+    actions: [{ label: 'Deploy Flowtainment', deploy: true, workflow: 'deploy-dev-site.yml', fixed: { site: 'flowtainment' }, inputs: [dryRun, fullUpload] }],
+    watch: ['zip-to-pr.yml'],
+  },
+  {
+    id: 'heavy',
+    name: '747 Heavy',
+    subtitle: 'jerm747.dev/sites/747-heavy, Wave Run',
+    url: 'https://jerm747.dev/sites/747-heavy/',
+    repo: APPS,
+    uploads: [
+      { label: 'Upload Wave Run zip', path: 'inbox/waverun-heavy', accept: '.zip',
+        note: 'For a zip of the wave-run-747 folder. It lands in sites/747-heavy/games/wave-run-747/.' },
+      { label: 'Upload whole 747 Heavy site zip', path: 'inbox/747heavy', accept: '.zip' },
+    ],
+    prBranches: ['zip/waverun-heavy-', 'zip/747heavy-'],
+    actions: [{ label: 'Deploy 747 Heavy', deploy: true, workflow: 'deploy-dev-site.yml', fixed: { site: '747-heavy' }, inputs: [dryRun, fullUpload] }],
     watch: ['zip-to-pr.yml'],
   },
   {
     id: 'meshy',
     name: 'Meshy Studio',
     subtitle: '3D model queue',
+    admin: [{ label: 'Meshy queue runs (GitHub)', url: 'https://github.com/jerm747-dev/meshy-studio/actions/workflows/meshy-queue.yml' }],
     repo: MESHY,
-    upload: { label: 'Upload pack zip', path: 'inbox', accept: '.zip' },
+    uploads: [{ label: 'Upload pack zip', path: 'inbox', accept: '.zip' }],
     statusFile: 'STATUS.md',
     actions: [
       {
@@ -141,4 +172,32 @@ export function cleanInputs(action, values) {
 
 export function matchesPrBranch(site, branch) {
   return (site.prBranches || []).some((p) => String(branch || '').startsWith(p));
+}
+
+// The workflows that upload to a live site, for the progress bar shown on every tab.
+export function deployTargets(sites = SITES) {
+  const seen = new Map();
+  for (const s of sites) {
+    for (const a of [...s.actions, ...(s.extraActions || [])]) {
+      if (!a.deploy) continue;
+      const repo = a.repo || s.repo;
+      const key = `${repo} ${a.workflow}`;
+      if (!seen.has(key)) seen.set(key, { repo, workflow: a.workflow, sites: [] });
+      seen.get(key).sites.push(s.id);
+    }
+  }
+  return [...seen.values()];
+}
+
+// Fraction of a run's steps that are done, from GET .../runs/{id}/jobs. 0..1.
+export function stepProgress(jobs) {
+  let total = 0, done = 0, current = '';
+  for (const j of jobs || []) {
+    for (const st of j.steps || []) {
+      total++;
+      if (st.status === 'completed') done++;
+      else if (st.status === 'in_progress' && !current) current = st.name;
+    }
+  }
+  return { fraction: total ? done / total : 0, current, done, total };
 }
