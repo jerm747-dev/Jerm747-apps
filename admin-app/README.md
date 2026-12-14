@@ -54,7 +54,7 @@ Paste it in Settings. It is stored only on the phone (app storage), and **Save a
 | Music | zip → `inbox/site/`, **Add a song** (audio + details) | Deploy jerm747.com, Build Beat Room APK | jerm747-player (+ Jerm747-apps for the APK) |
 | Dev | zip → `inbox/dev/`, patch → `patches/` | Deploy jerm747.dev, Build Patch Bay APK, Build this admin app | Jerm747-apps |
 | Flowtainment | zip → `inbox/flowtainment/` | Deploy Flowtainment | Jerm747-apps |
-| 747 Heavy | Wave Run zip → `inbox/waverun-heavy/`, whole-site zip → `inbox/747heavy/` | Deploy 747 Heavy | Jerm747-apps |
+| 747 Heavy | Wave Run zip → `inbox/waverun-heavy/`, 747 GP zip → `inbox/747gp-heavy/`, whole-site zip → `inbox/747heavy/` | Deploy 747 Heavy | Jerm747-apps |
 | Meshy Studio | pack zip → `inbox/` | Run Meshy queue (dry run, jobs, pack, zip link), shows `STATUS.md` | meshy-studio |
 
 The usual loop: **upload zip → "Waiting to merge" shows the PR → Merge → Deploy (dry run first if

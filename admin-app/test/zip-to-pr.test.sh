@@ -9,7 +9,7 @@ fail() { echo "FAIL: $*"; exit 1; }
 cd "$T"
 git init -q -b main repo && cd repo
 git config user.name t; git config user.email t@t
-mkdir -p .github/scripts jerm747-dev/public/sites/flowtainment jerm747-games/src jerm747-dev/public/sites/747-heavy/games/wave-run-747/assets
+mkdir -p .github/scripts jerm747-dev/public/sites/flowtainment jerm747-games/src jerm747-dev/public/sites/747-heavy/games/wave-run-747/assets jerm747-dev/public/sites/747-heavy/games/747gp/cars
 cp "$ROOT/.github/scripts/zip-to-pr.sh" "$ROOT/.github/scripts/unzip-safe.py" .github/scripts/
 echo old > jerm747-dev/public/sites/flowtainment/index.html
 echo keep > jerm747-dev/public/sites/flowtainment/keep.txt
@@ -26,13 +26,14 @@ with zipfile.ZipFile(out, "w") as z:
         z.writestr(name, data)
 PY
 }
-mkdir -p inbox/flowtainment inbox/games inbox/nowhere inbox/waverun-heavy
+mkdir -p inbox/flowtainment inbox/games inbox/nowhere inbox/waverun-heavy inbox/747gp-heavy
 # 1. wrapped in one folder -> wrapper stripped
 mk inbox/flowtainment/Flow\ v3.zip "flowtainment-v3/index.html=new" "flowtainment-v3/art/a.txt=a" "__MACOSX/._x=junk"
 # 2. zip of src/ for games -> src/ kept because jerm747-games/src exists
 mk inbox/games/fix.zip "src/App.jsx=fixed"
 # 2b. Wave Run folder zip for 747 Heavy -> wrapper wave-run-747/ stripped into the game folder
 mk inbox/waverun-heavy/wave-run-747-0.16.zip "wave-run-747/index.html=v16" "wave-run-747/assets/x.js=x"
+mk inbox/747gp-heavy/747GP-r20.zip "747GP/index.html=gp20" "747GP/cars/car.js=c"
 git add -A && git commit -qm uploads
 
 out="$(DRY_RUN=1 GITHUB_STEP_SUMMARY=/dev/null bash .github/scripts/zip-to-pr.sh)" || fail "script failed: $out"
@@ -51,6 +52,10 @@ git ls-tree -r --name-only "$gb" | grep -q '^jerm747-games/App.jsx$' && fail "sr
 wb="$(git branch --list 'zip/waverun-heavy-*' | tr -d ' *')"
 [ "$(git show "$wb:jerm747-dev/public/sites/747-heavy/games/wave-run-747/index.html")" = v16 ] || fail "Wave Run index not updated"
 git show "$wb:jerm747-dev/public/sites/747-heavy/games/wave-run-747/assets/x.js" >/dev/null || fail "Wave Run asset missing"
+
+gb2="$(git branch --list 'zip/747gp-heavy-*' | tr -d ' *')"
+[ "$(git show "$gb2:jerm747-dev/public/sites/747-heavy/games/747gp/index.html")" = gp20 ] || fail "747 GP index not updated"
+git show "$gb2:jerm747-dev/public/sites/747-heavy/games/747gp/cars/car.js" >/dev/null || fail "747 GP car missing"
 
 # 3. unknown target and unsafe zip are reported as failures, not applied
 git switch -q main
