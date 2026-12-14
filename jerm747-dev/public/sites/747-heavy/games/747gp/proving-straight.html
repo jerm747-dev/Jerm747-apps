@@ -16,13 +16,14 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);font-family:Barlow,Arial,sans-serif;
   touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-#view{position:fixed;inset:0}
+#stage{position:fixed;inset:0}
+#view{position:absolute;inset:0}
 #view canvas{display:block;width:100%;height:100%}
 button{font:inherit;color:inherit}
 .c{font-family:BarlowC,'Arial Narrow',Arial,sans-serif;letter-spacing:.06em}
 
 /* ---------- HUD ---------- */
-#hud{position:fixed;inset:0;pointer-events:none}
+#hud{position:absolute;inset:0;pointer-events:none}
 #hud::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(150px + var(--st));background:linear-gradient(#000a,#0000)}
 #unit,#dist,#bestT{color:#c9ccc6}
 #spdBox{position:absolute;left:calc(14px + var(--sl));top:calc(10px + var(--st));display:flex;align-items:baseline;gap:8px;
@@ -77,8 +78,13 @@ button{font:inherit;color:inherit}
 .pedal b{position:absolute;left:0;right:0;top:8px;text-align:center;font:400 18px Heavy,BarlowC,Arial}
 .pedal.on{border-color:#fffa}
 body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
+/* Pocket Player controls (ui/pocket-deck.js): the deck draws the shell and pedals; the game sits in its screen */
+body.pocket #steerZone,body.pocket #knob,body.pocket #pedals,body.pocket #ver,body.pocket #btns{display:none}
+body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
+body.pocket #tele{left:auto;right:10px;transform:none;top:64px;width:min(220px,38%)}
+body.pocket #hud::before{height:110px}
 
-#msg{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;
+#msg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;
   text-shadow:0 2px 12px #000}
 #msg big{display:block;font:400 clamp(30px,7vmin,56px)/1 Heavy,BarlowC,Arial}
 #msg small{font:700 13px BarlowC,Arial;letter-spacing:.24em;color:var(--accent)}
@@ -123,6 +129,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
 </style>
 </head>
 <body>
+<div id="stage">
 <div id="view"></div>
 
 <div id="hud">
@@ -144,7 +151,8 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
   <div class="pedal" id="pGas"><div class="fill"></div><div class="ticks"></div><b>0</b><span>GAS</span></div>
 </div>
 <div id="msg"></div>
-<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.3.0</div>
+</div>
+<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.4.0</div>
 
 <div id="startP" class="panel">
   <div class="card">
@@ -158,6 +166,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
       <li>Boards count down 300 / 200 / 100 m to each chicane, with a suggested corner speed up top.</li>
       <li><b>Queen City frontstretch:</b> you start under the grandstand and pit road, and bleachers line the run to the finish. Rival Wyverns (low-poly) sit in the pit stalls.</li>
     </ul>
+    <div class="opt"><label>CONTROLS</label><div class="seg" data-k="ctl"><button data-v="touch">TOUCH</button><button data-v="pocket">POCKET PLAYER</button></div></div>
     <div class="go"><button class="big" id="goFull">DRIVE THE FULL 7 MILES</button>
     <button class="big alt" id="goChi">CHICANES ONLY · ROLLING</button></div>
     <div id="load">LOADING MODEL E…</div>
@@ -173,6 +182,8 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
     <div class="opt"><label>STEERING</label><div class="seg" data-k="steer"><button data-v="soft">SOFT</button><button data-v="normal">NORMAL</button><button data-v="sharp">SHARP</button></div></div>
     <div class="opt"><label>STEER REACH</label><div class="seg" data-k="reach"><button data-v="short">SHORT</button><button data-v="mid">MID</button><button data-v="long">LONG</button></div></div>
     <div class="note">How far your thumb travels for full lock.</div>
+    <div class="opt"><label>CONTROLS</label><div class="seg" data-k="ctl"><button data-v="touch">TOUCH</button><button data-v="pocket">POCKET PLAYER</button></div></div>
+    <div class="note">POCKET PLAYER wraps the track in the 747 GP handheld: thumb pad steers, and gas and brake are equal sliders side by side, so one thumb slides or rocks between them.</div>
     <div class="opt"><label>GAS PEDAL</label><div class="seg" data-k="pedal"><button data-v="slide">SLIDER</button><button data-v="tap">TAP = FULL</button></div></div>
     <div class="opt"><label>UNITS</label><div class="seg" data-k="units"><button data-v="mph">MPH</button><button data-v="kmh">KM/H</button></div></div>
     <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button><button data-v="3">COCKPIT</button></div></div>
@@ -212,6 +223,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
 <script src="visuals/look.js"></script>
 <script src="visuals/render.js"></script>
 <script src="visuals/sky.js"></script>
+<script src="ui/pocket-deck.js?v=2"></script>
 <script>
 (function(){
 'use strict';
@@ -221,7 +233,7 @@ const MI=1609.344, MPH=2.236936, KMH=3.6;
 
 // ======================= SETTINGS =======================
 const SKEY='heavy-gp747proving';
-const SET=Object.assign({assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on',sky:'morning'},
+const SET=Object.assign({ctl:'touch',assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on',sky:'morning'},
   (()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}');}catch(_){return {};}})());
 const BEST=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+'-best')||'{}');}catch(_){return {};}})();
 function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET));}catch(_){}}
@@ -274,7 +286,9 @@ const inQC=(s,side)=>(side>0?QCZ.right:QCZ.left).some(([a,b])=>s>=a&&s<=b);
 // ======================= RENDERER / SCENE =======================
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
-renderer.setSize(innerWidth,innerHeight);
+const stageEl=$('stage');
+const viewW=()=>stageEl.clientWidth||innerWidth, viewH=()=>stageEl.clientHeight||innerHeight;
+renderer.setSize(viewW(),viewH());
 renderer.outputEncoding=THREE.sRGBEncoding;
 $('view').appendChild(renderer.domElement);
 const MAXANISO=renderer.capabilities.getMaxAnisotropy();
@@ -283,7 +297,7 @@ const scene=new THREE.Scene();
 const SKY=0xa9c9e6;
 scene.background=new THREE.Color(SKY);
 scene.fog=new THREE.Fog(SKY,350,2300);
-const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,3200);
+const camera=new THREE.PerspectiveCamera(60,viewW()/viewH(),0.1,3200);
 const hemi=new THREE.HemisphereLight(0xe4f0ff,0x4c5a2e,0.9);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff1d6,1.0);sun.position.set(-300,500,200);scene.add(sun);
 // visuals/sky.js: sky dome, sun disc + glare, fog colour, reflection map baked from the same sky, light colours and filmic
@@ -891,7 +905,7 @@ function pedalAt(x){const rb=pB.getBoundingClientRect(),rg=pG.getBoundingClientR
 function pedalValue(kind,rect,y){const t=clamp(1-(y-rect.top)/rect.height,0,1);if(kind==='gas'&&SET.pedal==='tap')return 1;return 0.15+0.85*t;}
 function refreshPedals(){let g=0,b=0;for(const p of pointers.values())if(p.type==='pedal'){if(p.kind==='gas')g=Math.max(g,p.val);else b=Math.max(b,p.val);}IN.gasT=g;IN.brakeT=b;}
 addEventListener('pointerdown',e=>{
-  if(e.target.closest('.panel,#btns'))return;
+  if(e.target.closest('.panel,#btns')||SET.ctl==='pocket')return;
   audioInit();
   const pr=pedalsEl.getBoundingClientRect();
   if(e.clientX>=pr.left-12&&e.clientY>=pr.top-30){
@@ -926,6 +940,14 @@ const KEYMAP={ArrowLeft:'kL',KeyA:'kL',ArrowRight:'kR',KeyD:'kR',ArrowUp:'kG',Ke
 addEventListener('keydown',e=>{audioInit();if(KEYMAP[e.code]){IN[KEYMAP[e.code]]=1;e.preventDefault();}
   if(e.key==='Shift')IN.kHalf=true;if(e.code==='KeyR')restart(run.mode);if(e.code==='KeyC')cycleCam();if(e.code==='KeyO'&&DOORS.L)setDoors(!DOORS.want);if(e.code==='Escape'||e.code==='KeyP')toggleMenu();});
 addEventListener('keyup',e=>{if(KEYMAP[e.code])IN[KEYMAP[e.code]]=0;if(e.key==='Shift')IN.kHalf=false;});
+// Pocket Player deck: its own pointers; the page only reads the result
+const POCKET=window.GPPocketDeck?GPPocketDeck.mount({stage:stageEl,
+  reach:()=>REACH[SET.reach]||100,
+  pedalValue:(kind,t)=>kind==='gas'&&SET.pedal==='tap'?1:0.15+0.85*t,
+  onTouch:()=>{audioInit();document.body.classList.remove('pad');},
+  buttons:{reset:()=>restart(run.mode),view:()=>cycleCam(),doors:()=>{if(DOORS.L)setDoors(!DOORS.want);},start:()=>toggleMenu()}}):null;
+function applyCtl(){const pk=SET.ctl==='pocket'&&!!POCKET;document.body.classList.toggle('pocket',pk);
+  if(POCKET)POCKET.setOn(pk);if(pk){pointers.clear();refreshPedals();IN.touchActive=false;IN.touchSteer=0;knob.style.display='none';}}
 let padPrev={};
 function readInput(){
   let steer=0,gas=IN.gasT,brake=IN.brakeT,digital=false;
@@ -938,7 +960,9 @@ function readInput(){
     const start=pad.buttons[9]&&pad.buttons[9].pressed;if(start&&!padPrev.start)toggleMenu();padPrev.start=start;
     const y=pad.buttons[3]&&pad.buttons[3].pressed;if(y&&!padPrev.y)cycleCam();padPrev.y=y;
     if(padSteer||padGas>0.02||padBrake>0.02){document.body.classList.add('pad');audioInit();}}
-  if(IN.touchActive)steer=IN.touchSteer;else if(padSteer)steer=padSteer;else if(IN.kL||IN.kR){steer=IN.kR-IN.kL;digital=true;}
+  const pk=POCKET&&POCKET.on?POCKET.input():null;
+  if(pk){gas=Math.max(gas,pk.gas);brake=Math.max(brake,pk.brake);}
+  if(pk&&pk.steerActive)steer=pk.steer;else if(IN.touchActive)steer=IN.touchSteer;else if(padSteer)steer=padSteer;else if(IN.kL||IN.kR){steer=IN.kR-IN.kL;digital=true;}
   gas=Math.max(gas,padGas,IN.kG?(IN.kHalf?0.5:1):0);brake=Math.max(brake,padBrake,IN.kB?1:0);
   return {steer,gas,brake,digital};
 }
@@ -1020,8 +1044,9 @@ function hud(dt){
   const gv=st.gas,bv=st.brake;
   pG.firstElementChild.style.height=(gv*100).toFixed(1)+'%';pB.firstElementChild.style.height=(bv*100).toFixed(1)+'%';
   pG.classList.toggle('on',IN.gasT>0);pB.classList.toggle('on',IN.brakeT>0);
+  if(POCKET)POCKET.render(gv,bv);
   const sv=st.steer,sa=$('steerActual');sa.style.left=(sv<0?50+sv*50:50)+'%';sa.style.width=(Math.abs(sv)*50)+'%';
-  $('steerThumb').style.left=(50+clamp(IN.touchActive?IN.touchSteer:readInputCache.steer,-1,1)*50)+'%';
+  $('steerThumb').style.left=(50+clamp(IN.touchActive&&!(POCKET&&POCKET.on)?IN.touchSteer:readInputCache.steer,-1,1)*50)+'%';
   // longitudinal G: right = accelerating, left = slowing
   const gG=st.aLong/9.81,gf=$('gFill');const w=clamp(Math.abs(gG)/3.5,0,1)*50;
   gf.style.left=(gG<0?50-w:50)+'%';gf.style.width=w+'%';
@@ -1072,7 +1097,7 @@ function restart(mode){['startP','menuP','resP'].forEach(id=>$(id).hidden=true);
 function toggleMenu(){if(!$('startP').hidden)return;const open=$('menuP').hidden;$('menuP').hidden=!open;run.paused=open||!$('resP').hidden;if(!open)last=performance.now();}
 function syncMenu(){document.querySelectorAll('.seg').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(SET[k])===b.dataset.v));});
   $('tele').classList.toggle('off',SET.tele==='off');camIdx=+SET.cam||0;}
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';}));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl')applyCtl();}));
 $('goFull').onclick=()=>{restart('full');tryFullscreen();};
 $('goChi').onclick=()=>{restart('chi');tryFullscreen();};
 $('resume').onclick=()=>toggleMenu();
@@ -1081,8 +1106,9 @@ $('rFull').onclick=()=>restart('full');$('rChiB').onclick=()=>restart('chi');$('
 $('restartBtn').onclick=()=>restart(run.mode);$('menuBtn').onclick=()=>toggleMenu();$('camBtn').onclick=()=>cycleCam();$('doorBtn').onclick=()=>{if(DOORS.L)setDoors(!DOORS.want);};
 function tryFullscreen(){const el=document.documentElement;try{if(!document.fullscreenElement&&el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menuP').hidden&&$('startP').hidden&&$('resP').hidden)toggleMenu();});
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();sizeTrace();});
-syncMenu();sizeTrace();
+function fitView(){const w=viewW(),h=viewH();renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();sizeTrace();}
+addEventListener('resize',fitView);if(window.ResizeObserver)new ResizeObserver(fitView).observe(stageEl);
+syncMenu();applyCtl();fitView();
 
 // ======================= LOOP =======================
 resetRun('full');hideMsg();
