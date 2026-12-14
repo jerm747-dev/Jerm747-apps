@@ -42,9 +42,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          # The tests also read the version files the app shows (sites, games, 747 Heavy).
+          sparse-checkout-cone-mode: false
           sparse-checkout: |
-            admin-app
-            .github
+            /admin-app/
+            /.github/
+            /jerm747-dev/package.json
+            /jerm747-games/package.json
+            /jerm747-games/public/projects/*/project.json
+            /jerm747-dev/public/sites/747-heavy/data/
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
