@@ -1,5 +1,6 @@
 import { createClient, GitHubError, relativeTime, safeFileName, UPLOAD_MAX_BYTES, UPLOAD_WARN_BYTES } from './github.js';
 import { SITES, cleanInputs, defaultInputs, matchesPrBranch, deployTargets, stepProgress } from './sites.js';
+import { renderSongUpload } from './songs.js';
 
 const store = {
   get token() { return localStorage.getItem('admin.token') || ''; },
@@ -115,6 +116,7 @@ function renderSite(site) {
     h('h2', {}, site.name),
     h('p', { class: 'muted' }, `${site.subtitle} · ${site.repo}`),
     (site.uploads || []).map((u) => uploadCard(site, u)),
+    site.songUpload ? renderSongUpload(site, gh, { h, toast, guard, confirmBox, fileToBase64, onUploaded: () => setTimeout(() => loadRuns(site), 5000) }) : null,
     site.id === 'meshy' ? meshyPcCard() : null,
     site.prBranches ? h('section', { class: 'card' }, h('h3', {}, 'Waiting to merge'), prBox) : null,
     [...site.actions, ...(site.extraActions || [])].map((a) => actionCard(site, a)),

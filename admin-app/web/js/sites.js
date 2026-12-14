@@ -10,6 +10,7 @@
 //   watch[]         extra workflow files whose runs show in the site's run list.
 //   statusFile      a Markdown file shown read-only (Meshy's STATUS.md).
 //   prBranches      open PRs whose branch starts with one of these show with a Merge button.
+//   songUpload      { label, workflow, accept }: the Add a song card (js/songs.js), Music only.
 
 const APPS = 'jerm747-dev/Jerm747-apps';
 const PLAYER = 'jerm747-dev/jerm747-player';
@@ -53,9 +54,11 @@ export const SITES = [
     ],
     repo: PLAYER,
     uploads: [{ label: 'Upload site zip', path: 'inbox/site', accept: '.zip' }],
-    prBranches: ['zip/'],
+    // Add a song: pushes song-upload/<name> with the audio + song.json; add-song.yml does the rest.
+    songUpload: { label: 'Add a song', workflow: 'add-song.yml', accept: 'audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg' },
+    prBranches: ['zip/', 'song/'],
     actions: [{ label: 'Deploy jerm747.com', deploy: true, workflow: 'deploy-site.yml', inputs: [dryRun, fullUpload] }],
-    watch: ['zip-to-pr.yml'],
+    watch: ['zip-to-pr.yml', 'add-song.yml'],
     extraActions: [
       {
         label: 'Build Beat Room APK',

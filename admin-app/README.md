@@ -47,7 +47,7 @@ Paste it in Settings. It is stored only on the phone (app storage), and **Save a
 | Site | Upload | Buttons | Repo |
 |---|---|---|---|
 | Games | zip → `inbox/games/`, patch → `patches/` | Deploy jerm747.games, Build Arcade APK | Jerm747-apps |
-| Music | zip → `inbox/site/` | Deploy jerm747.com, Build Beat Room APK | jerm747-player (+ Jerm747-apps for the APK) |
+| Music | zip → `inbox/site/`, **Add a song** (audio + details) | Deploy jerm747.com, Build Beat Room APK | jerm747-player (+ Jerm747-apps for the APK) |
 | Dev | zip → `inbox/dev/`, patch → `patches/` | Deploy jerm747.dev, Build Patch Bay APK, Build this admin app | Jerm747-apps |
 | Flowtainment | zip → `inbox/flowtainment/` | Deploy Flowtainment | Jerm747-apps |
 | 747 Heavy | Wave Run zip → `inbox/waverun-heavy/`, whole-site zip → `inbox/747heavy/` | Deploy 747 Heavy | Jerm747-apps |
@@ -56,6 +56,12 @@ Paste it in Settings. It is stored only on the phone (app storage), and **Save a
 The usual loop: **upload zip → "Waiting to merge" shows the PR → Merge → Deploy (dry run first if
 unsure) → watch Recent runs** (refreshes on its own while something is running). Deploys and the
 Meshy queue default to a dry run; a real run asks you to confirm.
+
+**Add a song** (Music page, `web/js/songs.js`): pick an audio file, type the title, artists, BPM,
+date and types, tap Add a song. The app pushes a throwaway branch `song-upload/<song>-<time>` to
+jerm747-player; its **Add a song** workflow adds the song to the catalog, uploads just that audio file
+to the server's `audio/` folder, deploys the site and deletes the branch. Details and setup:
+`.github/ADD-SONG.md` in jerm747-player.
 
 To add a site or a button, edit `web/js/sites.js`. `npm test` checks that every workflow and input
 it names exists in `.github/workflows/`.

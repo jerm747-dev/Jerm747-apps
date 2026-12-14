@@ -44,6 +44,13 @@ await page.route('https://api.github.com/**', async (route) => {
     { number: 5, title: 'Unrelated', head: { ref: 'claude/other' }, html_url: 'https://github.com/pr/5' },
   ] : []);
   if (p.endsWith('/merge')) return json(200, { merged: true });
+  // git data API, used by Add a song
+  if (p.endsWith('/git/ref/heads/main')) return json(200, { object: { sha: 'main-sha' } });
+  if (p.endsWith('/git/commits/main-sha')) return json(200, { tree: { sha: 'main-tree' } });
+  if (p.endsWith('/git/blobs')) return json(201, { sha: 'blob-sha' });
+  if (p.endsWith('/git/trees')) return json(201, { sha: 'new-tree' });
+  if (p.endsWith('/git/commits') && call.method === 'POST') return json(201, { sha: 'new-commit' });
+  if (p.endsWith('/git/refs') && call.method === 'POST') return json(201, { ref: call.body.ref });
   if (p.includes('/contents/STATUS.md')) return json(200, { content: Buffer.from('# Meshy queue\n3 of 10 jobs done').toString('base64') });
   if (p.includes('/contents/') && call.method === 'GET') return json(404, { message: 'Not Found' });
   if (p.includes('/contents/') && call.method === 'PUT') return json(201, { commit: { html_url: 'https://github.com/commit/1' } });
@@ -134,6 +141,32 @@ try {
     const d = calls.find((c) => c.path.endsWith('meshy-queue.yml/dispatches'));
     assert.equal(d.path, '/repos/jerm747-dev/meshy-studio/actions/workflows/meshy-queue.yml/dispatches');
     assert.deepEqual(d.body.inputs, { dry_run: 'true' });
+  });
+
+  await step('Music: Add a song pushes the audio and details to a song-upload branch', async () => {
+    await page.goto(base + '#/site/music');
+    await page.waitForSelector('.song-upload');
+    await page.setInputFiles('.song-upload input[type=file]', { name: 'Midnight Glide v2.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('ID3 fake mp3') });
+    await page.fill('.song-upload input[name=title]', 'Midnight Glide');
+    await page.fill('.song-upload input[name=artists]', 'Jerm747, AJ Martin');
+    await page.fill('.song-upload input[name=bpm]', '96.41');
+    await page.check('.song-upload input[name=type-vocals]');
+    await page.click('#add-song');
+    await waitToast('Song uploaded');
+    const blob = calls.find((c) => c.path.endsWith('/git/blobs'));
+    assert.equal(blob.path, '/repos/jerm747-dev/jerm747-player/git/blobs');
+    assert.equal(Buffer.from(blob.body.content, 'base64').toString(), 'ID3 fake mp3');
+    const tree = calls.find((c) => c.path.endsWith('/git/trees'));
+    assert.equal(tree.body.base_tree, 'main-tree');
+    assert.deepEqual(tree.body.tree.map((t) => t.path), ['song-upload/Midnight Glide v2.mp3', 'song-upload/song.json']);
+    assert.deepEqual(JSON.parse(tree.body.tree[1].content), {
+      file: 'Midnight Glide v2.mp3', title: 'Midnight Glide', artists: ['Jerm747', 'AJ Martin'], bpm: 96.41,
+      types: ['vocals'], replace: false, review: false, deploy: true,
+    });
+    const ref = calls.find((c) => c.path.endsWith('/git/refs'));
+    assert.match(ref.body.ref, /^refs\/heads\/song-upload\/midnight-glide-\d{8}-\d{6}$/);
+    assert.equal(ref.body.sha, 'new-commit');
+    assert.match(await page.textContent('#song-status'), /goes live/);
   });
 
   await step('Admin tab links every admin page', async () => {

@@ -106,6 +106,28 @@ export function createClient({ token, fetchImpl = globalThis.fetch, api = API } 
       const data = await request('PUT', `${repoPath(repo)}/contents/${filePath(path)}`, { body, what: `upload ${path}` });
       return { path, commit: data && data.commit && data.commit.html_url };
     },
+
+    // Makes a new branch off `base` holding extra files, in one commit (git data API, so large
+    // binaries go up once as a blob). files: [{ path, base64 } | { path, text }]. Used by Add a song.
+    createBranchWithFiles: async (repo, branch, files, message, base = 'main') => {
+      const r = repoPath(repo);
+      const head = await request('GET', `${r}/git/ref/heads/${filePath(base)}`, { what: `read ${base}` });
+      const parent = head.object.sha;
+      const commit = await request('GET', `${r}/git/commits/${parent}`, { what: `read ${base}` });
+      const tree = [];
+      for (const f of files) {
+        if (f.base64 !== undefined) {
+          const blob = await request('POST', `${r}/git/blobs`, { body: { content: f.base64, encoding: 'base64' }, what: `upload ${f.path}` });
+          tree.push({ path: f.path, mode: '100644', type: 'blob', sha: blob.sha });
+        } else {
+          tree.push({ path: f.path, mode: '100644', type: 'blob', content: f.text });
+        }
+      }
+      const newTree = await request('POST', `${r}/git/trees`, { body: { base_tree: commit.tree.sha, tree }, what: 'build the upload' });
+      const newCommit = await request('POST', `${r}/git/commits`, { body: { message, tree: newTree.sha, parents: [parent] }, what: 'commit the upload' });
+      await request('POST', `${r}/git/refs`, { body: { ref: `refs/heads/${branch}`, sha: newCommit.sha }, what: `create branch ${branch}` });
+      return { branch, sha: newCommit.sha };
+    },
   };
 }
 
