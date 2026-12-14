@@ -323,7 +323,7 @@ function roadTexture(img,plain){return canvasTex(1024,1024,(g,w,h)=>{
   g.fillStyle='#f2f2f2';g.fillRect(px(0.3),0,px(0.2),h);g.fillRect(w-px(0.5),0,px(0.2),h);
   g.fillStyle='rgba(242,242,242,.85)';for(let k=0;k<2;k++)g.fillRect(w/2-px(0.08),k*h/2,px(0.16),px(3));
 },true);}
-const roadMat=new THREE.MeshStandardMaterial({map:roadTexture(null),roughness:0.9,metalness:0,envMapIntensity:0.2,side:DS2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});   // normal map added with the real asphalt
+const roadMat=new THREE.MeshStandardMaterial({map:roadTexture(null),roughness:0.8,metalness:0,envMapIntensity:0.4,side:DS2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 ribbon(-EDGE,0.03,EDGE,0.03,roadMat,RW);
 const pitMat=new THREE.MeshLambertMaterial({map:roadTexture(null,true),color:0xc9cbcd,side:DS2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const vergeMat=new THREE.MeshLambertMaterial({color:0x5b8f3c,side:DS2,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
