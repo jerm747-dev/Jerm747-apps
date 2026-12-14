@@ -40,6 +40,7 @@ button{font:inherit;color:inherit}
 #btns{position:absolute;right:calc(12px + var(--sr));top:calc(56px + var(--st));display:flex;gap:8px;pointer-events:auto}
 #btns button{width:42px;height:38px;border:1px solid #fff3;background:var(--panel);border-radius:8px;font-size:18px;display:grid;place-items:center}
 #btns button:active{background:#fff2}
+#btns button.on{background:#ff9f1c66}
 
 #tele{position:absolute;left:50%;transform:translateX(-50%);top:calc(8px + var(--st));width:min(300px,46vw);background:var(--panel);
   border:1px solid #ffffff1c;border-radius:10px;padding:7px 9px 6px;display:flex;flex-direction:column;gap:5px}
@@ -132,7 +133,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
     <canvas id="trace"></canvas>
   </div>
   <div id="timeBox"><b id="time">0:00.00</b><small id="bestT">BEST --</small></div>
-  <div id="btns"><button id="restartBtn" aria-label="Restart">↺</button><button id="camBtn" aria-label="Camera">◎</button><button id="menuBtn" aria-label="Settings">☰</button></div>
+  <div id="btns"><button id="restartBtn" aria-label="Restart">↺</button><button id="camBtn" aria-label="Camera">◎</button><button id="doorBtn" aria-label="Doors">🚪</button><button id="menuBtn" aria-label="Settings">☰</button></div>
 </div>
 
 <div id="steerZone"><div id="steerHint">STEER · DRAG ANYWHERE LEFT</div><div id="steerBar"><i id="steerActual"></i><i id="steerThumb"></i></div></div>
@@ -142,7 +143,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
   <div class="pedal" id="pGas"><div class="fill"></div><div class="ticks"></div><b>0</b><span>GAS</span></div>
 </div>
 <div id="msg"></div>
-<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.2.1</div>
+<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.3.0</div>
 
 <div id="startP" class="panel">
   <div class="card">
@@ -158,7 +159,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
     </ul>
     <div class="go"><button class="big" id="goFull">DRIVE THE FULL 7 MILES</button>
     <button class="big alt" id="goChi">CHICANES ONLY · ROLLING</button></div>
-    <div id="load">LOADING CINDER WYVERN…</div>
+    <div id="load">LOADING MODEL E…</div>
   </div>
 </div>
 
@@ -173,10 +174,10 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
     <div class="note">How far your thumb travels for full lock.</div>
     <div class="opt"><label>GAS PEDAL</label><div class="seg" data-k="pedal"><button data-v="slide">SLIDER</button><button data-v="tap">TAP = FULL</button></div></div>
     <div class="opt"><label>UNITS</label><div class="seg" data-k="units"><button data-v="mph">MPH</button><button data-v="kmh">KM/H</button></div></div>
-    <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button></div></div>
+    <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button><button data-v="3">COCKPIT</button></div></div>
     <div class="opt"><label>TELEMETRY</label><div class="seg" data-k="tele"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
-    <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
-    <div class="note">Drive the rival (race LOD) Wyvern to compare it against the full model.</div>
+    <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="e">MODEL E</button><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
+    <div class="note">MODEL E is the Rev E build: opening doors, cabin and the new Meshy parts. HIGH / LOW are the original Wyvern and the rival LOD.</div>
     <div class="opt"><label>QUEEN CITY</label><div class="seg" data-k="venue"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
     <div class="note">Grandstand, suites, pit road, garages, walls and fence from the Queen City V4 kit.</div>
     <div class="opt"><label>SOUND</label><div class="seg" data-k="sound"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
@@ -215,7 +216,7 @@ const MI=1609.344, MPH=2.236936, KMH=3.6;
 
 // ======================= SETTINGS =======================
 const SKEY='heavy-gp747proving';
-const SET=Object.assign({assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'high',venue:'on'},
+const SET=Object.assign({assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on'},
   (()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}');}catch(_){return {};}})());
 const BEST=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+'-best')||'{}');}catch(_){return {};}})();
 function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET));}catch(_){}}
@@ -479,6 +480,27 @@ const QC={tris:0,ready:false};
 // ?debug=1 adds a camera hook for review screenshots: __proving.look(s,d,y, s2,d2,y2)
 const DBG={cam:null};
 const DBG_ON=!!new URLSearchParams(location.search).get('debug');
+// Queen City pit-exit cantilever gantry (V4 brief: infield post, arm over the lane, amber pit-control lamps). Built in code from the
+// Gantry_Art_Reference image; no mesh file needed.
+function pitExitCantilever(s){
+  const steel=new THREE.MeshLambertMaterial({color:0x9aa1a8}),navy=new THREE.MeshLambertMaterial({color:0x14223f});
+  const amber=new THREE.MeshBasicMaterial({color:0xffa31a}),dPost=-(PL.laneOut+1.4),dTip=-(PL.laneIn+0.6),H=6.4;
+  const put=(m,d,y)=>{const p=world(s,d);m.position.set(p.x,y,p.z);m.rotation.y=p.th;qcG.add(m);return m;};
+  put(new THREE.Mesh(new THREE.BoxGeometry(0.55,H+0.6,0.55),steel),dPost,(H+0.6)/2);                 // post
+  put(new THREE.Mesh(new THREE.BoxGeometry(1.4,0.25,1.4),steel),dPost,0.12);                          // base plate
+  const len=Math.abs(dTip-dPost)+0.6;
+  put(new THREE.Mesh(new THREE.BoxGeometry(len,0.35,0.35),steel),(dPost+dTip)/2,H+0.3);               // top chord
+  put(new THREE.Mesh(new THREE.BoxGeometry(len,0.2,0.2),steel),(dPost+dTip)/2,H-0.9);                 // bottom chord
+  const tex=canvasTex(1024,160,(c,w,h)=>{c.fillStyle='#14223f';c.fillRect(0,0,w,h);c.fillStyle='#ffd21a';c.fillRect(0,h-14,w,14);
+    c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font='88px Heavy, Impact, Arial Black, sans-serif';c.fillText('PIT EXIT',w*0.42,h/2-4);});
+  const sm=new THREE.MeshBasicMaterial({map:tex});
+  put(new THREE.Mesh(new THREE.BoxGeometry(len-1.2,1.15,0.25),[navy,navy,navy,navy,sm,sm]),(dPost+dTip)/2-0.3,H-0.3);
+  for(let i=0;i<3;i++){const d=dTip+0.9+i*0.75;                                                        // amber pit-control lamps
+    put(new THREE.Mesh(new THREE.BoxGeometry(0.55,0.55,0.4),navy),d,H-1.45);
+    const l=put(new THREE.Mesh(new THREE.CircleGeometry(0.2,20),amber),d,H-1.45);const p=world(s,d);l.position.x-=Math.sin(p.th)*0.21;l.position.z-=Math.cos(p.th)*0.21;l.rotation.y=p.th+Math.PI;
+    const l2=l.clone();l2.position.x+=Math.sin(p.th)*0.42;l2.position.z+=Math.cos(p.th)*0.42;l2.rotation.y=p.th;qcG.add(l2);}
+  QC.cantilever=true;
+}
 function buildQueenCity(){
   const K=[];
   // outside: steel-faced (SAFER-style) concrete wall with catch fence on top, through the frontstretch and the run to the finish
@@ -516,6 +538,7 @@ function buildQueenCity(){
   // signs
   qcSign('qc/pit-speed-sign.webp',QC_S0-240,-1,PL.wall-1.4,1.6,4,1.5,'traffic');
   qcSign('qc/pit-exit-sign.webp',QC_S0+280,-1,PL.laneOut+2,2.2,4,1.5,'traffic');
+  pitExitCantilever(QC_S0+236);
   for(const s of [QC_S0-190,QC_S0+160])qcSign('qc/billboard.webp',s,1,13.5+9.6,6.2,12,4.5);
   for(const s of [FIN-280,FIN-110])qcSign('qc/billboard.webp',s,1,13.5+7.6,4.4,10,3.75);
   qcSign('qc/victory-lane-sign.webp',QC_S0-158,-1,PL.garage+15,2.4,6,2.25);   // beside the podium
@@ -653,6 +676,10 @@ function loadLow(){return MODEL.lowP||(MODEL.lowP=(async()=>{
   for(const end of ['front','rear']){const m=await parseGLB(b64buf(L.wheelSet[end].b));m.width=L.wheelSet[end].w;m.mat=toStandard(m.mat);W[end]=m;}
   return MODEL.low={geo:b.geo,mat:toStandard(b.mat),W,wheels:L.wheels};})());}
 function showPlayerModel(){
+  if(SET.model==='e'&&MODEL.e){for(const c of CAR.body.children.slice())CAR.body.remove(c);
+    const r=buildModelE(CAR.body);CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;Object.assign(DOORS,{L:r.doors.L,R:r.doors.R,cfg:MODEL.e.E.fit.door,t:0});
+    $('load').textContent='MODEL E READY · '+Math.round(MODEL.e.tris/1000)+'K TRIS · DOORS: O OR 🚪 · COCKPIT: C';return;}
+  DOORS.L=DOORS.R=null;
   const M=SET.model==='low'&&MODEL.low?MODEL.low:MODEL.high;if(!M)return;
   for(const c of CAR.body.children.slice())CAR.body.remove(c);
   const r=assembleCar(M,CAR.body);CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;
@@ -664,11 +691,84 @@ function parkRivals(){
   [0,1,3,4,7,9,10].forEach(i=>{const sc=QC.stalls[i],g=new THREE.Group();assembleCar(MODEL.low,g);
     const p=world(sc,-(PL.laneOut+6.6));g.position.set(p.x,0,p.z);g.rotation.y=p.th-0.12;qcG.add(g);});}
 (async()=>{
+  if(SET.model==='e'){try{await loadModelE();showPlayerModel();}catch(e){console.warn('model e',e);SET.model='high';}}
   try{await loadHigh();showPlayerModel();}
   catch(e){console.warn('car model',e);$('load').textContent='USING STAND-IN CAR (MODEL DID NOT LOAD)';}
   try{await loadLow();showPlayerModel();parkRivals();}
   catch(e){console.warn('low-poly car',e);}
 })();
+
+
+// ======================= MODEL E (Cinder Wyvern Rev E, assembled) =======================
+// cars/model-e.js is built by jerm747-dev/tools/747gp/assemble-model-e.mjs: the Wyvern body with its doors and glass split out,
+// the baked mirrors and wing removed, plus the Meshy Studio parts (C01-C14) and the fit sheet that places them.
+const DEG=Math.PI/180;
+const DOORS={t:0,want:0,L:null,R:null,cfg:null};
+async function loadModelE(){
+  await loadScript('cars/model-e.js');const E=window.__MODEL_E;delete window.__MODEL_E;
+  const B=await parseGLB(b64buf(E.body.b));
+  const sub=name=>{const [s,c]=E.body.groups[name]||[0,0],g=new THREE.BufferGeometry();for(const at in B.geo.attributes)g.setAttribute(at,B.geo.attributes[at]);
+    g.setIndex(new THREE.BufferAttribute(B.geo.index.array.slice(s,s+c),1));g.computeBoundingSphere();return g;};
+  const glass=new THREE.MeshPhysicalMaterial({map:B.mat.map,color:0x5a6570,metalness:0.1,roughness:0.06,clearcoat:1,clearcoatRoughness:0.02,transparent:true,opacity:0.38,depthWrite:false,side:DS2,envMapIntensity:1.6});
+  const parts={};
+  for(const [id,p] of Object.entries(E.parts)){const m=await parseStaticGLB(b64buf(p.b),p.maps);m.min=p.min;m.max=p.max;parts[id]=m;}
+  const tex={};
+  for(const k of ['dash','suede','gauge'])if(E.tex[k]){const img=new Image();img.src='data:'+E.tex[k+'Type']+';base64,'+E.tex[k];await img.decode();const t=new THREE.Texture(img);t.wrapS=t.wrapT=THREE.RepeatWrapping;setSRGB(t);t.needsUpdate=true;tex[k]=t;}
+  return MODEL.e={E,B,sub,glass,parts,tex,tris:0};
+}
+// a part centred on its box and scaled so its longest side (or sizeAxis) = size metres
+function placePart(M,at,size,sizeAxis){
+  const ax={x:0,y:1,z:2},d=[0,1,2].map(k=>M.max[k]-M.min[k]),c=[0,1,2].map(k=>(M.max[k]+M.min[k])/2);
+  const sc=size/(sizeAxis?d[ax[sizeAxis]]:Math.max(...d));
+  const mesh=new THREE.Mesh(M.geo,M.mat);mesh.position.set(-c[0],-c[1],-c[2]);
+  const inner=new THREE.Group();inner.add(mesh);inner.scale.set(at.flipX?-sc:sc,sc,sc);
+  const g=new THREE.Group();g.add(inner);g.position.set(...at.p);g.rotation.set(...(at.r||[0,0,0]).map(v=>v*DEG),'YXZ');return g;}
+function buildModelE(into){
+  const X=MODEL.e,E=X.E,F=E.fit,spins=[],fronts=[];
+  into.add(new THREE.Mesh(X.sub('body'),X.B.mat));
+  const ws=new THREE.Mesh(X.sub('windshield'),X.glass);ws.renderOrder=2;into.add(ws);
+  // ---- doors: skin + window on a hinge at the upper front of the door (dihedral: up, forward and out) ----
+  const dash=new THREE.MeshStandardMaterial({map:X.tex.dash||null,color:X.tex.dash?0xffffff:0x222326,roughness:0.75,metalness:0.1,side:DS2});
+  const strap=new THREE.MeshStandardMaterial({color:0xff7a1a,roughness:0.6});
+  const doors={};
+  for(const s of ['L','R']){const h=E.body.hinge[s],hinge=new THREE.Group();hinge.position.set(...h);hinge.rotation.order='YXZ';
+    const off=new THREE.Group();off.position.set(-h[0],-h[1],-h[2]);hinge.add(off);
+    off.add(new THREE.Mesh(X.sub('door'+s),X.B.mat));const gl=new THREE.Mesh(X.sub('glass'+s),X.glass);gl.renderOrder=2;off.add(gl);
+    const bx=E.body.box['door'+s],sg=s==='L'?1:-1,inX=Math.min(Math.abs(bx.min[0]),Math.abs(bx.max[0]))+0.06;  // inner door card with the orange pull strap
+    const card=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.42,bx.max[2]-bx.min[2]-0.2),dash);card.position.set(sg*inX,0.42,(bx.max[2]+bx.min[2])/2);off.add(card);
+    const st2=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.03,0.26),strap);st2.position.set(sg*(inX-0.025),0.5,(bx.max[2]+bx.min[2])/2);off.add(st2);
+    into.add(hinge);doors[s]=hinge;}
+  // ---- cabin tub (dash, floor, tunnel, bulkhead) so the glass shows an interior ----
+  const box=(w,h,d,x,y,z,m,rx)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m||dash);b.position.set(x,y,z);if(rx)b.rotation.x=rx;into.add(b);return b;};
+  box(1.22,0.02,1.5,0,0.2,-0.2);                 // floor
+  box(0.2,0.2,1.2,0,0.3,-0.15);                  // centre tunnel
+  box(1.3,0.62,0.04,0,0.52,-0.98);               // rear bulkhead
+  box(1.3,0.16,0.42,0,0.66,0.5,null,-0.18);      // dash top
+  box(1.3,0.32,0.06,0,0.48,0.3);                 // dash face
+  if(X.tex.gauge){const gm=new THREE.MeshBasicMaterial({map:X.tex.gauge,transparent:true});const g=new THREE.Mesh(new THREE.PlaneGeometry(0.24,0.12),gm);g.position.set(0.36,0.7,0.3);g.rotation.set(-0.25,Math.PI,0);into.add(g);}
+  // ---- parts from the fit sheet ----
+  for(const p of F.parts){if(p.attach==='wheel')continue;const M=X.parts[p.id];if(!M)continue;
+    for(const at of p.at){const g=placePart(M,at,p.size,p.sizeAxis);const a=at.attach||'body';
+      if(a==='doorL'||a==='doorR'){const h=doors[a.slice(4)];const o=h.children[0];o.add(g);}else into.add(g);}}
+  // ---- wheels: C04 tyre + C03 rim spin; C05 rotor and caliper steer with the hub ----
+  const W=F.wheel,fitW=(id,dia,width,axis)=>{const M=X.parts[id],d=[0,1,2].map(k=>M.max[k]-M.min[k]),c=[0,1,2].map(k=>(M.max[k]+M.min[k])/2);
+    const mesh=new THREE.Mesh(M.geo,M.mat);mesh.position.set(-c[0],-c[1],-c[2]);const g=new THREE.Group();g.add(mesh);
+    if(axis==='y'){g.scale.set(dia/d[0],width/d[1],dia/d[2]);const o=new THREE.Group();o.add(g);o.rotation.z=Math.PI/2;return o;}
+    g.scale.set(dia/d[0],dia/d[1],width/d[2]);const o=new THREE.Group();o.add(g);o.rotation.y=Math.PI/2;return o;};
+  for(const w of E.wheels){const pivot=new THREE.Group();pivot.position.set(w.x,w.y,w.z);into.add(pivot);
+    const spin=new THREE.Group();spin.userData.r=w.r;pivot.add(spin);
+    spin.add(fitW('tire',2*w.r,w.w,'y'));const rim=fitW('rim',2*w.r*W.rim,w.w*W.rimDepth,'z');if(w.side<0)rim.rotation.y=-Math.PI/2;spin.add(rim);
+    const br=fitW('brake',2*w.r*W.brake,w.w*W.brakeDepth,'z');if(w.side<0)br.rotation.y=-Math.PI/2;br.position.x=-w.side*w.w*0.12;pivot.add(br);
+    spins.push(spin);if(w.front)fronts.push(pivot);}
+  let n=0;into.traverse(o=>{if(o.isMesh)n+=tri(o.geometry);});X.tris=n;
+  return {spins,fronts,doors};}
+function setDoors(open){DOORS.want=open?1:0;}
+function updateDoors(dt){
+  if(!DOORS.L)return;const c=DOORS.cfg||{lift:72,out:14,roll:8,seconds:1.1};
+  if(DOORS.want&&st.v>1.5)DOORS.want=0;                                     // doors close once you drive off
+  DOORS.t+=clamp(DOORS.want-DOORS.t,-dt/c.seconds,dt/c.seconds);const e=DOORS.t*DOORS.t*(3-2*DOORS.t);
+  for(const s of ['L','R']){const h=DOORS[s],sg=s==='L'?1:-1;h.rotation.set(e*c.lift*DEG,sg*e*c.out*DEG,sg*e*c.roll*DEG);}
+  $('doorBtn')&&$('doorBtn').classList.toggle('on',DOORS.want===1);}
 
 // ======================= CAR STATE + PHYSICS =======================
 // Track-frame car: s = distance along the track, d = metres right of centre, psi = heading relative to the track (+ = pointing right).
@@ -809,7 +909,7 @@ function endPointer(e){const p=pointers.get(e.pointerId);if(!p)return;pointers.d
 addEventListener('pointerup',endPointer);addEventListener('pointercancel',endPointer);
 const KEYMAP={ArrowLeft:'kL',KeyA:'kL',ArrowRight:'kR',KeyD:'kR',ArrowUp:'kG',KeyW:'kG',ArrowDown:'kB',KeyS:'kB',Space:'kB'};
 addEventListener('keydown',e=>{audioInit();if(KEYMAP[e.code]){IN[KEYMAP[e.code]]=1;e.preventDefault();}
-  if(e.key==='Shift')IN.kHalf=true;if(e.code==='KeyR')restart(run.mode);if(e.code==='KeyC')cycleCam();if(e.code==='Escape'||e.code==='KeyP')toggleMenu();});
+  if(e.key==='Shift')IN.kHalf=true;if(e.code==='KeyR')restart(run.mode);if(e.code==='KeyC')cycleCam();if(e.code==='KeyO'&&DOORS.L)setDoors(!DOORS.want);if(e.code==='Escape'||e.code==='KeyP')toggleMenu();});
 addEventListener('keyup',e=>{if(KEYMAP[e.code])IN[KEYMAP[e.code]]=0;if(e.key==='Shift')IN.kHalf=false;});
 let padPrev={};
 function readInput(){
@@ -862,7 +962,7 @@ function audioUpdate(){
 }
 
 // ======================= CAMERA =======================
-const CAMS=[{d:7.4,h:2.3,look:7,fov:58},{d:5.2,h:1.55,look:9,fov:64},{hood:true,eye:[0,1.02,-0.05],look:40,fov:70}];
+const CAMS=[{d:7.4,h:2.3,look:7,fov:58},{d:5.2,h:1.55,look:9,fov:64},{hood:true,eye:[0,1.02,-0.05],look:40,fov:70},{hood:true,cockpit:true,eye:[0.36,0.9,-0.5],look:40,fov:72}];
 let camIdx=+SET.cam||0,camYaw=0,camInit=false,shake=0;const camPos=new THREE.Vector3(),camLook=new THREE.Vector3();
 function cycleCam(){camIdx=(camIdx+1)%CAMS.length;SET.cam=String(camIdx);saveSet();syncMenu();camInit=false;}
 function updateCamera(dt,pos,h){
@@ -871,7 +971,7 @@ function updateCamera(dt,pos,h){
   camYaw+=c.hood?dy:dy*(1-Math.exp(-dt*6));if(!camInit)camYaw=h;
   const fx=Math.sin(camYaw),fz=Math.cos(camYaw);
   let want,look;
-  if(c.hood){const hx=Math.sin(h),hz=Math.cos(h);want=new THREE.Vector3(pos.x+hx*c.eye[2],c.eye[1],pos.z+hz*c.eye[2]);
+  if(c.hood){const hx=Math.sin(h),hz=Math.cos(h),ex=c.eye[0]||0;want=new THREE.Vector3(pos.x+hx*c.eye[2]+hz*ex,c.eye[1],pos.z+hz*c.eye[2]-hx*ex);
     look=new THREE.Vector3(want.x+hx*c.look,want.y-0.6-st.pitch*c.look,want.z+hz*c.look);}
   else{const pm=camera.aspect<1?1.3:1;want=new THREE.Vector3(pos.x-fx*c.d*pm,c.h*pm,pos.z-fz*c.d*pm);look=new THREE.Vector3(pos.x+Math.sin(h)*c.look,0.9,pos.z+Math.cos(h)*c.look);}
   if(!camInit){camPos.copy(want);camLook.copy(look);camInit=true;}
@@ -957,13 +1057,13 @@ function restart(mode){['startP','menuP','resP'].forEach(id=>$(id).hidden=true);
 function toggleMenu(){if(!$('startP').hidden)return;const open=$('menuP').hidden;$('menuP').hidden=!open;run.paused=open||!$('resP').hidden;if(!open)last=performance.now();}
 function syncMenu(){document.querySelectorAll('.seg').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(SET[k])===b.dataset.v));});
   $('tele').classList.toggle('off',SET.tele==='off');camIdx=+SET.cam||0;}
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='model')showPlayerModel();if(k==='venue')qcG.visible=SET.venue!=='off';}));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';}));
 $('goFull').onclick=()=>{restart('full');tryFullscreen();};
 $('goChi').onclick=()=>{restart('chi');tryFullscreen();};
 $('resume').onclick=()=>toggleMenu();
 $('mFull').onclick=()=>restart('full');$('mChi').onclick=()=>restart('chi');$('mExit').onclick=()=>{location.href='index.html';};
 $('rFull').onclick=()=>restart('full');$('rChiB').onclick=()=>restart('chi');$('rKeep').onclick=()=>{$('resP').hidden=true;run.paused=false;last=performance.now();};
-$('restartBtn').onclick=()=>restart(run.mode);$('menuBtn').onclick=()=>toggleMenu();$('camBtn').onclick=()=>cycleCam();
+$('restartBtn').onclick=()=>restart(run.mode);$('menuBtn').onclick=()=>toggleMenu();$('camBtn').onclick=()=>cycleCam();$('doorBtn').onclick=()=>{if(DOORS.L)setDoors(!DOORS.want);};
 function tryFullscreen(){const el=document.documentElement;try{if(!document.fullscreenElement&&el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menuP').hidden&&$('startP').hidden&&$('resP').hidden)toggleMenu();});
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();sizeTrace();});
@@ -983,6 +1083,7 @@ function frame(now){
   CAR.body.rotation.z=st.roll;CAR.body.rotation.x=st.pitch;
   for(const sp of CAR.spins)sp.rotation.x=st.spin/sp.userData.r;
   for(const f of CAR.fronts)f.rotation.y=-st.steer*0.42*(STEERK[SET.steer]||1)*Math.max(0.15,1-st.v/90);
+  updateDoors(dt);
   brakeGlow.intensity=st.brake*2.2;
   updateCamera(dt,p,h);
   hud(dt);audioUpdate();
@@ -991,7 +1092,7 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 window.__proving={st,run,SECTIONS,STRAIGHT,FIN,END,IN,restart,step,trk,SET};
-if(DBG_ON)Object.assign(window.__proving,{QC,showPlayerModel,look:(s1,d1,y1,s2,d2,y2)=>{const a=world(s1,d1),b=world(s2,d2);DBG.cam=[a.x,y1,a.z,b.x,y2,b.z];},free:()=>{DBG.cam=null;}});
+if(DBG_ON)Object.assign(window.__proving,{QC,showPlayerModel,setDoors,look:(s1,d1,y1,s2,d2,y2)=>{const a=world(s1,d1),b=world(s2,d2);DBG.cam=[a.x,y1,a.z,b.x,y2,b.z];},free:()=>{DBG.cam=null;}});
 })();
 </script>
 </body>

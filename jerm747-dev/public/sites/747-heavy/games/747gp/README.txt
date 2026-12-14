@@ -157,6 +157,26 @@ Proving Straight 0.2.0 (Queen City + Wyvern LOD)
     toolChest=V06_Tool_Chest.glb@512@1200 podium=Victory_Lane_Podium.glb@1024 mediaCenter=Media_Center.glb@1024
   Not placed yet: Queen City's own start gantry and pit-exit cantilever, the infield tunnel (pass 2),
   crowd cards and sky domes.
-  Rebuild: jerm747-dev/tools/747gp (make-lod.mjs, obj2kit.mjs, pack-props.mjs).
+  Rebuild: jerm747-dev/tools/747gp (make-lod.mjs, obj2kit.mjs, pack-props.mjs, assemble-model-e.mjs).
   Review: proving-straight.html?at=<metres> starts a full run part-way down; &debug=1 adds
   __proving.look(s,d,y, s2,d2,y2) for fixed camera shots.
+
+Proving Straight 0.3.0 (Model E)
+  The Model E (Cinder Wyvern Rev E) is the default car: Settings > CAR MODEL > MODEL E.
+  It is assembled by script, no Blender step: tools/747gp/assemble-model-e.mjs takes the Wyvern body
+  (cars/hyper.js), splits out both doors and their windows and the windshield, removes the baked
+  mirrors and wing, then fits the Meshy Studio parts from meshy-studio/output/747GP using
+  tools/747gp/model-e.fit.json. Output: cars/model-e.js (about 15 MB).
+  Fitted: C01 side mirrors (ride on the doors), C02 rear wing, C03 rim + C04 tyre (spin), C05 rotor and
+  caliper (steer, do not spin), C11 two bucket seats, C12 steering wheel, C13 cabin mirror, C14 wipers,
+  plus a cabin tub (floor, tunnel, dash with the MPH gauge art, rear bulkhead) and door cards with the
+  orange pull strap.
+  Doors: O key or the door button. Dihedral swing (up, forward and out) from a hinge at the top of the
+  A-pillar. They only open when stopped and close as you pull away.
+  Camera: new COCKPIT view (C or the camera button cycles to it).
+  Queen City: pit-exit cantilever gantry with amber pit-control lamps, built in code, at the west
+  end of the pit lane.
+  Not fitted yet: C06 headlights, C07/C08 taillights, C09 centre brake lamp (the body's own lamps
+  are used), C10 exhaust (needs Meshy pass 2), C15 engine and C16 coilovers (cutaway only).
+  To move or resize any part: edit model-e.fit.json and re-run
+    node assemble-model-e.mjs <747gp folder> <meshy-studio folder>
