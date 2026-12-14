@@ -110,10 +110,10 @@ const CSS=`
 function mount(opts){
   opts=opts||{};
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
-  const el=document.createElement('div');el.className='pp';el.setAttribute('aria-label','747 Pocket Player');
+  const el=document.createElement('div');el.className='pp';el.setAttribute('aria-label','747 Heavy controller');
   el.innerHTML=`<div class="pp-shell">
     <div class="pp-wing pp-left">
-      <div class="pp-mark"><span class="pp-flag" aria-hidden="true"></span><span>747 Pocket <b>PLAYER</b></span></div>
+      <div class="pp-mark"><span class="pp-flag" aria-hidden="true"></span><span>747 <b>HEAVY</b></span></div>
       <div class="pp-gp">747 GP · PROVING STRAIGHT</div>
       <div class="pp-steer"><div class="pp-well"><i class="pp-cap"></i><div class="pp-cap-label">STEER</div></div></div>
       <div class="pp-sys"><button type="button" data-b="reset"><i></i>RESET</button><button type="button" data-b="view"><i></i>VIEW</button></div>
