@@ -147,9 +147,16 @@ Proving Straight 0.2.0 (Queen City + Wyvern LOD)
   race LOD (cars/hyper-lod.js, 20k body tris, ~3k per wheel, 1024 px textures) for rivals. Seven LOD
   rivals park in the pit stalls. Settings > CAR MODEL drives either one; Settings > QUEEN CITY hides
   the venue for a frame-rate comparison.
-  Not placed yet (no model): the six Meshy props (floodlight mast, marshal booth, race control,
-  scoring pylon, tire rack, tool chest), Queen City's own start gantry and pit-exit cantilever,
-  media center, victory lane podium, tunnel, crowd cards and sky domes.
-  Rebuild: jerm747-dev/tools/747gp (make-lod.mjs, obj2kit.mjs).
+  Meshy props (0.2.1, qc/props.js, from meshy-studio/output/747GP): race control, media center and
+  victory lane podium on the infield building line (84 m left), 30 m scoring pylon behind the garage
+  gap, 15 floodlight masts, marshal booths at pit entry/exit and each chicane, a tool chest and tire
+  rack in every garage bay. Textures 1024 px (512 for chest/rack); repeated props are reduced.
+  Pack command (from meshy-studio/output/747GP): node pack-props.mjs qc/props.js
+    floodlight=V01_Floodlight_Mast.glb@1024@3500 booth=V02_Marshal_Booth.glb@1024@5000
+    raceControl=V03_Race_Control.glb@1024 pylon=V04_Scoring_Pylon.glb@1024 tireRack=V05_Tire_Rack.glb@512@2000
+    toolChest=V06_Tool_Chest.glb@512@1200 podium=Victory_Lane_Podium.glb@1024 mediaCenter=Media_Center.glb@1024
+  Not placed yet: Queen City's own start gantry and pit-exit cantilever, the infield tunnel (pass 2),
+  crowd cards and sky domes.
+  Rebuild: jerm747-dev/tools/747gp (make-lod.mjs, obj2kit.mjs, pack-props.mjs).
   Review: proving-straight.html?at=<metres> starts a full run part-way down; &debug=1 adds
   __proving.look(s,d,y, s2,d2,y2) for fixed camera shots.

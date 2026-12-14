@@ -26,6 +26,42 @@ const SECRET=(()=>{
   }
   return {mara:read('rider')==='skim', story:read('story')==='on'||PACK==='wicked-splash'};   // the pack preview always has Story
 })();
+/* ================= rider roster (player select) =================
+   Every rider is playable. Each one is a seated rider-on-ski Meshy model in ./riders/ (same 24-byte vertex
+   format as the classic rider), except Riptide outside the pack, who keeps the classic Neon Wave 747 model.
+   tune scales the player's handling: accel (launch), vmax (top speed), turn (steering), roll (lean style).
+   stats are the 1-5 bars on the select screen. ai is the scripted line used when this rider is a rival. */
+const ROSTER={
+  riptide:{id:'riptide',name:'Reese “Riptide” Monroe',short:'Riptide',role:'Lead rider',ski:'Neon Wave 747',packSki:'Purple Thundercraft',
+    line:'Reads the wakes and cuts in the second they cross.',color:'#5fe0e6',face:'./v014/portrait.jpg',
+    stats:{speed:3,launch:3,grip:4},tune:{accel:1,vmax:1,turn:1,roll:1},model:{vb:112536,ib:30984},
+    chase:null,ai:{name:'Riptide',accel:9.6,vmax:20.2,grip:11.8,line:-0.5,color:'#b46bff'}},
+  skim:{id:'skim',name:'Mara “Skim” Bennett',short:'Skim',role:'Pro rider',ski:'Aqua Surge',packSki:'Velocity',
+    line:'“You can’t rip the water, baby. You gotta skim it.”',color:'#ff5fae',face:'./story/art/mara-portrait.webp',
+    stats:{speed:2,launch:3,grip:5},tune:{accel:1,vmax:0.975,turn:1.16,roll:0.9},model:{vb:116976,ib:32532},
+    chase:{hull:[.92,.95,.97],tone:[.1,.78,.82]},ai:{name:'Skim',accel:9.2,vmax:19.8,grip:14,line:0.5,color:'#ff5fae'}},
+  drift:{id:'drift',name:'Dante “Drift” Alvarez',short:'Drift',role:'Riding-school bunkmate',ski:'Yellow Jet Ski',packSki:'Yellow Jet Ski',
+    line:'Heavy ski, big top end, sloppy grip. Slides every turn sideways.',color:'#ffd23c',face:'./riders/drift-face.webp',
+    stats:{speed:5,launch:2,grip:2},tune:{accel:0.86,vmax:1.05,turn:0.88,roll:1.35},model:{vb:77640,ib:25272},
+    chase:{hull:[.98,.8,.16],tone:[.14,.14,.16]},ai:{name:'Drift',accel:7.6,vmax:20.4,grip:12.5,line:1,color:'#ffd23c'}},
+  coldsnap:{id:'coldsnap',name:'Wade “Cold Snap”',short:'Cold Snap',role:'Rival',ski:'Inferno',packSki:'Inferno',
+    line:'Launches hard and grabs the inside line early.',color:'#ff7a1f',face:'./riders/coldsnap-face.webp',
+    stats:{speed:3,launch:5,grip:3},tune:{accel:1.25,vmax:0.97,turn:1,roll:1},model:{vb:95040,ib:29700},
+    chase:{hull:[1,.45,.1],tone:[.13,.13,.15]},ai:{name:'Cold Snap',accel:11.5,vmax:19.9,grip:10.5,line:-1,color:'#ff7a1f'}}
+};
+const RIDER_ORDER=['riptide','skim','drift','coldsnap'];
+const RIDER_KEY='heavy-waverun747-rider';
+const RIDER_ALIAS={reese:'riptide',mara:'skim',dante:'drift',wade:'coldsnap','cold-snap':'coldsnap',cold:'coldsnap'};
+let RIDER=(()=>{
+  const q=(params.get('rider')||'').toLowerCase(), id=RIDER_ALIAS[q]||q;
+  if (ROSTER[id]){ try{ localStorage.setItem(RIDER_KEY,id); }catch{} return id; }
+  try{ const s=localStorage.getItem(RIDER_KEY); if (ROSTER[s]) return s; }catch{}
+  return SECRET.mara?'skim':'riptide';
+})();
+const riderInfo=(id=RIDER)=>ROSTER[id]||ROSTER.riptide;
+const riderSki=(id=RIDER)=>PACK==='wicked-splash'?riderInfo(id).packSki:riderInfo(id).ski;
+// Story-mode rivals: the two riders after the player in the classic order Drift, Cold Snap, Riptide, Skim.
+function rivalIdsFor(id=RIDER){ return ['drift','coldsnap','riptide','skim'].filter(r=>r!==id).slice(0,2); }
 function flatView(why,forceFlat=false) {
   if(closed || document.documentElement.dataset.renderer==='top-down')return;
   if(drawFlat && !forceFlat)return;
@@ -748,28 +784,29 @@ async function initRenderer(device, signal) {
     if (data.length!==bytes) throw Error('Incomplete model file: '+name);
     return data;
   }
-  // Secret rider: Mara "Skim" Bennett on her Aqua Surge (one textured model, rider and ski together,
-  // already in game space). Riptide stays the default and loads exactly as before.
-  const MARA=SECRET.mara;
-  // Wicked Splash pack: each rider is one seated rider-on-ski model (Meshy, ~5k triangles, 2K texture),
-  // like Mara's: Riptide on his purple ski, or Skim on the pink Velocity when Mara is unlocked.
-  const PACK_RIDER=PACK==='wicked-splash'?(MARA?{name:'skim',vb:116976,ib:32532}:{name:'riptide',vb:112536,ib:30984}):null;
-  const COMBINED=MARA||!!PACK_RIDER;   // rider and ski in one model: no separate ski mesh
-  const CHAR_COUNT=PACK_RIDER?PACK_RIDER.ib/2:MARA?124500:85137;
-  const [skiVertices,skiIndices,riderVertices,riderIndices]=await Promise.all([
+  // Player riders (see ROSTER). Riptide outside the Wicked Splash pack keeps the classic rider on the separate
+  // Neon Wave 747 hull; Skim outside the pack rides her full-detail Aqua Surge model; everyone else (and both
+  // of them inside the pack) is one seated rider-on-ski model from ./riders/. All share the 24-byte rider format.
+  function riderSpec(id){
+    const pack=PACK==='wicked-splash';
+    if (id==='riptide'&&!pack) return {vb:['rider-vb.bin',652896,'./v014/'],ib:['rider-ib.bin',170274,'./v014/'],tex:'./v014/rider.jpg',count:85137,combined:false};
+    if (id==='skim'&&!pack) return {vb:['mara-vb.bin',1223256,'./rider-mara/'],ib:['mara-ib.bin',249000,'./rider-mara/'],tex:'./rider-mara/mara.jpg?v=1',count:124500,combined:true};
+    const m=riderInfo(id).model;
+    return {vb:[id+'-vb.bin',m.vb,'./riders/'],ib:[id+'-ib.bin',m.ib,'./riders/'],tex:'./riders/'+id+'.jpg?v=1',count:m.ib/2,combined:true};
+  }
+  const rawCache={};
+  const riderRaw=id=>rawCache[id]||(rawCache[id]=(()=>{ const sp=riderSpec(id);
+    const p=Promise.all([bufferFile(...sp.vb),bufferFile(...sp.ib)]); p.catch(()=>{ delete rawCache[id]; }); return p; })());
+  riderRaw(RIDER);   // start the first rider's download alongside the hull
+  const [skiVertices,skiIndices]=await Promise.all([
     bufferFile('ski-vb.bin',164040),
-    bufferFile('ski-ib.bin',106224),
-    PACK_RIDER?bufferFile(PACK_RIDER.name+'-vb.bin',PACK_RIDER.vb,'./riders/'):MARA?bufferFile('mara-vb.bin',1223256,'./rider-mara/'):bufferFile('rider-vb.bin',652896),
-    PACK_RIDER?bufferFile(PACK_RIDER.name+'-ib.bin',PACK_RIDER.ib,'./riders/'):MARA?bufferFile('mara-ib.bin',249000,'./rider-mara/'):bufferFile('rider-ib.bin',170274)
+    bufferFile('ski-ib.bin',106224)
   ]);
   const idxBuf=u8=>{const pad=new Uint8Array(Math.ceil(u8.byteLength/4)*4);pad.set(u8);return mkBuf(pad,GPUBufferUsage.INDEX);};
   const skiVB2=mkBuf(skiVertices,GPUBufferUsage.VERTEX),skiIB2=idxBuf(skiIndices);
-  const charVB=mkBuf(riderVertices,GPUBufferUsage.VERTEX),charIB=idxBuf(riderIndices);
-  // Wicked Splash pack: Riptide rides the Purple Thundercraft (Meshy model, textured, same format as the
-  // rider). Its deck sits ~0.24 m higher than the old Neon Wave, so the rider is lifted to match.
-  // Only in the Wicked Splash pack (?pack=wicked-splash); ?ski=classic there brings back the old Neon Wave 747.
-  const NEW_SKI=!COMBINED&&PACK==='wicked-splash';   // only if a pack rider model is missing (kept as a fallback path)
-  if(PACK_RIDER&&!MARA){const sp=document.querySelector('.rider span');if(sp)sp.textContent='on the Purple Thundercraft';}
+  // Fallback path from 0.15 (pack rider on the separate Purple Thundercraft hull). Every pack rider now has its
+  // own rider-on-ski model, so this stays off; the draw code still honours it.
+  const NEW_SKI=false;
   const RIDER_LIFT=NEW_SKI?0.24:0, LIFT=new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,RIDER_LIFT,0,1]);
   let tcVB=null,tcIB=null;const TC_COUNT=94056/2;
   if(NEW_SKI){const [v,i]=await Promise.all([bufferFile('thundercraft-vb.bin',265536,'./skis/'),bufferFile('thundercraft-ib.bin',94056,'./skis/')]);tcVB=mkBuf(v,GPUBufferUsage.VERTEX);tcIB=idxBuf(i);}
@@ -914,21 +951,31 @@ async function initRenderer(device, signal) {
     }
     return t;
   }
-  const [charTex,tcTex]=await Promise.all([loadTex(PACK_RIDER?'./riders/'+PACK_RIDER.name+'.jpg?v=1':MARA?'./rider-mara/mara.jpg?v=1':'./v014/rider.jpg'),NEW_SKI?loadTex('./skis/thundercraft.jpg?v=1'):null]);
+  const tcTex=NEW_SKI?await loadTex('./skis/thundercraft.jpg?v=1'):null;
   const charSamp=device.createSampler({magFilter:'linear',minFilter:'linear',mipmapFilter:'linear',maxAnisotropy:8,addressModeU:'clamp-to-edge',addressModeV:'clamp-to-edge'});
   const charBGL=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type:'uniform'}},
     {binding:1,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'filtering'}},{binding:2,visibility:GPUShaderStage.FRAGMENT,texture:{sampleType:'float'}}]});
   const charBuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
-  const charBG=device.createBindGroup({layout:charBGL,entries:[{binding:0,resource:{buffer:charBuf}},{binding:1,resource:charSamp},{binding:2,resource:charTex.createView()}]});
-  // Rivals (Story mode): seated rider-on-ski models, drawn opaque like the player.
-  const RIVAL_MODELS=[{name:'drift',vb:77640,ib:25272},{name:'coldsnap',vb:95040,ib:29700}];
-  const rivalGPU=(SECRET.story||PACK==='wicked-splash')?await Promise.all(RIVAL_MODELS.map(async m=>{
-    try{
-      const [v,i,tex]=await Promise.all([bufferFile(m.name+'-vb.bin',m.vb,'./riders/'),bufferFile(m.name+'-ib.bin',m.ib,'./riders/'),loadTex('./riders/'+m.name+'.jpg?v=1')]);
-      const buf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
-      return {vb:mkBuf(v,GPUBufferUsage.VERTEX),ib:idxBuf(i),count:m.ib/2,buf,bg:device.createBindGroup({layout:charBGL,entries:[{binding:0,resource:{buffer:buf}},{binding:1,resource:charSamp},{binding:2,resource:tex.createView()}]})};
-    }catch(e){ if(signal?.aborted) throw e; return null; }
-  })):[];
+  const ghostCharBuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+  const charBind=(buf,tex)=>device.createBindGroup({layout:charBGL,entries:[{binding:0,resource:{buffer:buf}},{binding:1,resource:charSamp},{binding:2,resource:tex.createView()}]});
+  const texCache={};
+  const riderTex=src=>texCache[src]||(texCache[src]=loadTex(src).catch(e=>{ delete texCache[src]; throw e; }));
+  // One GPU copy per rider, made on first use and kept, so flipping through the select screen is instant after
+  // the first look. The player draws with charBuf / ghostCharBuf; a rival copy gets its own uniform buffer.
+  const playerCache={}, rivalCache={};
+  const riderMesh=async(id,spec)=>{ const [[v,i],tex]=await Promise.all([riderRaw(id),riderTex(spec.tex)]);
+    return {vb:mkBuf(v,GPUBufferUsage.VERTEX),ib:idxBuf(i),count:spec.count,tex}; };
+  const playerGPU=id=>playerCache[id]||(playerCache[id]=(async()=>{ const sp=riderSpec(id), m=await riderMesh(id,sp);
+    return {...m,id,combined:sp.combined,bg:charBind(charBuf,m.tex),ghostBg:charBind(ghostCharBuf,m.tex)}; })().catch(e=>{ delete playerCache[id]; throw e; }));
+  // Rivals (Story mode) are always the seated rider-on-ski models from ./riders/, drawn opaque like the player.
+  const rivalGPU=id=>rivalCache[id]||(rivalCache[id]=(async()=>{ const m=riderInfo(id).model, tex=await riderTex('./riders/'+id+'.jpg?v=1');
+    const [v,i]=await Promise.all([bufferFile(id+'-vb.bin',m.vb,'./riders/'),bufferFile(id+'-ib.bin',m.ib,'./riders/')]);
+    const buf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+    return {vb:mkBuf(v,GPUBufferUsage.VERTEX),ib:idxBuf(i),count:m.ib/2,buf,bg:charBind(buf,tex)}; })().catch(e=>{ delete rivalCache[id]; if(signal?.aborted) throw e; return null; }));
+  const rivalReady={};
+  const wantRivals=id=>{ if(!(SECRET.story||PACK==='wicked-splash')) return; for (const r of rivalIdsFor(id)) rivalGPU(r).then(g=>{ if(g) rivalReady[r]=g; }); };
+  let cur=await playerGPU(RIDER);
+  wantRivals(RIDER);
   const tcBuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}), ghostTcBuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
   const tcBG=NEW_SKI?device.createBindGroup({layout:charBGL,entries:[{binding:0,resource:{buffer:tcBuf}},{binding:1,resource:charSamp},{binding:2,resource:tcTex.createView()}]}):null;
   const ghostTcBG=NEW_SKI?device.createBindGroup({layout:charBGL,entries:[{binding:0,resource:{buffer:ghostTcBuf}},{binding:1,resource:charSamp},{binding:2,resource:tcTex.createView()}]}):null;
@@ -981,9 +1028,7 @@ async function initRenderer(device, signal) {
       fragment:{module:charMod,entryPoint:'fsGhost',targets:[ghostBlend]},primitive:{topology:'triangle-list',cullMode:'back'},depthStencil:ds(false,'less'),multisample:ms}),
   ]);
   const ghostSkiBuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
-  const ghostCharBuf=device.createBuffer({size:64,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
   const ghostSkiBG=device.createBindGroup({layout:objBGL,entries:[{binding:0,resource:{buffer:ghostSkiBuf}}]});
-  const ghostCharBG=device.createBindGroup({layout:charBGL,entries:[{binding:0,resource:{buffer:ghostCharBuf}},{binding:1,resource:charSamp},{binding:2,resource:charTex.createView()}]});
   const archData2=new Float32Array(MAX_GATES*4);
 
   let msaaTex, depthTex;
@@ -1002,6 +1047,10 @@ async function initRenderer(device, signal) {
 
   return {
     resize,
+    // Player select: swap the player's model in place. The old one keeps drawing until the new one is ready,
+    // and a slower earlier request never replaces a newer pick.
+    async setRider(id){ wantRivals(id); const g=await playerGPU(id); if(RIDER===id) cur=g; return g; },
+    preloadRiders(ids){ for (const id of ids) playerGPU(id).catch(()=>{}); },
     uploadLane() {device.queue.writeBuffer(laneInst,0,laneData);},
     draw(gAtt, rAtts) {
     // view
@@ -1060,8 +1109,8 @@ async function initRenderer(device, signal) {
     pass.setBindGroup(0,sceneBG);
     pass.setPipeline(skyPipe); pass.draw(3);
     if (NEW_SKI){ pass.setPipeline(charPipe); pass.setBindGroup(1,tcBG); pass.setVertexBuffer(0,tcVB); pass.setIndexBuffer(tcIB,'uint16'); pass.drawIndexed(TC_COUNT); }
-    else if (!COMBINED){ pass.setPipeline(skiPipe); pass.setBindGroup(1,skiBG); pass.setVertexBuffer(0,skiVB2); pass.setIndexBuffer(skiIB2,(false)?'uint32':'uint16'); pass.drawIndexed((53112)); }
-    pass.setPipeline(charPipe); pass.setBindGroup(1,charBG); pass.setVertexBuffer(0,charVB); pass.setIndexBuffer(charIB,(false)?'uint32':'uint16'); pass.drawIndexed(CHAR_COUNT); pass.setBindGroup(1,skiBG);
+    else if (!cur.combined){ pass.setPipeline(skiPipe); pass.setBindGroup(1,skiBG); pass.setVertexBuffer(0,skiVB2); pass.setIndexBuffer(skiIB2,(false)?'uint32':'uint16'); pass.drawIndexed((53112)); }
+    pass.setPipeline(charPipe); pass.setBindGroup(1,cur.bg); pass.setVertexBuffer(0,cur.vb); pass.setIndexBuffer(cur.ib,'uint16'); pass.drawIndexed(cur.count); pass.setBindGroup(1,skiBG);
     pass.setPipeline(buoyPipe); pass.setVertexBuffer(0,buoyVB); pass.setVertexBuffer(1,buoyInst); pass.draw(buoyData.length/9,GATES*2);
     pass.setPipeline(propPipe);
     if (ramps.length){ pass.setVertexBuffer(0,rampVB); pass.setVertexBuffer(1,rampInst); pass.draw(rampData.length/9,ramps.length); }
@@ -1075,10 +1124,10 @@ async function initRenderer(device, signal) {
     if (gAtt){
       device.queue.writeBuffer(ghostSkiBuf,0,M.mul(gAtt,MODEL_FIX)); device.queue.writeBuffer(ghostCharBuf,0,NEW_SKI?M.mul(gAtt,LIFT):gAtt);
       if (NEW_SKI){ device.queue.writeBuffer(ghostTcBuf,0,gAtt); pass.setPipeline(charGhostPipe); pass.setBindGroup(1,ghostTcBG); pass.setVertexBuffer(0,tcVB); pass.setIndexBuffer(tcIB,'uint16'); pass.drawIndexed(TC_COUNT); }
-      else if (!COMBINED){ pass.setPipeline(skiGhostPipe); pass.setBindGroup(1,ghostSkiBG); pass.setVertexBuffer(0,skiVB2); pass.setIndexBuffer(skiIB2,(false)?'uint32':'uint16'); pass.drawIndexed((53112)); }
-      pass.setPipeline(charGhostPipe); pass.setBindGroup(1,ghostCharBG); pass.setVertexBuffer(0,charVB); pass.setIndexBuffer(charIB,(false)?'uint32':'uint16'); pass.drawIndexed(CHAR_COUNT);
+      else if (!cur.combined){ pass.setPipeline(skiGhostPipe); pass.setBindGroup(1,ghostSkiBG); pass.setVertexBuffer(0,skiVB2); pass.setIndexBuffer(skiIB2,(false)?'uint32':'uint16'); pass.drawIndexed((53112)); }
+      pass.setPipeline(charGhostPipe); pass.setBindGroup(1,cur.ghostBg); pass.setVertexBuffer(0,cur.vb); pass.setIndexBuffer(cur.ib,'uint16'); pass.drawIndexed(cur.count);
     }
-    if (rAtts) rAtts.forEach((a,i)=>{ const r=rivalGPU[i]; if(!a||!r) return;
+    if (rAtts) rAtts.forEach((a,i)=>{ const r=rivalReady[rivals[i]?.id]; if(!a||!r) return;
       device.queue.writeBuffer(r.buf,0,a); pass.setPipeline(charPipe); pass.setBindGroup(1,r.bg); pass.setVertexBuffer(0,r.vb); pass.setIndexBuffer(r.ib,'uint16'); pass.drawIndexed(r.count); });
     if (spray.length){ pass.setPipeline(sprayPipe); pass.setVertexBuffer(0,sprayInst); pass.draw(6,spray.length); }
     pass.end();
@@ -1087,7 +1136,7 @@ async function initRenderer(device, signal) {
   };
 }
 /* ================= sound (all synthesized, nothing to download) ================= */
-const VERSION='0.16';
+const VERSION='0.17';
 const sfx=(()=>{
   let ac=null, master, engBus, fxBus, eng, engF, engGain, rushF, rushGain, noiseBuf, muted=false;
   // Two mixer channels: Engine (motor + hull rushing through water) and Effects (splashes, gates, boost, beeps).
@@ -1355,6 +1404,7 @@ addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',()=>keys.clear());
 let padStartPrev=false, padSelPrev=false, padViewPrev=false;
 function readInput(){
+  selectPad();
   let x=stick.x, y=stick.y, gas=touchBtn.A, boost=touchBtn.B;
   const k=n=>keys.has(n);
   if (k('arrowleft')||k('a')) x-=1; if (k('arrowright')||k('d')) x+=1;
@@ -1433,9 +1483,10 @@ resetSki();
 
 const msgEl=$('msg'); let msgTimer=0;
 function flash(text,ms=900,warn=false){ msgEl.textContent=text; msgEl.classList.toggle('warn',warn); msgEl.classList.remove('show'); void msgEl.offsetWidth; msgEl.classList.add('show'); clearTimeout(msgTimer); msgTimer=setTimeout(()=>msgEl.classList.remove('show'),ms); }
-function show(id){ for (const o of ['menu','pauseMenu','finishMenu']) $(o).hidden = o!==id; }
+function show(id){ for (const o of ['menu','selectMenu','pauseMenu','finishMenu']) $(o).hidden = o!==id; }
 
-function startRace(fromMenu){ if($('startBtn').disabled)return;
+function startRace(fromMenu,picked){ if($('startBtn').disabled)return;
+  if (fromMenu===true && !picked && state==='menu' && mode!==STORY_MODE){ if(!selecting) openSelect(); return; }
   if (fromMenu===true && mode===STORY_MODE && SECRET.story){ startStory(); return; }
   settle=null; sfx.hold('pause',false); defaultView(); resetSki(); rec=[]; curSplits=[]; ghostPos=null; if (mode===2) loadGhost(); else ghost=null; orbit.yaw=0; orbit.pitch=view().pitch; orbit.dist=view().dist; camSnap=true; state='countdown'; cdT=3.0; show(null); $('arrow').hidden=false; flash('3',800); sfx.init(); sfx.beep(false); camSnap=true; rivalsReset(); }
 // drop back onto the racing line on the stretch leading to the next gate, facing along it
@@ -1507,7 +1558,7 @@ $('viewBtn').onclick=cycleView;
 window.PocketTitleStart=()=>{
   if(state==='race'||state==='countdown'){ pause(); return true; }
   if(state==='paused'){ resume(); return true; }
-  if(state==='menu'){ startRace(true); return true; }
+  if(state==='menu'){ if(selecting) selectRide(); else startRace(true); return true; }
   if(state==='story'||state==='intro'){ storyAdvance(); return true; }
   if(state==='finish'&&settle){ settleDone(); return true; }
   if(state==='finish'){ $('againBtn').click(); return true; }
@@ -1527,9 +1578,75 @@ let gateStyle=1;
 const setGateStyle=v=>{ gateStyle=v; document.querySelectorAll('.gateSeg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===v))); try{ localStorage.setItem('heavy-waverun747-gates',String(v)); }catch{} };
 document.querySelectorAll('.gateSeg button').forEach(b=>b.onclick=()=>setGateStyle(+b.dataset.v));
 try{ const g=parseInt(localStorage.getItem('heavy-waverun747-gates')); if(g>=0&&g<=2) setGateStyle(g); }catch{}
-// Secret rider card: Mara on her Aqua Surge.
-if (SECRET.mara){ const img=$('portrait'), card=img?.closest('.rider'); if (img){ img.src='./story/art/mara-portrait.webp'; img.alt='Mara Skim Bennett portrait'; }
-  if (card){ card.querySelector('b').textContent='Mara “Skim” Bennett'; card.querySelector('span').textContent='on the Aqua Surge'; } }
+/* ================= player select =================
+   Start (button, gamepad Start, Pocket Start) opens the select screen; Ride starts the race. The rider card on
+   the menu opens it too. Browsing swaps the live model on the water behind the panel, so what you see is what
+   you race. Back restores the rider you had. Story mode skips it (it's Riptide's story). */
+let selecting=false, selIdx=0, selFrom='riptide', selSwap=0;
+function paintRiderCard(){
+  const r=riderInfo(), img=$('portrait'), card=$('riderBtn');
+  if (img){ img.src=r.face; img.alt=r.short+' portrait'; }
+  if (card){ card.querySelector('b').textContent=r.name; card.querySelector('.rider-ski').textContent='on the '+riderSki(); card.style.setProperty('--rc',r.color); }
+}
+function applyRider(id){
+  if (!ROSTER[id]) return; RIDER=id; const my=++selSwap;
+  $('selectMenu').dataset.loading='1';
+  Promise.resolve(renderer?.setRider?.(id)).catch(()=>{}).finally(()=>{ if(my===selSwap) delete $('selectMenu').dataset.loading; });
+}
+function paintSelect(){
+  const id=RIDER_ORDER[selIdx], r=riderInfo(id), el=$('selectMenu');
+  el.style.setProperty('--rc',r.color);
+  $('selName').textContent=r.name; $('selRole').textContent=r.role; $('selSki').textContent='on the '+riderSki(id); $('selLine').textContent=r.line;
+  $('selCount').textContent=(selIdx+1)+' / '+RIDER_ORDER.length;
+  for (const [k,label] of [['speed','Top speed'],['launch','Launch'],['grip','Grip']]){
+    const row=$('selStats').querySelector('[data-k="'+k+'"]'); row.querySelector('.bar').dataset.n=String(r.stats[k]); row.setAttribute('aria-label',label+' '+r.stats[k]+' of 5');
+  }
+  $('selRoster').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===selIdx)));
+}
+function selPick(i){ selIdx=(i+RIDER_ORDER.length)%RIDER_ORDER.length; applyRider(RIDER_ORDER[selIdx]); paintSelect(); sfx.init(); sfx.beep?.(false); }
+function openSelect(){
+  if (state!=='menu') return;
+  selecting=true; selFrom=RIDER; selIdx=Math.max(0,RIDER_ORDER.indexOf(RIDER));
+  renderer?.preloadRiders?.(RIDER_ORDER);
+  paintSelect(); show('selectMenu'); orbit.last=-1e9;
+  requestAnimationFrame(()=>$('selGo').focus({preventScroll:true}));
+}
+function closeSelect(keep){
+  if (!selecting) return; selecting=false;
+  if (!keep && RIDER!==selFrom) applyRider(selFrom);
+  if (keep){ try{ localStorage.setItem(RIDER_KEY,RIDER); }catch{} }
+  paintRiderCard(); show('menu'); orbit.dist=BASE_DIST; orbit.pitch=BASE_PITCH;
+}
+function selectRide(){ if (!selecting) return; closeSelect(true); startRace(true,true); }
+$('riderBtn').onclick=()=>openSelect();
+$('selPrev').onclick=()=>selPick(selIdx-1); $('selNext').onclick=()=>selPick(selIdx+1);
+$('selBack').onclick=()=>closeSelect(false); $('selGo').onclick=selectRide;
+$('selRoster').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>selPick(i));
+addEventListener('keydown',e=>{
+  if (!selecting || e.repeat || e.target.matches?.('input')) return;
+  if (e.key==='ArrowLeft'||e.key==='a'||e.key==='A'){ e.preventDefault(); selPick(selIdx-1); }
+  else if (e.key==='ArrowRight'||e.key==='d'||e.key==='D'){ e.preventDefault(); selPick(selIdx+1); }
+  else if (e.key==='Escape'||e.key==='Backspace'){ e.preventDefault(); closeSelect(false); }
+  else if (e.key==='Enter'&&!e.target.matches?.('button')){ e.preventDefault(); selectRide(); }
+});
+// swipe across the panel to flip riders on touch screens
+{ let sx=null; const card=$('selectMenu').querySelector('.card');
+  card.addEventListener('pointerdown',e=>{ if(e.pointerType!=='mouse') sx=e.clientX; });
+  card.addEventListener('pointerup',e=>{ if(sx==null) return; const dx=e.clientX-sx; sx=null; if(Math.abs(dx)>48) selPick(selIdx+(dx<0?1:-1)); });
+  card.addEventListener('pointercancel',()=>{ sx=null; }); }
+// gamepad: d-pad / stick left-right flips, A or Start rides, B backs out
+let padSelState={x:0,a:false,b:false,st:false,primed:false};
+function selectPad(){
+  if (!selecting) { padSelState.primed=false; return; }
+  let x=0,a=false,b=false,st=false;
+  try{ for (const gp of (navigator.getGamepads?.()||[])){ if(!gp) continue; const ax=gp.axes[0]||0;
+    if (ax<-0.6||gp.buttons[14]?.pressed) x=-1; if (ax>0.6||gp.buttons[15]?.pressed) x=1;
+    a=a||!!gp.buttons[0]?.pressed; b=b||!!gp.buttons[1]?.pressed; st=st||!!gp.buttons[9]?.pressed; } }catch{}
+  const P=padSelState;
+  if (P.primed){ if (x&&x!==P.x) selPick(selIdx+x); if (b&&!P.b) closeSelect(false); else if ((a&&!P.a)||(st&&!P.st)) selectRide(); }
+  P.x=x; P.a=a; P.b=b; P.st=st; P.primed=true;   // the press that opened the screen doesn't count
+}
+paintRiderCard();
 if (SECRET.story){ const b=document.createElement('button'); b.dataset.v=String(STORY_MODE); b.setAttribute('aria-pressed','false'); b.textContent='Story'; b.title='Story mode (secret preview)'; $('modeSeg').append(b); }
 segPick('modeSeg',v=>{ mode=v; store.set('mode',v); courseForMode(); resetSki(); camSnap=true; refreshBest(); });
 { const m=PACK==='wicked-splash'&&!(()=>{try{return sessionStorage.getItem('heavy-wr-pack-mode')}catch{return 1}})()?STORY_MODE:parseInt(store.get('mode')); try{sessionStorage.setItem('heavy-wr-pack-mode','1')}catch{} if (m>=0&&(m<=3||(m===STORY_MODE&&SECRET.story))){ mode=m; $('modeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===m))); } }
@@ -1729,9 +1846,10 @@ function stepSki(dt){
   const gas=input.gas && racing;
   const braking=input.brake && racing;
   const boosting=ski.boostT>0;
-  const maxV=boosting?31:21;
+  const T=riderInfo().tune;   // per-rider handling from the player select
+  const maxV=(boosting?31:21)*T.vmax;
   const grip=ski.air?0.25:1;
-  if (gas&&!braking) ski.speed+=9*dt*grip;
+  if (gas&&!braking) ski.speed+=9*dt*grip*T.accel;
   if (boosting) ski.speed+=16*dt*grip;
   if (braking&&!ski.air) ski.speed-=(ski.speed*1.8+5)*dt;
   ski.speed-=ski.speed*(gas?0.16:0.6)*dt*(ski.air?0.15:1);
@@ -1740,7 +1858,7 @@ function stepSki(dt){
   ski.boostT=Math.max(0,ski.boostT-dt);
 
   const steer=racing?input.x:0;
-  const turn=steer*(ski.air?0.7:2.1)*(braking?1.35:1)*(0.3+0.7*Math.min(ski.speed/12,1));
+  const turn=steer*(ski.air?0.7:2.1*T.turn)*(braking?1.35:1)*(0.3+0.7*Math.min(ski.speed/12,1));
   ski.heading-=turn*dt;
   const fx=Math.sin(ski.heading), fz=Math.cos(ski.heading);
   const ox=ski.x, oz=ski.z;
@@ -1784,7 +1902,7 @@ function stepSki(dt){
     const n=onRamp?V.norm([-onRamp.dx*RAMP_H/RAMP_L,1,-onRamp.dz*RAMP_H/RAMP_L]):surfN(ski.x,ski.z);
     ski.up=V.norm(ski.up.map((u,i)=>damp(u,n[i],onRamp?20:9,dt)));
   }
-  ski.roll=damp(ski.roll,steer*0.5*Math.min(ski.speed/10,1),6,dt);
+  ski.roll=damp(ski.roll,steer*0.5*T.roll*Math.min(ski.speed/10,1),6,dt);
 
   // wake + spray
   const right=[Math.cos(ski.heading),0,-Math.sin(ski.heading)];
@@ -1911,10 +2029,10 @@ function ghostAtt(){
    Wade "Cold Snap": launches hard, takes the inside line early. Dante "Drift": slower off the line,
    swings wide and carries more speed out of the corners. Both are a touch slower than a clean player
    lap, with a light pull toward the player so the race stays close. */
-var RIVALS=[
-  {name:'Drift',  slot: 4.2, accel:7.6,  vmax:20.4, grip:12.5, line:+1, color:'#ffd23c'},
-  {name:'Cold Snap', slot:-4.2, accel:11.5, vmax:19.9, grip:10.5, line:-1, color:'#ff7a1f'}
-];
+// The two rivals are whoever the player isn't (rivalIdsFor): Drift and Cold Snap by default; pick one of them
+// and Riptide takes the open slot. Each rider's scripted line lives in ROSTER[id].ai.
+var RIVAL_SLOTS=[4.2,-4.2];
+function rivalLineup(){ return rivalIdsFor(RIDER).map((id,i)=>({id,...riderInfo(id).ai,slot:RIVAL_SLOTS[i]})); }
 var rivals=[], rivalOn=false, playerProg=0, playerIdx=0;   // var: read by HUD/renderer code that can run before this line
 var PATH={d:[],k:[]};
 function rivalPathPrep(){
@@ -1935,7 +2053,7 @@ function rivalsReset(){
   rivalOn=mode===STORY_MODE&&coursePath.length>4; rivals=[]; playerProg=-18; playerIdx=0;
   if(!rivalOn) return;
   rivalPathPrep();
-  rivals=RIVALS.map(r=>({...r,prog:-18,v:0,off:r.slot,done:null,heading:0,roll:0,x:0,z:0}));
+  rivals=rivalLineup().map(r=>({...r,prog:-18,v:0,off:r.slot,done:null,heading:0,roll:0,x:0,z:0}));
 }
 function curvAhead(s,span){ let m=0; for(let d=4;d<=span;d+=4){ const k=pathAt(s+d).k; if(Math.abs(k)>Math.abs(m)) m=k; } return m; }
 function rivalsStep(dt){
@@ -1983,7 +2101,9 @@ var ORD=['1st','2nd','3rd'];
 const BASE_PITCH=0.3, BASE_DIST=9.5;
 // Camera views. Chase is the wide original; Rider sits just behind his shoulders with the craft at the bottom of the frame.
 const VIEWS={chase:{name:'Chase view',dist:BASE_DIST,pitch:BASE_PITCH,h:1.0,look:11,speed:0.08},
-             rider:{name:'Rider view',dist:3.6,pitch:0.15,h:1.75,look:18,speed:0.025}};
+             rider:{name:'Rider view',dist:3.6,pitch:0.15,h:1.75,look:18,speed:0.025},
+             // player select: close turntable, aimed low so the rider sits in the space above the panel
+             select:{name:'Select',dist:4.6,pitch:0.1,h:1.05,aim:0.05,look:0,speed:0}};
 const inPocket=()=>{ try{ return !!frameElement?.classList.contains('j747-pocket-viewport'); }catch{ return false; } };
 let viewChosen=false;
 let viewName=(()=>{ try{ const v=localStorage.getItem('heavy-waverun747-view'); if(VIEWS[v]){ viewChosen=true; return v; } }catch{} return 'chase'; })();
@@ -2020,18 +2140,21 @@ const wrapA=a=>{ a=(a+Math.PI)%TAU; if(a<0)a+=TAU; return a-Math.PI; };
 function updateCam(dt,now){
   const idle=!orbit.dragging && now-orbit.last>1200;
   orbit.yaw=wrapA(orbit.yaw);
-  if (state==='menu' && idle) orbit.yaw+=dt*0.15;
+  // select screen: sway around his front three-quarter instead of spinning, so you see the face and the ski
+  if (state==='menu' && idle && selecting) orbit.yaw=damp(orbit.yaw,2.45+0.5*Math.sin(now/1700),1.6,dt);
+  else if (state==='menu' && idle) orbit.yaw+=dt*0.15;
   if (state!=='menu' && idle && ski.speed>3){
     // swing back around behind him: quick enough to notice, slow enough to feel smooth
     const V=view(); orbit.yaw=damp(orbit.yaw,0,1.3,dt); orbit.pitch=damp(orbit.pitch,V.pitch,1.3,dt); orbit.dist=damp(orbit.dist,V.dist+ski.speed*V.speed,0.9,dt);
   }
   const fx=Math.sin(ski.heading), fz=Math.cos(ski.heading);
   const a=ski.heading+Math.PI+orbit.yaw, cp=Math.cos(orbit.pitch), sp=Math.sin(orbit.pitch);
-  const V=state==='menu'?VIEWS.chase:view();
+  const V=state==='menu'?(selecting?VIEWS.select:VIEWS.chase):view();
+  if (selecting && !orbit.dragging){ orbit.dist=damp(orbit.dist,V.dist,2.5,dt); orbit.pitch=damp(orbit.pitch,V.pitch,2.5,dt); }
   const look=Math.max(0,Math.cos(orbit.yaw))*(state==='menu'?0:V.look);
   const base=[ski.x, Math.max(ski.y,0)+V.h, ski.z];
   const eye=[base[0]+Math.sin(a)*cp*orbit.dist, base[1]+sp*orbit.dist, base[2]+Math.cos(a)*cp*orbit.dist];
-  const tgt=[ski.x+fx*look, ski.y+V.h*(look?0.85:1), ski.z+fz*look];
+  const tgt=[ski.x+fx*look, ski.y+(V.aim??V.h)*(look?0.85:1), ski.z+fz*look];
   if (camSnap){ cam.eye=eye; cam.tgt=tgt; camSnap=false; }
   const rate=orbit.dragging?14:5;
   cam.eye=cam.eye.map((v,i)=>damp(v,eye[i],rate,dt));
@@ -2149,8 +2272,8 @@ function makeChaseView(surface) {
      const cs=Math.cos(ski.heading),sn=Math.sin(ski.heading),roll=ski.roll,pitch=ski.pitch;
      return [ski.x+x*cs+z*sn-y*Math.sin(roll)*cs,ski.y+y+x*Math.sin(roll)+z*Math.sin(pitch),ski.z-x*sn+z*cs+y*Math.sin(roll)*sn];
    }
-   // Secret rider Mara rides an aqua and white Aqua Surge in this view.
-   const hull=SECRET.mara?[.92,.95,.97]:aqua, tone=SECRET.mara?[.1,.78,.82]:coral;
+   // Each rider's ski colours in this view (Riptide keeps the original aqua and coral).
+   const cc=riderInfo().chase, hull=cc?cc.hull:aqua, tone=cc?cc.tone:coral;
    body(rider,0,.27,0,.64,.38,1.74,dark);body(rider,0,.47,.15,.60,.30,1.48,hull);
    body(rider,0,.69,-.14,.35,.19,.83,dark);body(rider,0,.91,.64,.37,.30,.45,tone);
    for(const side of [-1,1]){
