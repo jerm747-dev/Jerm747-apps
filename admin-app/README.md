@@ -20,6 +20,10 @@ nothing goes through any other server.
 
 ## Get the APK
 
+**On the phone:** open <https://github.com/jerm747-dev/Jerm747-apps/releases/download/hover-deck-latest/747-Hover-Deck.apk>
+(always the newest build from `main`), tap the download, and allow your browser to install apps when
+Android asks. No GitHub sign-in or unzipping needed.
+
 The **Build 747 Hover Deck APK** workflow builds it automatically whenever `admin-app/` changes on `main` (and
 for every pull request that touches it). Open the run in Actions and download the artifact, or
 start it yourself from the Dev site page in the app ("Build this admin app").

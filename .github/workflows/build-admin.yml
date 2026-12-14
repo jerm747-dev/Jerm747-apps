@@ -64,6 +64,8 @@ jobs:
     name: APK
     needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to publish the APK on the "hover-deck-latest" release (main only)
     timeout-minutes: 30
     defaults:
       run:
@@ -133,3 +135,22 @@ jobs:
           path: ${{ runner.temp }}/out/*.apk
           retention-days: 30
           if-no-files-found: error
+
+      # Builds from main also go on a release, so the phone can download the .apk directly
+      # (no GitHub sign-in, no zip): https://github.com/<repo>/releases/tag/hover-deck-latest
+      - name: Publish to the hover-deck-latest release
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: .
+        run: |
+          tag=hover-deck-latest
+          apk=$(ls "$RUNNER_TEMP"/out/*.apk | head -1)
+          cp "$apk" "$RUNNER_TEMP/747-Hover-Deck.apk"
+          notes="Latest 747 Hover Deck build from main (${GITHUB_SHA::7}, $(basename "$apk")). Built by run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$tag" -R "$GITHUB_REPOSITORY" --notes "$notes" --target "$GITHUB_SHA"
+          else
+            gh release create "$tag" -R "$GITHUB_REPOSITORY" --title "747 Hover Deck (latest)" --notes "$notes" --target "$GITHUB_SHA" --latest=false
+          fi
+          gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber "$RUNNER_TEMP/747-Hover-Deck.apk"
