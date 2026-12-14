@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const key = 'heavy-gp747.visuals.v1';
-  const defaults = { enabled: true, warmth: 18, light: 24, glow: 28, sharpness: 42, motion: 40 };
+  const defaults = { enabled: true, warmth: 18, light: 24, depth: 45, shafts: 60, glow: 28, sharpness: 42, motion: 40 };
   const settings = { ...defaults };
   const listeners = new Set();
   const clamp = x => Math.max(0, Math.min(1, x));
@@ -38,11 +38,15 @@
     const warm = settings.warmth/100 * .092 * ramp(.22,.76,y) *
       (1-ramp(.83,1,y)) * (1-ramp(.08,.46,chroma));
     const lift = settings.light/100 * .113;
+    const depth = settings.depth/100 * .62;
     function channel(c, tint) {
       const v = clamp(y + (c-y)*strength);
       const range = v*(1-v);
       // Black and white are fixed points. A gradual toe leaves tyre and asphalt detail.
-      return clamp(v + range*((v-.51)*.50 + lift - density*3.6) + tint*warm);
+      const out = clamp(v + range*((v-.51)*.50 + lift - density*3.6) + tint*warm);
+      // Black depth: a toe that only bites below ~25% so paint, tyres and shade go properly black
+      // without crushing the midtones. 0 = off.
+      return clamp(out - depth*out*Math.pow(1-out,3));
     }
     return [channel(r,1), channel(g,.18), channel(b,-.70)];
   }
@@ -74,7 +78,7 @@
     if (panel) {
       panel.innerHTML = '<summary>Visual effects</summary><div class="gp-tune"><label class="gp-enable"><span>Effects enabled</span><input type="checkbox" name="enabled"></label></div>';
       const box = panel.lastElementChild;
-      const labels = { warmth:'Warmth', light:'Light', glow:'Highlight glow', sharpness:'Sharpness', motion:'Race motion blur' };
+      const labels = { warmth:'Warmth', light:'Light', depth:'Black depth', shafts:'Sun shafts', glow:'Highlight glow', sharpness:'Sharpness', motion:'Race motion blur' };
       for (const [name, label] of Object.entries(labels)) {
         const row = document.createElement('label');
         row.innerHTML = '<span>'+label+'</span><output></output><input type="range" name="'+name+'" min="0" max="100" step="1" aria-label="'+label+'">';
@@ -101,7 +105,7 @@
   let colorKey = '';
   function refresh() {
     document.documentElement.classList.toggle('gp-graded', settings.enabled);
-    const next = settings.warmth+'/'+settings.light;
+    const next = settings.warmth+'/'+settings.light+'/'+settings.depth;
     if (curves.length && next !== colorKey) {
       colorKey = next;
       const tables = [[],[],[]];
@@ -116,7 +120,7 @@
       for (const el of panel.querySelectorAll('input')) {
         if (el.name==='enabled') el.checked=settings.enabled;
         else {
-          el.value=settings[el.name]; el.disabled=!settings.enabled || (colorOnly && ['sharpness','glow','motion'].includes(el.name));
+          el.value=settings[el.name]; el.disabled=!settings.enabled || (colorOnly && ['sharpness','glow','motion','shafts'].includes(el.name));
           el.previousElementSibling.value=el.value+'%';
         }
       }

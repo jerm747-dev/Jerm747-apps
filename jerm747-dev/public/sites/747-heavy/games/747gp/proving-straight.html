@@ -178,6 +178,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
     <div class="opt"><label>TELEMETRY</label><div class="seg" data-k="tele"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
     <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="e">MODEL E</button><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
     <div class="note">MODEL E is the Rev E build: opening doors, cabin and the new Meshy parts. HIGH / LOW are the original Wyvern and the rival LOD.</div>
+    <div class="opt"><label>SKY</label><div class="seg" data-k="sky"><button data-v="morning">MORNING</button><button data-v="midday">MIDDAY</button><button data-v="golden">GOLDEN HOUR</button></div></div>
     <div class="opt"><label>QUEEN CITY</label><div class="seg" data-k="venue"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
     <div class="note">Grandstand, suites, pit road, garages, walls and fence from the Queen City V4 kit.</div>
     <div class="opt"><label>SOUND</label><div class="seg" data-k="sound"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
@@ -207,6 +208,9 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
 </div>
 
 <script src="vendor/three-r128.min.js"></script>
+<script src="visuals/look.js"></script>
+<script src="visuals/render.js"></script>
+<script src="visuals/sky.js"></script>
 <script>
 (function(){
 'use strict';
@@ -216,7 +220,7 @@ const MI=1609.344, MPH=2.236936, KMH=3.6;
 
 // ======================= SETTINGS =======================
 const SKEY='heavy-gp747proving';
-const SET=Object.assign({assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on'},
+const SET=Object.assign({assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on',sky:'morning'},
   (()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}');}catch(_){return {};}})());
 const BEST=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+'-best')||'{}');}catch(_){return {};}})();
 function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET));}catch(_){}}
@@ -279,18 +283,13 @@ const SKY=0xa9c9e6;
 scene.background=new THREE.Color(SKY);
 scene.fog=new THREE.Fog(SKY,350,2300);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,3200);
-scene.add(new THREE.HemisphereLight(0xe4f0ff,0x4c5a2e,0.9));
+const hemi=new THREE.HemisphereLight(0xe4f0ff,0x4c5a2e,0.9);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff1d6,1.0);sun.position.set(-300,500,200);scene.add(sun);
-{ // small sky/ground scene baked into a reflection map so the paint has something to reflect
-  const env=new THREE.Scene(),geo=new THREE.SphereGeometry(50,32,16),col=[],p=geo.attributes.position;
-  const top=new THREE.Color(0x8fbfe8),hor=new THREE.Color(0xeef4fa),gnd=new THREE.Color(0x3d5a2c),c=new THREE.Color();
-  for(let i=0;i<p.count;i++){const y=p.getY(i)/50;if(y>0)c.copy(hor).lerp(top,Math.pow(y,0.6));else c.copy(hor).lerp(gnd,Math.min(1,-y*4));col.push(c.r,c.g,c.b);}
-  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-  env.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));
-  const panelM=new THREE.MeshBasicMaterial({color:0xf4f8ff,side:THREE.DoubleSide});
-  [[0,40,0,0],[18,34,-12,0.5],[-20,32,10,-0.4]].forEach(([x,y,z,r])=>{const q=new THREE.Mesh(new THREE.PlaneGeometry(60,5),panelM);q.position.set(x,y,z);q.rotation.set(Math.PI/2,0,r);env.add(q);});
-  try{scene.environment=new THREE.PMREMGenerator(renderer).fromScene(env,0.02).texture;}catch(e){console.warn('env skipped',e);}
-}
+// visuals/sky.js: sky dome, sun disc + glare, fog colour, reflection map baked from the same sky, light colours and filmic
+// tone mapping. It never touches shadow settings; shadow code aims from SKYS.sunDir (and SKYS.onChange for time of day).
+const SKY_AT={morning:'morning',midday:'midday',golden:'golden'};
+const SKYS=window.GPSky?GPSky.create(THREE,renderer,scene,{sun,hemi,preset:SKY_AT[SET.sky]||'morning',sunIntensity:1.95,hemiIntensity:0.5}):null;
+const renderLook=window.GPVisuals?GPVisuals.createRenderer(THREE,renderer,scene,camera):()=>renderer.render(scene,camera);
 function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
   const t=new THREE.CanvasTexture(c);setSRGB(t);t.anisotropy=MAXANISO;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
 const TL=new THREE.TextureLoader();
@@ -322,9 +321,9 @@ function roadTexture(img,plain){return canvasTex(1024,1024,(g,w,h)=>{
   g.fillStyle='#f2f2f2';g.fillRect(px(0.3),0,px(0.2),h);g.fillRect(w-px(0.5),0,px(0.2),h);
   g.fillStyle='rgba(242,242,242,.85)';for(let k=0;k<2;k++)g.fillRect(w/2-px(0.08),k*h/2,px(0.16),px(3));
 },true);}
-const roadMat=new THREE.MeshLambertMaterial({map:roadTexture(null),side:DS2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const roadMat=new THREE.MeshStandardMaterial({map:roadTexture(null),roughness:0.8,metalness:0,envMapIntensity:0.4,side:DS2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 ribbon(-EDGE,0.03,EDGE,0.03,roadMat,RW);
-const pitMat=new THREE.MeshLambertMaterial({map:roadTexture(null,true),color:0xc9cbcd,side:DS2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const pitMat=new THREE.MeshStandardMaterial({map:roadTexture(null,true),color:0xc9cbcd,roughness:0.8,metalness:0,envMapIntensity:0.5,side:DS2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const vergeMat=new THREE.MeshLambertMaterial({color:0x5b8f3c,side:DS2,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 ribbon(-WALL,0.02,-EDGE,0.02,vergeMat,6);ribbon(EDGE,0.02,WALL,0.02,vergeMat,6);
 // kerbs through the chicanes
@@ -709,6 +708,7 @@ async function loadModelE(){
   const B=await parseGLB(b64buf(E.body.b));
   const sub=name=>{const [s,c]=E.body.groups[name]||[0,0],g=new THREE.BufferGeometry();for(const at in B.geo.attributes)g.setAttribute(at,B.geo.attributes[at]);
     g.setIndex(new THREE.BufferAttribute(B.geo.index.array.slice(s,s+c),1));g.computeBoundingSphere();return g;};
+  jetBlack(B.mat);
   const glass=new THREE.MeshPhysicalMaterial({map:B.mat.map,color:0x5a6570,metalness:0.1,roughness:0.06,clearcoat:1,clearcoatRoughness:0.02,transparent:true,opacity:0.38,depthWrite:false,side:DS2,envMapIntensity:1.6});
   const parts={};
   for(const [id,p] of Object.entries(E.parts)){const m=await parseStaticGLB(b64buf(p.b),p.maps);m.min=p.min;m.max=p.max;parts[id]=m;}
@@ -716,6 +716,18 @@ async function loadModelE(){
   for(const k of ['dash','suede','gauge'])if(E.tex[k]){const img=new Image();img.src='data:'+E.tex[k+'Type']+';base64,'+E.tex[k];await img.decode();const t=new THREE.Texture(img);t.wrapS=t.wrapT=THREE.RepeatWrapping;setSRGB(t);t.needsUpdate=true;tex[k]=t;}
   return MODEL.e={E,B,sub,glass,parts,tex,tris:0};
 }
+// Jet-black paint. The Meshy albedo is mostly near-black with red and white accents. Desaturated texels (the paint) are pushed
+// to deep black and their own specular is cut, so the only reflection on the paint is the clearcoat: a crisp, dark mirror of
+// the sky and horizon. Saturated texels (red trim, lamps, decals) keep their colour.
+function jetBlack(m){
+  m.color.setRGB(1,1,1);m.roughness=1;m.metalness=1;m.clearcoat=1;m.clearcoatRoughness=0.03;m.envMapIntensity=1.0;m.reflectivity=0.35;
+  m.onBeforeCompile=sh=>{
+    sh.fragmentShader=sh.fragmentShader
+      .replace('#include <map_fragment>','#include <map_fragment>\n  float gpSat=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));\n  float gpPaint=1.-smoothstep(.10,.26,gpSat);\n  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*diffuseColor.rgb*.55,gpPaint);')
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n  roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.42),gpPaint);')
+      .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n  metalnessFactor*=1.-gpPaint;');
+  };
+  m.customProgramCacheKey=()=>'gp-jet-black';m.needsUpdate=true;}
 // a part centred on its box and scaled so its longest side (or sizeAxis) = size metres
 function placePart(M,at,size,sizeAxis){
   const ax={x:0,y:1,z:2},d=[0,1,2].map(k=>M.max[k]-M.min[k]),c=[0,1,2].map(k=>(M.max[k]+M.min[k])/2);
@@ -1057,7 +1069,7 @@ function restart(mode){['startP','menuP','resP'].forEach(id=>$(id).hidden=true);
 function toggleMenu(){if(!$('startP').hidden)return;const open=$('menuP').hidden;$('menuP').hidden=!open;run.paused=open||!$('resP').hidden;if(!open)last=performance.now();}
 function syncMenu(){document.querySelectorAll('.seg').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(SET[k])===b.dataset.v));});
   $('tele').classList.toggle('off',SET.tele==='off');camIdx=+SET.cam||0;}
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';}));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';}));
 $('goFull').onclick=()=>{restart('full');tryFullscreen();};
 $('goChi').onclick=()=>{restart('chi');tryFullscreen();};
 $('resume').onclick=()=>toggleMenu();
@@ -1088,7 +1100,8 @@ function frame(now){
   updateCamera(dt,p,h);
   hud(dt);audioUpdate();
   if(DBG.cam){camera.position.set(...DBG.cam.slice(0,3));camera.lookAt(...DBG.cam.slice(3,6));}
-  renderer.render(scene,camera);
+  if(SKYS)SKYS.update(camera);
+  renderLook(run.paused?0:clamp(st.v/VTOP,0,1));
 }
 requestAnimationFrame(frame);
 window.__proving={st,run,SECTIONS,STRAIGHT,FIN,END,IN,restart,step,trk,SET};

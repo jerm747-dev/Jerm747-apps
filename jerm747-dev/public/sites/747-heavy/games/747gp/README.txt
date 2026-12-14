@@ -33,6 +33,16 @@ Racing line (1.2.18)
   The rivals drive the same line as a "soft slot": a pass or a bump moves them off it, they
   ease back on, and a hit costs them a beat of pace while they shake it off.
 
+Lighting and sky (proving straight)
+  visuals/sky.js: a sky dome with a real sun (glare, lens ghosts), fog that matches the horizon,
+  reflections baked from the same sky (paint and glass mirror the actual horizon and sun), sky-tinted
+  fill light and filmic (ACES) tone mapping. Menu > SKY: Morning, Midday or Golden hour.
+  Model E paint is jet black: the base coat goes deep black and the clearcoat carries the reflections;
+  red trim and lamps keep their colour. The asphalt catches the sun.
+  Post pass (visuals/render.js, now also on the proving straight): sun shafts through the stands and
+  towers, and a Black depth setting in the colour grade (visuals/look.js). Shadows are separate work:
+  sky.js never touches shadow settings; aim shadows from sky.sunDir.
+
 1.3
   Touch controls: Pro is the default. Settings > TOUCH STYLE switches to Classic (original).
   GP points: every finished race pays out, win or lose (Arcade 100 GP a lap, Time Trial
