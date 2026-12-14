@@ -265,6 +265,7 @@
 <link rel="stylesheet" href="visuals/look.css">
 <script src="visuals/look.js"></script>
 <script src="visuals/render.js"></script>
+<script src="visuals/surface.js?v=140"></script>
 <script src="finish/rewards.js"></script>
 <script src="intro/session.js?v=1128"></script>
 <script src="dirt-tracks.js"></script>
@@ -876,16 +877,17 @@ function ribbon(off0,off1,dy0,dy1,mat,vScale,filter){
 // Raised curbs are batched into one indexed geometry per track side.
 // Cross-section is approximately 4.5 cm above the old curb surface.
 function raisedCurb(inner,outer,filter){
-  const pos=[],uv=[],idx=[];
+  const pos=[],uv=[],idx=[],col=[];
   const profile=[0,0.16,0.40,0.60,0.84,1];
   const rise=[0.005,0.025,0.045,0.045,0.025,0.005];
+  const shade=[0.52,0.86,1,1,0.88,0.58];   // contact shadow where the kerb meets road and grass
   const n=profile.length;
   for(let i=0;i<=S;i++){
     const p=T[i%S],v=i*DS/4;
     for(let j=0;j<n;j++){
       const off=inner+(outer-inner)*profile[j];
       pos.push(p.x+p.nx*off,hOff(p,off)+0.025+rise[j],p.z+p.nz*off);
-      uv.push(profile[j],v);
+      uv.push(profile[j],v);col.push(shade[j],shade[j],shade[j]);
     }
     if(i<S&&filter(i))for(let j=0;j<n-1;j++){
       const a=i*n+j,b=a+n;
@@ -895,12 +897,15 @@ function raisedCurb(inner,outer,filter){
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   geo.setIndex(idx);geo.computeVertexNormals();
   trackGroup.add(new THREE.Mesh(geo,curbMat));
 }
 
 const DS2=THREE.DoubleSide;
-const roadMat=new THREE.MeshLambertMaterial({map:roadTex,side:DS2});
+// Asphalt is a rough PBR surface with a generated normal map (visuals/surface.js), so grain, low bumps
+// and raised paint lines catch the sun. envMapIntensity keeps the sky reflection from washing it out.
+const roadMat=new THREE.MeshStandardMaterial({map:roadTex,roughness:0.9,metalness:0,envMapIntensity:0.2,side:DS2});
 // ---- trackside asset pack (ground textures + plant cutouts) ----
 const VEG={ready:false,tex:{},aspect:{}};
 const VEG_FILES={asphalt:'veg/asphalt-circuit.jpg',service:'veg/asphalt-service-road.jpg',mown:'veg/grass-mown-infield.jpg',rough:'veg/grass-rough-verge.jpg',
@@ -920,8 +925,13 @@ function roadTexFor(rw, queenCity){
   if(!VEG.tex.asphalt)return roadTex;
   const key=queenCity?`charlotte-${rw}`:rw;
   if(roadTexCache[key])return roadTexCache[key];
+  const t=roadTexBase(rw,queenCity);
+  try{t.gpNormal=GPSurface.reliefTexture(t.image,{widthM:rw,lengthM:24,seed:'road-'+key,aniso:MAXANISO});}catch(e){console.warn('road relief skipped',e);}
+  return roadTexCache[key]=t;
+}
+function roadTexBase(rw, queenCity){
   const img=VEG.tex.asphalt.image,tx=Math.max(3,Math.round(rw/2)),ty=12;
-  const t=canvasTex(1024,2048,(g,w,h)=>{
+  return canvasTex(1024,2048,(g,w,h)=>{
     const tw=w/tx,th=h/ty;for(let i=0;i<tx;i++)for(let j=0;j<ty;j++)g.drawImage(img,i*tw,j*th,tw+1,th+1);
     const px=m=>m/rw*w;
     if(queenCity){
@@ -941,7 +951,6 @@ function roadTexFor(rw, queenCity){
     }
     g.fillStyle='#f2f2f2';g.fillRect(px(0.35),0,px(0.18),h);g.fillRect(w-px(0.53),0,px(0.18),h);         // edge lines
   },true);
-  return roadTexCache[key]=t;
 }
 const dirtTextures = new Map();
 function dirtTexture(color){
@@ -959,17 +968,19 @@ function dirtTexture(color){
       g.fillRect(random()*w,random()*h,1+random()*4,1+random()*5);
     }
   },true);
+  try{texture.gpNormal=GPSurface.reliefTexture(texture.image,{w:256,h:384,widthM:12,lengthM:24,seed:'dirt-'+color,paint:0,grain:1.4,bumps:1.6,aniso:MAXANISO});}catch(e){}
   dirtTextures.set(color,texture);
   return texture;
 }
 function dressMaterials(){
-  roadMat.map=TRK.surface==='dirt'?dirtTexture(TRK.color):roadTexFor(RW,TRK.id==='charlotte');roadMat.needsUpdate=true;
+  roadMat.map=TRK.surface==='dirt'?dirtTexture(TRK.color):roadTexFor(RW,TRK.id==='charlotte');
+  roadMat.normalMap=roadMat.map.gpNormal||null;roadMat.needsUpdate=true;
   if(VEG.tex.rough){const t=VEG.tex.rough;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,5);vergeMat.map=t;vergeMat.color.setHex(0xe6ecdf);vergeMat.needsUpdate=true;}
   if(VEG.tex.service){const t=VEG.tex.service;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,5);apronMat.map=t;apronMat.color.setHex(0xb9bcc0);apronMat.needsUpdate=true;}
 }
 // curbs only on corners
 const curbTex=canvasTex(64,64,(g,w,h)=>{g.fillStyle='#e8e8e8';g.fillRect(0,0,w,h);g.fillStyle='#d42a22';g.fillRect(0,0,w,h/2);},true);
-const curbMat=new THREE.MeshLambertMaterial({map:curbTex,side:DS2});
+const curbMat=GPSurface.kerbMaterial(curbTex,{vertexColors:true});   // painted concrete; normal map added when tex/curb.png loads
 const isCorner=i=>T[i].curv>1/140;
 const gravelTex=canvasTex(128,128,(ctx,w,h)=>{
   const image=ctx.createImageData(w,h);
@@ -1036,8 +1047,8 @@ const fenceMat=new THREE.MeshBasicMaterial({map:fenceTex,transparent:true,side:D
 
 const trackGroup=new THREE.Group();scene.add(trackGroup);
 // Optional artwork overrides (PNG/WebP/JPG). Missing files just keep the built-in look.
-{const L=new THREE.TextureLoader();const tryTex=(names,mat)=>{const n=names.shift();if(!n)return;L.load(n,t=>{setSRGB(t);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXANISO;mat.map=t;mat.needsUpdate=true;},undefined,()=>tryTex(names,mat));};
- tryTex(['tex/barrier.png','tex/barrier.webp','tex/barrier.jpg'],railMat);tryTex(['tex/curb.png','tex/curb.webp','tex/curb.jpg'],curbMat);}
+{const L=new THREE.TextureLoader();const tryTex=(names,mat,done)=>{const n=names.shift();if(!n)return;L.load(n,t=>{setSRGB(t);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=MAXANISO;mat.map=t;mat.needsUpdate=true;if(done)done(t);},undefined,()=>tryTex(names,mat,done));};
+ tryTex(['tex/barrier.png','tex/barrier.webp','tex/barrier.jpg'],railMat);tryTex(['tex/curb.png','tex/curb.webp','tex/curb.jpg'],curbMat,t=>GPSurface.dressKerb(curbMat,t));}
 function applyEnv(){
   const e=TRK.env||{},sky=e.sky||SKY;
   scene.background=new THREE.Color(sky);
@@ -1055,6 +1066,11 @@ function buildTrackMeshes(){
   rlBuildMesh();   // racing line overlay (its own group, so it survives the clear above)
   // curbs on corners (road courses)
   if(!TRK.oval&&TRK.surface!=='dirt'){raisedCurb(RW/2,RW/2+1.4,isCorner);raisedCurb(-RW/2,-RW/2-1.4,isCorner);}
+  // track wear: skids in the brake zones, rubber and marbles in corners, cracks, patches, oil, paint, graffiti
+  if(TRK.surface!=='dirt'&&window.GPSurface){
+    try{const wear=GPSurface.buildWear({T,S,DS,RW,hOff,RL,seed:TRK.id,density:TRK.wear??1});if(wear)trackGroup.add(wear);}
+    catch(e){console.warn('track wear skipped',e);}
+  }
   const P=RW/2+VPOS,N=RW/2+VNEG;
   if(TRK.oval){
     // outside: asphalt run-off to a SAFER wall + catch fence; inside: apron then grass infield

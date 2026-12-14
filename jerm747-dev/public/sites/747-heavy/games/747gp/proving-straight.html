@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>747 GP · Proving Straight</title>
+<script src="visuals/surface.js?v=140"></script><!-- reads THREE when called, so it can load before three -->
 <link rel="icon" href="intro/gsx-core.png">
 <style>
 @font-face{font-family:Heavy;src:url(../../fonts/747-Heavy-Display.ttf) format('truetype');font-display:swap}
@@ -328,7 +329,7 @@ const vergeMat=new THREE.MeshLambertMaterial({color:0x5b8f3c,side:DS2,polygonOff
 ribbon(-WALL,0.02,-EDGE,0.02,vergeMat,6);ribbon(EDGE,0.02,WALL,0.02,vergeMat,6);
 // kerbs through the chicanes
 const inBends=s=>{const i=clamp(s|0,0,N-1);for(let j=-30;j<=30;j+=6){if(Math.abs(K[clamp(i+j,0,N-1)])>1/900)return true;}return false;};
-const curbMat=new THREE.MeshLambertMaterial({map:canvasTex(64,64,(g,w,h)=>{g.fillStyle='#ececec';g.fillRect(0,0,w,h);g.fillStyle='#d42a22';g.fillRect(0,0,w,h/2);},true),side:DS2,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+const curbMat=GPSurface.kerbMaterial(canvasTex(64,64,(g,w,h)=>{g.fillStyle='#ececec';g.fillRect(0,0,w,h);g.fillStyle='#d42a22';g.fillRect(0,0,w,h/2);},true),{extra:{polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}});
 ribbon(-EDGE-1.2,0.045,-EDGE+0.25,0.045,curbMat,4,inBends);ribbon(EDGE-0.25,0.045,EDGE+1.2,0.045,curbMat,4,inBends);
 // armco
 const railMat=new THREE.MeshLambertMaterial({map:canvasTex(128,32,(g,w,h)=>{g.fillStyle='#d9dde2';g.fillRect(0,0,w,h);g.fillStyle='#1f4fbf';g.fillRect(0,10,w,10);g.fillStyle='#8a9097';g.fillRect(0,0,3,h);},true),side:DS2});
@@ -392,12 +393,14 @@ gantry(END-6,'END OF TRACK','BRAKE','#d42a22','#ffffff');
 // ---- dressing that loads in the background (real asphalt, grass and tree cutouts) ----
 Promise.all([loadTex('veg/asphalt-circuit.jpg'),loadTex('veg/grass-mown-infield.jpg',true),loadTex('veg/grass-rough-verge.jpg',true),
   loadTex('tex/barrier.png',true),loadTex('tex/curb.png',true)]).then(([asph,grass,rough,barrier,curb])=>{
-  if(asph&&asph.image){const old=roadMat.map;roadMat.map=roadTexture(asph.image);roadMat.needsUpdate=true;old.dispose();
+  if(asph&&asph.image){const old=roadMat.map;roadMat.map=roadTexture(asph.image);old.dispose();
+    try{roadMat.normalMap=GPSurface.reliefTexture(roadMat.map.image,{widthM:RW,lengthM:RW,seed:'proving'});}catch(e){console.warn('road relief skipped',e);}
+    roadMat.needsUpdate=true;
     const op=pitMat.map;pitMat.map=roadTexture(asph.image,true);pitMat.needsUpdate=true;op.dispose();}
   if(grass){grass.repeat.set(GW/9,GL/9);groundMat.map=grass;groundMat.color.setHex(0xdfe8d6);groundMat.needsUpdate=true;}
   if(rough){vergeMat.map=rough;vergeMat.color.setHex(0xe6ecdf);vergeMat.needsUpdate=true;}
   if(barrier){railMat.map=barrier;railMat.needsUpdate=true;}
-  if(curb){curbMat.map=curb;curbMat.needsUpdate=true;}
+  if(curb)GPSurface.dressKerb(curbMat,curb);
 });
 { // trees + shrubs: one instanced card per texture, turned to face the track
   const FL=[['veg/tree-loblolly-pine.webp',14,22,0.38],['veg/tree-white-oak.webp',9,14,0.32],['veg/tree-red-maple.webp',10,16,0.2],['veg/tree-meshy-oak.webp',10,16,0.1]];
