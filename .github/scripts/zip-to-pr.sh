@@ -26,6 +26,8 @@ target_dir() {
     747heavy)     echo "jerm747-dev/public/sites/747-heavy" ;;
     waverun-heavy) echo "jerm747-dev/public/sites/747-heavy/games/wave-run-747" ;;
     747gp-heavy)  echo "jerm747-dev/public/sites/747-heavy/games/747gp" ;;
+    747gp-games)  echo "jerm747-games/public/projects/747GP" ;;
+    waverun-games) echo "jerm747-games/public/projects/wave-run-747" ;;
     *)            return 1 ;;
   esac
 }
@@ -38,7 +40,7 @@ for z in "${zips[@]}"; do
   name="$(basename "$z")"
   target="$(basename "$(dirname "$z")" | tr '[:upper:]' '[:lower:]')"
   if ! dest="$(target_dir "$target")"; then
-    failed=1; note "❌ **$z**: no folder is set up for inbox/$target/. Known: games, dev, flowtainment, 747heavy, waverun-heavy, 747gp-heavy, 747gp."; continue
+    failed=1; note "❌ **$z**: no folder is set up for inbox/$target/. Known: games, dev, flowtainment, 747heavy, waverun-heavy, 747gp-heavy, 747gp-games, waverun-games, 747gp."; continue
   fi
   slug="$(printf '%s' "${name%.*}" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g; s/^[.-]*//; s/[.-]*$//')"
   hash="$(sha256sum "$z" | cut -c1-8)"

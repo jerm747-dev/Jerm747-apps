@@ -26,7 +26,7 @@ with zipfile.ZipFile(out, "w") as z:
         z.writestr(name, data)
 PY
 }
-mkdir -p inbox/flowtainment inbox/games inbox/nowhere inbox/waverun-heavy inbox/747gp-heavy
+mkdir -p inbox/flowtainment inbox/games inbox/nowhere inbox/waverun-heavy inbox/747gp-heavy inbox/waverun-games inbox/747gp-games
 # 1. wrapped in one folder -> wrapper stripped
 mk inbox/flowtainment/Flow\ v3.zip "flowtainment-v3/index.html=new" "flowtainment-v3/art/a.txt=a" "__MACOSX/._x=junk"
 # 2. zip of src/ for games -> src/ kept because jerm747-games/src exists
@@ -34,6 +34,9 @@ mk inbox/games/fix.zip "src/App.jsx=fixed"
 # 2b. Wave Run folder zip for 747 Heavy -> wrapper wave-run-747/ stripped into the game folder
 mk inbox/waverun-heavy/wave-run-747-0.16.zip "wave-run-747/index.html=v16" "wave-run-747/assets/x.js=x"
 mk inbox/747gp-heavy/747GP-r20.zip "747GP/index.html=gp20" "747GP/cars/car.js=c"
+# 2c. the games-site copies of the same games
+mk inbox/waverun-games/wave-run-747-0.16.zip "wave-run-747/index.html=g16"
+mk inbox/747gp-games/747GP-r20.zip "747GP/index.html=ggp20"
 git add -A && git commit -qm uploads
 
 out="$(DRY_RUN=1 GITHUB_STEP_SUMMARY=/dev/null bash .github/scripts/zip-to-pr.sh)" || fail "script failed: $out"
@@ -56,6 +59,11 @@ git show "$wb:jerm747-dev/public/sites/747-heavy/games/wave-run-747/assets/x.js"
 gb2="$(git branch --list 'zip/747gp-heavy-*' | tr -d ' *')"
 [ "$(git show "$gb2:jerm747-dev/public/sites/747-heavy/games/747gp/index.html")" = gp20 ] || fail "747 GP index not updated"
 git show "$gb2:jerm747-dev/public/sites/747-heavy/games/747gp/cars/car.js" >/dev/null || fail "747 GP car missing"
+
+wg="$(git branch --list 'zip/waverun-games-*' | tr -d ' *')"
+[ "$(git show "$wg:jerm747-games/public/projects/wave-run-747/index.html")" = g16 ] || fail "games Wave Run not updated"
+gg="$(git branch --list 'zip/747gp-games-*' | tr -d ' *')"
+[ "$(git show "$gg:jerm747-games/public/projects/747GP/index.html")" = ggp20 ] || fail "games 747 GP not updated"
 
 # 3. unknown target and unsafe zip are reported as failures, not applied
 git switch -q main

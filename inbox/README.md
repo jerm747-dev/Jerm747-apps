@@ -11,6 +11,8 @@ site's folder on a new `zip/...` branch and opens a pull request. Merge it, then
 | `inbox/747heavy/` | `jerm747-dev/public/sites/747-heavy/` | Deploy a jerm747.dev site → 747-heavy |
 | `inbox/waverun-heavy/` | `jerm747-dev/public/sites/747-heavy/games/wave-run-747/` | Deploy a jerm747.dev site → 747-heavy |
 | `inbox/747gp-heavy/` | `jerm747-dev/public/sites/747-heavy/games/747gp/` | Deploy a jerm747.dev site → 747-heavy |
+| `inbox/747gp-games/` | `jerm747-games/public/projects/747GP/` | Deploy websites → jerm747.games |
+| `inbox/waverun-games/` | `jerm747-games/public/projects/wave-run-747/` | Deploy websites → jerm747.games |
 | `inbox/747gp/` | `747GP/` | (not deployed by a workflow yet) |
 
 - Easiest from the phone: the **747 Hover Deck** app (`admin-app/`). Or the GitHub app / github.com:

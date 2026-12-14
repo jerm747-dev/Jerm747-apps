@@ -88,6 +88,22 @@ export function createClient({ token, fetchImpl = globalThis.fetch, api = API } 
     annotations: (repo, jobId) =>
       request('GET', `${repoPath(repo)}/check-runs/${Number(jobId)}/annotations?per_page=50`, { what: 'read the run notes' }),
 
+    // Every file path under a folder on main, relative to it ('' = whole repo).
+    tree: async (repo, path = '') => {
+      let sha = 'main';
+      if (path) {
+        const parts = path.split('/');
+        const name = parts.pop();
+        const parent = parts.join('/');
+        const list = await request('GET', `${repoPath(repo)}/contents/${filePath(parent)}?ref=main`.replace('/contents/?', '/contents?'), { what: `look in ${parent || 'the repo'}` });
+        const hit = (Array.isArray(list) ? list : []).find((e) => e.name === name && e.type === 'dir');
+        if (!hit) return { files: [], truncated: false, missing: true };
+        sha = hit.sha;
+      }
+      const data = await request('GET', `${repoPath(repo)}/git/trees/${enc(sha)}?recursive=1`, { what: `list ${path || 'the repo'}` });
+      return { files: (data.tree || []).filter((e) => e.type === 'blob').map((e) => e.path), truncated: !!data.truncated, missing: false };
+    },
+
     releaseByTag: (repo, tag) => request('GET', `${repoPath(repo)}/releases/tags/${enc(tag)}`, { what: `read release ${tag}` }),
 
     pulls: async (repo) => {

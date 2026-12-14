@@ -57,7 +57,7 @@ Paste it in Settings. It is stored only on the phone (app storage), and **Save a
 
 | Site | Upload | Buttons | Repo |
 |---|---|---|---|
-| Games | zip → `inbox/games/`, patch → `patches/` | Deploy jerm747.games, Build Arcade APK | Jerm747-apps |
+| Games | zip → `inbox/games/`, 747 GP → `inbox/747gp-games/`, Wave Run → `inbox/waverun-games/`, patch → `patches/` | Deploy jerm747.games, Build Arcade APK | Jerm747-apps |
 | Music | zip → `inbox/site/`, **Add a song** (audio + details) | Deploy jerm747.com, Build Beat Room APK | jerm747-player (+ Jerm747-apps for the APK) |
 | Dev | zip → `inbox/dev/`, patch → `patches/` | Deploy jerm747.dev, Build Patch Bay APK, Build this admin app | Jerm747-apps |
 | Flowtainment | zip → `inbox/flowtainment/` | Deploy Flowtainment | Jerm747-apps |
@@ -76,6 +76,25 @@ to the server's `audio/` folder, deploys the site and deletes the branch. Detail
 
 To add a site or a button, edit `web/js/sites.js`. `npm test` checks that every workflow and input
 it names exists in `.github/workflows/`.
+
+## Upload wizard
+
+Console → **Upload wizard** (`web/js/zipread.js`, `web/js/wizard-match.js`). Pick one or more zips;
+a zip that holds only other zips (plus an optional README) is opened as a bundle and each inner zip
+is placed on its own. For each zip the wizard reads the file list and any README, then scores every
+upload target in `sites.js` (the ones with `dest`, `hints` or `signature`):
+
+- exact path overlap with that folder on `main` (the folder tree is read once per session),
+  after dropping a single wrapper folder the same way `unzip-safe.py` does;
+- names in the zip file name or README (`hints`), and a required file (`signature`, e.g.
+  `Meshy_Queue.csv` for Meshy packs);
+- the same file names at different depths, which it flags as "folders look shifted".
+
+It shows a confidence badge, the reasons, and questions where it isn't sure: two close matches,
+a game that has copies on two sites (pick one or **All copies**), every file being new, or nothing
+matching (default **Skip**). Nothing uploads until you tap Upload and confirm. Each zip then goes to
+the chosen inbox like a normal upload, and the wizard lists the next step for each one.
+Zips over the app's upload limit are blocked; upload those from a computer.
 
 ## Meshy Studio on your PC (later)
 
