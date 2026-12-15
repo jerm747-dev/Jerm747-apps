@@ -269,6 +269,7 @@
 <script src="visuals/surface.js?v=140"></script>
 <script src="visuals/track-patina.js?v=1327"></script>
 <script src="visuals/turf.js?v=1"></script>
+<script src="visuals/queen-city.js?v=1"></script>
 <script src="finish/rewards.js"></script>
 <script src="intro/session.js?v=1128"></script>
 <script src="dirt-tracks.js"></script>
@@ -447,7 +448,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div></div>
 <div id="trackList" class="carbon"></div>
 <div id="menu" class="carbon">
-  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.28</small></div><button id="menuX" aria-label="Close">✕</button></div>
+  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.29</small></div><button id="menuX" aria-label="Close">✕</button></div>
   <div class="ctlrow">
     <div class="ctlgrp">
       <div class="ctlpair">
@@ -535,7 +536,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div>
 
 <div hidden id="qcPit" style="position:fixed;top:16%;left:50%;transform:translateX(-50%);background:#101824ed;color:#ffcd48;border-bottom:2px solid;padding:6px 12px;font:bold 12px sans-serif;pointer-events:none;z-index:4">PIT LIMIT · 45 MPH</div>
-<script>window.GP_VERSION="1.3.28";window.GP_BUILD=28;console.log("747 GP v"+GP_VERSION);
+<script>window.GP_VERSION="1.3.29";window.GP_BUILD=29;console.log("747 GP v"+GP_VERSION);
 window.__startGame=async (RENDER_MODE)=>{
 'use strict';
 if(!window.THREE){document.getElementById('err').style.display='flex';return;}
@@ -813,6 +814,10 @@ function terrainY(x,z){
   const n=coarseNearest(x,z);
   const near=n.minY-1.8;
   const far = near - 4 + 7*Math.sin(x*0.006)*Math.cos(z*0.008) + 3*Math.sin(x*0.017+z*0.011);
+  if(TRK.id==='charlotte'){
+    const valley=-18+5*Math.sin(x*.019)*Math.cos(z*.015)+3*Math.sin(x*.039+z*.007);
+    return near+valley*smooth(110,370,n.d);
+  }
   return near + ((TRK.oval?near-0.5:far)-near)*smooth(WALLMAX+10, WALLMAX+230, n.d);
 }
 
@@ -1418,10 +1423,11 @@ function applyEnv(){
   if(e.sunEl!=null){const el=e.sunEl*Math.PI/180,az=e.sunAz*Math.PI/180;sun.position.set(Math.sin(az)*Math.cos(el)*600,Math.sin(el)*600,Math.cos(az)*Math.cos(el)*600);}
   else sun.position.set(-300,500,200);startSun.copy(sun.position);baseSky.copy(scene.background);lastLight=-1;
 }
-let turf=null;
+let turf=null,overlook=null,woods=null;
 function buildTrackMeshes(){
   turf?.dispose();
-  turf=window.GPTurf?.create(THREE,trackGroup,TRK.env?.tint || [1,1,1]);
+  overlook?.dispose();overlook=null;
+  woods?.dispose();woods=null;
   qc.crowd?.dispose?.();qc.assets.forEach(o=>o.dispose());qc.assets.length=qc.lights.length=0;qc.crowd=null;qc.pit=false;
   if(patina){patina.material.dispose();patina=null;}
   trackGroup.getObjectByName('track-wear')?.material.dispose();
@@ -1429,6 +1435,11 @@ function buildTrackMeshes(){
   // clear the previous track
   trackGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();});
   while(trackGroup.children.length)trackGroup.remove(trackGroup.children[0]);
+  turf=window.GPTurf?.create(THREE,trackGroup,TRK.env?.tint || [1,1,1]);
+  if(TRK.id==='charlotte'){
+    overlook=GPOverlook.create(THREE,trackGroup,{start:T[0],sky:SKYS});
+    woods=GPOverlook.woodland(THREE,trackGroup);
+  }
   // road
   dressMaterials();
   ribbon(RW/2,-RW/2,0.02,0.02,roadMat,24);
@@ -1485,10 +1496,10 @@ function buildTrackMeshes(){
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
     trackGroup.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:0xcfd3d8,side:DS2})));
   }
-  if(TRK.env&&TRK.env.ridges)buildRidges();
+  if(!overlook&&TRK.env&&TRK.env.ridges)buildRidges();
 // ---- terrain ----
   {
-    const pad=500,ext=Math.max(bx1-bx0,bz1-bz0)+2*pad,cell=Math.max(13,ext/320),nx=Math.round((bx1-bx0+2*pad)/cell),nz=Math.round((bz1-bz0+2*pad)/cell);
+    const pad=overlook?730:500,ext=Math.max(bx1-bx0,bz1-bz0)+2*pad,cell=Math.max(13,ext/320),nx=Math.round((bx1-bx0+2*pad)/cell),nz=Math.round((bz1-bz0+2*pad)/cell);
     const x0=bx0-pad,x1=bx1+pad,z0=bz0-pad,z1=bz1+pad;
     const geo=new THREE.PlaneGeometry(x1-x0,z1-z0,nx,nz);geo.rotateX(-Math.PI/2);
     const pa=geo.attributes.position,col=[];
@@ -1579,58 +1590,68 @@ function cardGeo(aspect){
 }
 const vegMats={};
 function vegMat(k){return vegMats[k]||(vegMats[k]=new THREE.MeshLambertMaterial({map:VEG.tex[k],alphaTest:0.35,side:THREE.DoubleSide}));}
-function pickW(w){let r=Math.random()*Object.values(w).reduce((a,b)=>a+b,0);for(const k in w){r-=w[k];if(r<=0)return k;}return Object.keys(w)[0];}
+function pickW(w,random=Math.random){let r=random()*Object.values(w).reduce((a,b)=>a+b,0);for(const k in w){r-=w[k];if(r<=0)return k;}return Object.keys(w)[0];}
 function buildVegetation(){
   const env=TRK.env||{};
+  const random=woods?seeded('Queen City groves'):Math.random;
   const trees=env.flora||{pine:0.3,oak:0.2,maple:0.15,birch:0.15,oak3d:0.12,birch3d:0.08};
   const shrubs=env.shrubs||{waxmyrtle:0.3,inkberry:0.3,sumac:0.15,plume:0.25};
   const lists={};const put=(k,x,y,z,h)=>{if(!VEG.tex[k])return;(lists[k]||(lists[k]=[])).push([x,y,z,h]);};
-  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const rnd=(a,b)=>a+random()*(b-a);
   // trees: groves and a forest edge behind the barriers (about 3x the old density), plus scattered singles
   const area=(bx1-bx0+1400)*(bz1-bz0+1400);
   const PHONE=matchMedia('(pointer:coarse)').matches;
   const N=Math.min(PHONE?11000:16000,Math.round((env.treeCount||Math.min(5000,Math.max(420,area/9000)))*(env.forest??4)));   // capped lower on phones
   const okTree=(x,z)=>{const n=coarseNearest(x,z);if(n.d<WALLMAX+12)return false;if(!TRK.trees&&insideLoop(x,z))return false;if(TRK.oval&&n.d<WALLMAX+60)return false;return true;};
-  const plant=(x,z,sp)=>{const r=FLORA[sp];put(sp,x,terrainY(x,z)-0.3,z,rnd(r[0],r[1]));};
-  const gauss=()=>{let u=0;for(let i=0;i<4;i++)u+=Math.random();return (u-2)/1.15;};
+  const plant=(x,z,sp)=>{
+    if(woods){
+      // Groups of similar species break up the otherwise uniform tree belt.
+      const patch=Math.sin(x*.028+z*.017)+Math.sin(z*.053-x*.007);
+      if(patch>.74)sp='pine';
+      else if(patch<-.8)sp='oak';
+    }
+    const r=FLORA[sp];put(sp,x,terrainY(x,z)-.3,z,rnd(r[0],r[1])*(woods?1.14:1));
+  };
+  const gauss=()=>{let u=0;for(let i=0;i<4;i++)u+=random();return (u-2)/1.15;};
   let k=0,guard=0;
   // 1) forest edge: a deep belt starting just past the barriers, so the track runs through woods
   const edgeN=Math.round(N*0.45);
   while(k<edgeN&&guard++<edgeN*6){
-    const p=T[Math.floor(Math.random()*S)],side=Math.random()<0.5?-1:1,off=side*(WALLMAX+14+Math.pow(Math.random(),1.6)*160);
-    const x=p.x+p.nx*off+gauss()*6,z=p.z+p.nz*off+gauss()*6;if(!okTree(x,z))continue;plant(x,z,pickW(trees));k++;
+    const p=T[Math.floor(random()*S)],side=random()<0.5?-1:1,off=side*(WALLMAX+14+Math.pow(random(),1.6)*160);
+    const x=p.x+p.nx*off+gauss()*6,z=p.z+p.nz*off+gauss()*6;if(!okTree(x,z))continue;plant(x,z,pickW(trees,random));k++;
     // understory: shrubs tucked under the edge trees
-    if(Math.random()<0.35){const sp=pickW(shrubs),r=FLORA[sp],sx=x+gauss()*4,sz=z+gauss()*4;if(coarseNearest(sx,sz).d>WALLMAX+6)put(sp,sx,terrainY(sx,sz)-0.15,sz,rnd(r[0],r[1]));}
+    if(random()<0.35){const sp=pickW(shrubs,random),r=FLORA[sp],sx=x+gauss()*4,sz=z+gauss()*4;if(coarseNearest(sx,sz).d>WALLMAX+6)put(sp,sx,terrainY(sx,sz)-0.15,sz,rnd(r[0],r[1]));}
   }
   // 2) groves: clumps of one or two species, tight in the middle and thinning out
   const groveN=Math.round(N*0.4);
   while(k<edgeN+groveN&&guard++<N*12){
-    const cx=bx0-700+Math.random()*(bx1-bx0+1400),cz=bz0-700+Math.random()*(bz1-bz0+1400),spA=pickW(trees),spB=pickW(trees),R=rnd(25,70),cnt=Math.round(rnd(12,45));
-    for(let i=0;i<cnt&&k<edgeN+groveN;i++){const x=cx+gauss()*R,z=cz+gauss()*R;if(!okTree(x,z))continue;plant(x,z,Math.random()<0.7?spA:spB);k++;}
+    const cx=bx0-700+random()*(bx1-bx0+1400),cz=bz0-700+random()*(bz1-bz0+1400),spA=pickW(trees,random),spB=pickW(trees,random),R=rnd(25,70),cnt=Math.round(rnd(12,45));
+    for(let i=0;i<cnt&&k<edgeN+groveN;i++){const x=cx+gauss()*R,z=cz+gauss()*R;if(!okTree(x,z))continue;plant(x,z,random()<0.7?spA:spB);k++;}
   }
   // 3) singles scattered across open ground
-  while(k<N&&guard++<N*15){const x=bx0-700+Math.random()*(bx1-bx0+1400),z=bz0-700+Math.random()*(bz1-bz0+1400);if(!okTree(x,z))continue;plant(x,z,pickW(trees));k++;}
+  while(k<N&&guard++<N*15){const x=bx0-700+random()*(bx1-bx0+1400),z=bz0-700+random()*(bz1-bz0+1400);if(!okTree(x,z))continue;plant(x,z,pickW(trees,random));k++;}
   // shrubs: a band just beyond the barriers
   const NS=Math.round(N*0.55);
   for(let i=0;i<NS;i++){
-    const p=T[Math.floor(Math.random()*S)],side=Math.random()<0.5?-1:1,off=side*(WALLMAX+rnd(6,90));
+    const p=T[Math.floor(random()*S)],side=random()<0.5?-1:1,off=side*(WALLMAX+rnd(6,90));
     const x=p.x+p.nx*off,z=p.z+p.nz*off;if(coarseNearest(x,z).d<WALLMAX+5)continue;if(TRK.oval&&Math.abs(off)<WALLMAX+50)continue;
-    const sp=pickW(shrubs),r=FLORA[sp];put(sp,x,terrainY(x,z)-0.15,z,rnd(r[0],r[1]));
+    const sp=pickW(shrubs,random),r=FLORA[sp];put(sp,x,terrainY(x,z)-0.15,z,rnd(r[0],r[1]));
   }
   // grass tufts where the mown turf meets the rough verge (inside the run-off)
   if(!TRK.oval){
     const NT=Math.min(PHONE?900:1500,Math.round(S*0.15));
     for(let i=0;i<NT;i++){
-      const j=Math.floor(Math.random()*S),p=T[j];if(isCorner(j)&&Math.random()<0.7)continue;
-      const side=Math.random()<0.5?-1:1,lim=side>0?VPOS:VNEG,off=side*(RW/2+rnd(Math.max(2,lim-1.6),lim-.3));
-      if(Math.random()<0.18&&VEG.tex.plume)put('plume',p.x+p.nx*off,hOff(p,off)-0.05,p.z+p.nz*off,rnd(0.9,1.5));
+      const j=Math.floor(random()*S),p=T[j];if(isCorner(j)&&random()<0.7)continue;
+      const side=random()<0.5?-1:1,lim=side>0?VPOS:VNEG,off=side*(RW/2+rnd(Math.max(2,lim-1.6),lim-.3));
+      if(random()<0.18&&VEG.tex.plume)put('plume',p.x+p.nx*off,hOff(p,off)-0.05,p.z+p.nz*off,rnd(0.9,1.5));
       else put('broomsedge',p.x+p.nx*off,hOff(p,off)-0.05,p.z+p.nz*off,rnd(0.5,1.0));
     }
   }
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),v=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
   for(const sp in lists){
+    if(woods){woods.add(VEG.tex[sp],lists[sp],sp in trees);continue;}
     const arr=lists[sp],mesh=new THREE.InstancedMesh(cardGeo(VEG.aspect[sp]),vegMat(sp),arr.length);
-    arr.forEach(([x,y,z,h],i)=>{q.setFromAxisAngle(up,Math.random()*Math.PI);v.set(x,y,z);sc.set(h,h,h);m.compose(v,q,sc);mesh.setMatrixAt(i,m);});
+    arr.forEach(([x,y,z,h],i)=>{q.setFromAxisAngle(up,random()*Math.PI);v.set(x,y,z);sc.set(h,h,h);m.compose(v,q,sc);mesh.setMatrixAt(i,m);});
     mesh.instanceMatrix.needsUpdate=true;trackGroup.add(mesh);
   }
 }
@@ -3706,6 +3727,8 @@ function frame(now){
     glare.amount=pt.z>0&&pt.z<1&&edge<1?Math.min(1,(1-edge)*5)*.17:0;
     GPVisuals.sun=glare;
   }
+  overlook?.update(camera);
+  woods?.update(camera,paused?0:dt);
   turf?.update(camera,paused?0:dt);
   try{renderLook(driving?Math.max(0,st.vF)/VMAX:0);}catch(err){
     console.error(err);
