@@ -268,6 +268,7 @@
 <script src="visuals/sky.js?v=1328"></script>
 <script src="visuals/surface.js?v=140"></script>
 <script src="visuals/track-patina.js?v=1327"></script>
+<script src="visuals/turf.js?v=1"></script>
 <script src="finish/rewards.js"></script>
 <script src="intro/session.js?v=1128"></script>
 <script src="dirt-tracks.js"></script>
@@ -446,7 +447,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div></div>
 <div id="trackList" class="carbon"></div>
 <div id="menu" class="carbon">
-  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.27</small></div><button id="menuX" aria-label="Close">✕</button></div>
+  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.28</small></div><button id="menuX" aria-label="Close">✕</button></div>
   <div class="ctlrow">
     <div class="ctlgrp">
       <div class="ctlpair">
@@ -534,7 +535,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div>
 
 <div hidden id="qcPit" style="position:fixed;top:16%;left:50%;transform:translateX(-50%);background:#101824ed;color:#ffcd48;border-bottom:2px solid;padding:6px 12px;font:bold 12px sans-serif;pointer-events:none;z-index:4">PIT LIMIT · 45 MPH</div>
-<script>window.GP_VERSION="1.3.27";window.GP_BUILD=27;console.log("747 GP v"+GP_VERSION);
+<script>window.GP_VERSION="1.3.28";window.GP_BUILD=28;console.log("747 GP v"+GP_VERSION);
 window.__startGame=async (RENDER_MODE)=>{
 'use strict';
 if(!window.THREE){document.getElementById('err').style.display='flex';return;}
@@ -1417,7 +1418,10 @@ function applyEnv(){
   if(e.sunEl!=null){const el=e.sunEl*Math.PI/180,az=e.sunAz*Math.PI/180;sun.position.set(Math.sin(az)*Math.cos(el)*600,Math.sin(el)*600,Math.cos(az)*Math.cos(el)*600);}
   else sun.position.set(-300,500,200);startSun.copy(sun.position);baseSky.copy(scene.background);lastLight=-1;
 }
+let turf=null;
 function buildTrackMeshes(){
+  turf?.dispose();
+  turf=window.GPTurf?.create(THREE,trackGroup,TRK.env?.tint || [1,1,1]);
   qc.crowd?.dispose?.();qc.assets.forEach(o=>o.dispose());qc.assets.length=qc.lights.length=0;qc.crowd=null;qc.pit=false;
   if(patina){patina.material.dispose();patina=null;}
   trackGroup.getObjectByName('track-wear')?.material.dispose();
@@ -1443,19 +1447,31 @@ function buildTrackMeshes(){
     }catch(e){console.warn('Surface layers skipped',e);patina=null;}
   }
   const P=RW/2+VPOS,N=RW/2+VNEG;
+  function grassBand(a,b,y0,y1,profile='lawn'){
+    const strip=ribbon(a,b,y0,y1,vergeMat,10);
+    turf?.add(strip,a,b,profile,(i,u,d)=>{
+      const edge=Math.abs(d)-RW/2;
+      if(!TRK.oval && TRK.surface!=='dirt' && edge<1.57 && isCorner(i))return true;
+      if(TRK.id==='charlotte' && -TRK.outSide*d>0){
+        const m=((i>S/2?i-S:i)+u)*DS;
+        if(edge<APRON+pitWidth(m)+.2)return true;
+      }
+      return TRK.gravelZones?.some(g=>d>=g.min-.18 && d<=g.max+.18 && GPContact.inZone(i/S,g));
+    });
+  }
   if(TRK.oval){
     // outside: asphalt run-off to a SAFER wall + catch fence; inside: apron then grass infield
     const o=TRK.outSide||1,OUT=o>0?P:-N,IN=o>0?-N:P;
-    ribbon(o*RW/2,OUT+o*2,0.0,-0.03,apronMat,10);ribbon(OUT+o*2,OUT+o*9,-0.03,{base:-2.6},vergeMat,10);
-    ribbon(-o*RW/2,-o*(RW/2+APRON),0.0,0.0,TRK.id==='charlotte'?queenCityApronMat:apronMat,10);ribbon(-o*(RW/2+APRON),IN-o*2,0.0,-0.03,vergeMat,10);ribbon(IN-o*2,IN-o*9,-0.03,{base:-2.6},vergeMat,10);
+    ribbon(o*RW/2,OUT+o*2,0.0,-0.03,apronMat,10);grassBand(OUT+o*2,OUT+o*9,-0.03,{base:-2.6},'rough');
+    ribbon(-o*RW/2,-o*(RW/2+APRON),0.0,0.0,TRK.id==='charlotte'?queenCityApronMat:apronMat,10);grassBand(-o*(RW/2+APRON),IN-o*2,0.0,-0.03);grassBand(IN-o*2,IN-o*9,-0.03,{base:-2.6},'rough');
     wall(OUT,1.2,saferMat);wall(IN,1.0,railMat);
     const pos=[],uv=[],idx=[];
     for(let i=0;i<=S;i++){const p=T[i%S];const x=p.x+p.nx*OUT,z=p.z+p.nz*OUT,yb=hOff(p,OUT)+1.2;pos.push(x,yb,z,x,yb+6.4,z);const v=i*DS/3;uv.push(v,2.1,v,0);if(i<S){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);
     trackGroup.add(new THREE.Mesh(geo,fenceMat));
   } else {
-    ribbon(P+2,RW/2,-0.03,0.0,vergeMat,10);ribbon(P+9,P+2,{base:-2.6},-0.03,vergeMat,10);
-    ribbon(-RW/2,-N-2,0.0,-0.03,vergeMat,10);ribbon(-N-2,-N-9,-0.03,{base:-2.6},vergeMat,10);
+    grassBand(P+2,RW/2,-0.03,0.0);grassBand(P+9,P+2,{base:-2.6},-0.03,'rough');
+    grassBand(-RW/2,-N-2,0.0,-0.03);grassBand(-N-2,-N-9,-0.03,{base:-2.6},'rough');
     wall(P);wall(-N);
   }
   for(const zone of TRK.gravelZones||[]){
@@ -1603,10 +1619,10 @@ function buildVegetation(){
   }
   // grass tufts where the mown turf meets the rough verge (inside the run-off)
   if(!TRK.oval){
-    const NT=Math.min(PHONE?3500:5000,Math.round(S*0.6));
+    const NT=Math.min(PHONE?900:1500,Math.round(S*0.15));
     for(let i=0;i<NT;i++){
       const j=Math.floor(Math.random()*S),p=T[j];if(isCorner(j)&&Math.random()<0.7)continue;
-      const side=Math.random()<0.5?-1:1,lim=side>0?VPOS:VNEG,off=side*(RW/2+rnd(4,Math.max(4.5,lim-1.5)));
+      const side=Math.random()<0.5?-1:1,lim=side>0?VPOS:VNEG,off=side*(RW/2+rnd(Math.max(2,lim-1.6),lim-.3));
       if(Math.random()<0.18&&VEG.tex.plume)put('plume',p.x+p.nx*off,hOff(p,off)-0.05,p.z+p.nz*off,rnd(0.9,1.5));
       else put('broomsedge',p.x+p.nx*off,hOff(p,off)-0.05,p.z+p.nz*off,rnd(0.5,1.0));
     }
@@ -3690,6 +3706,7 @@ function frame(now){
     glare.amount=pt.z>0&&pt.z<1&&edge<1?Math.min(1,(1-edge)*5)*.17:0;
     GPVisuals.sun=glare;
   }
+  turf?.update(camera,paused?0:dt);
   try{renderLook(driving?Math.max(0,st.vF)/VMAX:0);}catch(err){
     console.error(err);
     if(RENDER_MODE==='webgpu'&&++renderFails>3){try{localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){}location.reload();return;}

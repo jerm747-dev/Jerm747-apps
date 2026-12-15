@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>747 GP · Proving Straight</title>
+<script src="visuals/turf.js?v=1"></script>
 <script src="visuals/surface.js?v=140"></script><!-- reads THREE when called, so it can load before three -->
 <link rel="icon" href="intro/gsx-core.png">
 <style>
@@ -361,7 +362,16 @@ const roadMat=new THREE.MeshStandardMaterial({map:roadTexture(null),roughness:0.
 ribbon(-EDGE,0.03,EDGE,0.03,roadMat,RW);
 const pitMat=new THREE.MeshStandardMaterial({map:roadTexture(null,true),color:0xc9cbcd,roughness:0.8,metalness:0,envMapIntensity:0.5,side:DS2,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const vergeMat=new THREE.MeshLambertMaterial({color:0x5b8f3c,side:DS2,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-ribbon(-WALL,0.02,-EDGE,0.02,vergeMat,6);ribbon(EDGE,0.02,WALL,0.02,vergeMat,6);
+const turf=window.GPTurf?.create(THREE,trackG);
+for(const side of [-1,1]){
+  const a=side<0?-WALL:EDGE,b=side<0?-EDGE:WALL;
+  const strip=ribbon(a,.02,b,.02,vergeMat,6);
+  turf?.add(strip,a,b,'lawn',(i,u,d)=>{
+    if(Math.abs(d)<EDGE+1.37 && inBends(SAMP[i]))return true;
+    const s=lerp(SAMP[i],SAMP[i+1],u);
+    return side<0 && s>=PIT.a && s<=PIT.e && Math.abs(d-pitC(s))<PIT.hw+.2;
+  });
+}
 // kerbs through the chicanes
 const inBends=s=>{const i=clamp(s|0,0,N-1);for(let j=-30;j<=30;j+=6){if(Math.abs(K[clamp(i+j,0,N-1)])>1/900)return true;}return false;};
 const curbMat=GPSurface.kerbMaterial(canvasTex(64,64,(g,w,h)=>{g.fillStyle='#ececec';g.fillRect(0,0,w,h);g.fillStyle='#d42a22';g.fillRect(0,0,w,h/2);},true),{extra:{polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}});
@@ -1281,6 +1291,7 @@ function frame(now){
   updateCamera(dt,p,h);
   hud(dt);audioUpdate();
   if(DBG.cam){camera.position.set(...DBG.cam.slice(0,3));camera.lookAt(...DBG.cam.slice(3,6));}
+  turf?.update(camera,run.paused?0:dt);
   if(SKYS)SKYS.update(camera);
   shadowFrame(dt,CAR.group.position);
   renderLook(run.paused?0:clamp(st.v/VTOP,0,1));
