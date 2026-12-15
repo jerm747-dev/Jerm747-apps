@@ -43,9 +43,26 @@ button{font:inherit;color:inherit}
 .pedal span{position:absolute;left:0;right:0;bottom:8px;text-align:center;font:700 12px BarlowC,Arial;letter-spacing:.22em}
 .pedal b{position:absolute;left:0;right:0;top:8px;text-align:center;font:400 18px Heavy,BarlowC,Arial}
 .pedal.on{border-color:#fffa}
-body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
+body.pad #pedals,body.pad #steerBar,body.pad #steerHint,body.pad #ebrake{opacity:.25}
+/* e-brake: hold to slam all four brakes, no ABS. Sits above the brake pedal. */
+#ebrake{position:fixed;right:calc(14px + var(--sr) + clamp(74px,13vmin,104px) + 12px);bottom:calc(14px + var(--sb) + clamp(170px,40vmin,300px) + 40px);
+  width:clamp(86px,15vmin,120px);height:42px;border-radius:21px;border:2px solid #ff4b3e99;background:rgba(40,6,4,.55);color:#ffd9d4;
+  font:700 12px BarlowC,Arial;letter-spacing:.2em;display:grid;place-items:center;touch-action:none;z-index:3}
+#ebrake.on{background:var(--brake);color:#fff;border-color:#fff;box-shadow:0 0 18px #ff4b3e}
+@media (max-height:520px){#ebrake{bottom:calc(14px + var(--sb));right:calc(14px + var(--sr) + clamp(74px,13vmin,104px) + clamp(86px,15vmin,120px) + 24px);width:74px;height:74px;border-radius:50%;font-size:11px;letter-spacing:.12em}}
+/* chassis telemetry: tyre loads (taller = more load; colour = surface; red = locked) and body pitch / roll */
+#chas{display:flex;align-items:center;gap:calc(var(--u)*1.2)}
+#chas .ty{display:grid;grid-template-columns:repeat(2,var(--u));grid-template-rows:repeat(2,calc(var(--u)*2.6));gap:calc(var(--u)*.6) calc(var(--u)*1.6)}
+#chas .ty i{position:relative;background:rgba(135,135,135,.38);overflow:hidden}
+#chas .ty i b{position:absolute;left:0;right:0;bottom:0;height:50%;background:#e8e8e2}
+#chas .ty i.kerb b{background:repeating-linear-gradient(#ff4b3e 0 3px,#f4f4f2 3px 6px)}
+#chas .ty i.grass b{background:#7fc65a}
+#chas .ty i.lock b{background:#ff4b3e}
+#chTxt{white-space:pre;line-height:1.25}
+.opt input[type=range]{width:100%;accent-color:var(--accent);touch-action:none;margin:0}
+.opt output{font:700 11px BarlowC,Arial;letter-spacing:.1em;color:var(--dim);display:block;margin-top:2px}
 /* Pocket Player controls (ui/pocket-deck.js): the deck draws the shell and pedals; the game sits in its screen */
-body.pocket #steerZone,body.pocket #knob,body.pocket #pedals,body.pocket #ver,body.pocket #btns{display:none}
+body.pocket #steerZone,body.pocket #knob,body.pocket #pedals,body.pocket #ebrake,body.pocket #ver,body.pocket #btns{display:none}
 body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 
 #msg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;
@@ -114,6 +131,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
       <div class="vb"><div><i id="tFill"></i></div><span class="hl">T</span></div>
       <div class="vb"><div><i id="bFill"></i></div><span class="hl">B</span></div>
     </div>
+    <div id="chas"><div class="ty"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div><span id="chTxt" class="hl">ASPHALT</span></div>
     <span id="assistTag" class="hl">Assist</span>
     <canvas id="trace"></canvas>
   </div>
@@ -126,9 +144,10 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
   <div class="pedal" id="pBrake"><div class="fill"></div><div class="ticks"></div><b>0</b><span>BRAKE</span></div>
   <div class="pedal" id="pGas"><div class="fill"></div><div class="ticks"></div><b>0</b><span>GAS</span></div>
 </div>
+<button id="ebrake" aria-label="E-brake">E-BRAKE</button>
 <div id="msg"></div>
 </div>
-<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.5.0</div>
+<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.6.0</div>
 
 <div id="startP" class="panel">
   <div class="card">
@@ -139,6 +158,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
       <li><b>Gas and brake are sliders.</b> Higher on the pedal = more. Slide your thumb up and down, or across from gas to brake.</li>
       <li><b>Let go of both to coast.</b> The G bar turns blue so you can see the car gliding.</li>
       <li><b>Steer</b> by dragging anywhere on the left. The tyres hold the road like a slot car, and if you keep the wheel turned into a corner, the car turns a little harder for you.</li>
+      <li><b>E-BRAKE</b> (above the brake, or E) slams all four brakes with no ABS: watch the nose dive on the springs.</li>
       <li>Boards count down 300 / 200 / 100 m to each chicane, with a suggested corner speed up top.</li>
       <li><b>Queen City frontstretch:</b> you start under the grandstand and pit road, and bleachers line the run to the finish. Rival Wyverns (low-poly) sit in the pit stalls.</li>
     </ul>
@@ -158,6 +178,12 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
     <div class="opt"><label>STEERING</label><div class="seg" data-k="steer"><button data-v="soft">SOFT</button><button data-v="normal">NORMAL</button><button data-v="sharp">SHARP</button></div></div>
     <div class="opt"><label>STEER REACH</label><div class="seg" data-k="reach"><button data-v="short">SHORT</button><button data-v="mid">MID</button><button data-v="long">LONG</button></div></div>
     <div class="note">How far your thumb travels for full lock.</div>
+    <div class="opt"><label>SUSPENSION</label><div class="seg" data-k="susp"><button data-v="soft">SOFT</button><button data-v="medium">MEDIUM</button><button data-v="hard">HARD</button></div></div>
+    <div class="opt"><label>FRONT SPRINGS</label><div><input type="range" class="tune" data-t="fs" min="0" max="100"><output data-o="fs"></output></div></div>
+    <div class="opt"><label>REAR SPRINGS</label><div><input type="range" class="tune" data-t="rs" min="0" max="100"><output data-o="rs"></output></div></div>
+    <div class="opt"><label>FRONT DAMPERS</label><div><input type="range" class="tune" data-t="fd" min="0" max="100"><output data-o="fd"></output></div></div>
+    <div class="opt"><label>REAR DAMPERS</label><div><input type="range" class="tune" data-t="rd" min="0" max="100"><output data-o="rd"></output></div></div>
+    <div class="note">Springs (F = −kx) and dampers per axle, soft on the left to hard on the right. Softer = more pitch, roll and bounce. The axle with the stiffer springs takes more of the cornering load and gives up grip first: stiffer front = push, stiffer rear = looser tail. Model E carries 58% of its weight on the rear (mid engine), so the lighter front moves more.</div>
     <div class="opt"><label>CONTROLS</label><div class="seg" data-k="ctl"><button data-v="touch">TOUCH</button><button data-v="pocket">POCKET PLAYER</button></div></div>
     <div class="note">POCKET PLAYER wraps the track in the 747 GP handheld: thumb pad steers, and gas and brake are equal sliders side by side, so one thumb slides or rocks between them.</div>
     <div class="opt"><label>GAS PEDAL</label><div class="seg" data-k="pedal"><button data-v="slide">SLIDER</button><button data-v="tap">TAP = FULL</button></div></div>
@@ -202,7 +228,8 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <script src="visuals/look.js"></script>
 <script src="visuals/render.js"></script>
 <script src="visuals/sky.js"></script>
-<script src="ui/pocket-deck.js?v=2"></script>
+<script src="ui/pocket-deck.js?v=3"></script>
+<script src="physics/chassis.js?v=1"></script>
 <script>
 (function(){
 'use strict';
@@ -212,7 +239,7 @@ const MI=1609.344, MPH=2.236936, KMH=3.6;
 
 // ======================= SETTINGS =======================
 const SKEY='heavy-gp747proving';
-const SET=Object.assign({ctl:'touch',assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on',sky:'morning',shadows:'on',hud:'corners'},
+const SET=Object.assign({ctl:'touch',assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on',sky:'morning',shadows:'on',hud:'corners',susp:'medium',tune:null},
   (()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}');}catch(_){return {};}})());
 const BEST=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+'-best')||'{}');}catch(_){return {};}})();
 function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET));}catch(_){}}
@@ -254,8 +281,10 @@ function trk(s){s=clamp(s,0,N-2);const i=s|0,f=s-i;
   return {x:PX[i]+(PX[i+1]-PX[i])*f,z:PZ[i]+(PZ[i+1]-PZ[i])*f,th:TH[i]+(TH[i+1]-TH[i])*f,k:K[i]+(K[i+1]-K[i])*f};}
 function world(s,d){const p=trk(s);return {x:p.x-Math.cos(p.th)*d,z:p.z+Math.sin(p.th)*d,th:p.th,k:p.k};}
 // grip model used by the car and the "suggested speed" readout
-const latMaxAt=v=>14+0.12*v;                          // m/s²: mechanical grip + downforce
-const advised=R=>(0.12*R+Math.sqrt(0.0144*R*R+56*R))/2;  // speed where latMaxAt(v) = v²/R
+// The tyres, springs and downforce live in physics/chassis.js (CH below). "Suggested speed" = where the steady
+// cornering grip on clean asphalt, with this suspension tune, equals v²/R. Cached per radius until the tune changes.
+const ADV=new Map();
+function advised(R){if(!ADV.has(R)){let lo=5,hi=130;for(let i=0;i<28;i++){const v=(lo+hi)/2;if(CH.steadyLat(v)>v*v/R)lo=v;else hi=v;}ADV.set(R,lo);}return ADV.get(R);}
 // Queen City Motor Speedway V4 frontstretch laid over the start of the straight: QC station s = QC_S0 - east
 // (cars run west down the frontstretch), grandstand on the right, infield pit road on the left. Backstretch bleachers line the run to the finish.
 const QC_S0=420;
@@ -955,17 +984,33 @@ function updateDoors(dt){
 
 // ======================= CAR STATE + PHYSICS =======================
 // Track-frame car: s = distance along the track, d = metres right of centre, psi = heading relative to the track (+ = pointing right).
-const VTOP=121, A0=11, B0=16, B1=0.15, BMAX=34, DRAG=0.00012, ROLL=0.12, ENGBRK=0.35;
+const VTOP=121, A0=11, B0=16, B1=0.15, BMAX=34, DRAG=0.00012, ENGBRK=0.35;
+// Chassis: Model E on four springs and dampers, tyre grip from load × μ (physics/chassis.js). The suspension tune is saved with the settings.
+const CH=GPChassis.create(GPChassis.VEHICLES['model-e'],SET.tune||GPChassis.PRESETS[SET.susp]||GPChassis.PRESETS.medium);
+const MASS=CH.m, SURF=GPChassis.SURFACES;
+function surfAt(s,d){
+  const ad=Math.abs(d);
+  if(ad<EDGE-0.25)return SURF.asphalt;
+  if(ad<=EDGE+1.2&&inBends(s))return SURF.kerb;
+  if(ad<EDGE)return SURF.asphalt;
+  if(d<0&&s>=PIT.a&&s<=PIT.e&&Math.abs(d-pitC(s))<PIT.hw)return SURF.asphalt;   // pit road blend
+  return SURF.grass;
+}
+// each tyre's spot on the track (z = metres forward of the model origin, y = metres right)
+const cornerS=c=>{const z=c.l+CH.zcg;return st.s+z*Math.cos(st.psi)-c.y*Math.sin(st.psi);};
+const cornerSurf=c=>{const z=c.l+CH.zcg;return surfAt(cornerS(c),st.d+z*Math.sin(st.psi)+c.y*Math.cos(st.psi));};
+function setTune(t){SET.tune=Object.assign({},CH.tune,t);CH.setTune(SET.tune);ADV.clear();saveSet();}
 const GEARS=[24,38,53,68,84,101,122];
-const st={s:0,d:0,psi:0,v:0,steer:0,gas:0,brake:0,gear:1,spin:0,yaw:0,latUse:0,agree:0,assistAmt:0,aLong:0,aLat:0,roll:0,pitch:0,slide:0,wallT:0};
+const st={s:0,d:0,psi:0,v:0,steer:0,gas:0,brake:0,ebrake:false,gear:1,spin:0,yaw:0,latUse:0,agree:0,assistAmt:0,aLong:0,aLat:0,aRaw:0,roll:0,pitch:0,heave:0,slide:0,wallT:0};
 const run={on:false,started:false,t:0,mode:'full',startS:0,top:0,hits:0,chiT0:null,done:false,paused:true};
 function resetRun(mode){
   run.mode=mode;run.started=false;run.t=0;run.top=0;run.hits=0;run.chiT0=null;run.done=false;
   const AT=+new URLSearchParams(location.search).get('at')||0;   // ?at=<metres> starts a full run part-way down the straight (for reviewing scenery)
-  Object.assign(st,{s:mode==='chi'?STRAIGHT-1400:(AT>0?clamp(AT,12,END-200):12),d:0,psi:0,v:mode==='chi'?95:0,steer:0,gas:0,brake:0,gear:1,yaw:0,latUse:0,agree:0,aLong:0,aLat:0,slide:0});
+  Object.assign(st,{s:mode==='chi'?STRAIGHT-1400:(AT>0?clamp(AT,12,END-200):12),d:0,psi:0,v:mode==='chi'?95:0,steer:0,gas:0,brake:0,ebrake:false,gear:1,yaw:0,latUse:0,agree:0,aLong:0,aLat:0,aRaw:0,slide:0});CH.settle();
   run.startS=st.s;trace.length=0;camInit=false;
   if(mode==='chi'){run.started=true;showMsg('ROLLING','212 MPH · CHICANES IN 0.9 MI',1600);}else showMsg('READY','PRESS GAS TO GO',0);
 }
+function bodyPose(){const P=CH.pose();st.heave=P.y;st.pitch=-P.pitch;st.roll=-P.roll;}
 function gearFor(v){while(st.gear<GEARS.length&&v>GEARS[st.gear-1]*0.97)st.gear++;while(st.gear>1&&v<GEARS[st.gear-2]*0.72)st.gear--;return st.gear;}
 function step(dt,inp){
   const A=ASSIST[SET.assist]??0.65;
@@ -976,26 +1021,30 @@ function step(dt,inp){
   st.steer+=clamp(sTarget-st.steer,-sRate*dt,sRate*dt);
   st.gas+=clamp(inp.gas-st.gas,-10*dt,7*dt);
   st.brake+=clamp(inp.brake-st.brake,-12*dt,9*dt);
-  const gas=st.gas<0.01?0:st.gas, brk=st.brake<0.01?0:st.brake;
+  st.ebrake=!!inp.ebrake;if(st.ebrake)st.brake=1;                  // e-brake: no pedal travel, full clamp at once
+  const gas=st.gas<0.01||st.ebrake?0:st.gas, brk=st.brake<0.01?0:st.brake;
   if(!run.started&&gas>0){run.started=true;hideMsg();}
-  if(!run.started){st.v=0;return;}
+  if(!run.started){st.v=0;CH.step(dt,0,0,0,cornerS,cornerSurf);bodyPose();return;}
 
   const p=trk(st.s),k=p.k,v0=st.v;
-  const onGrass=Math.abs(st.d)>EDGE+0.4;
-  // ---- longitudinal: engine (partial throttle settles at a lower speed), long coast, strong linear brakes ----
-  let a=0;
+  // ---- longitudinal: forces at the tyres. Engine (partial throttle settles at a lower speed) and brakes ask; each axle's
+  // grip (load × μ, from the springs) decides what it gets. ABS and traction control keep some grip back for steering;
+  // the e-brake hits full force at once: fronts at the ABS limit with nothing kept back, rears locked and sliding.
+  let drive=0;
   const push=gas-Math.pow(v0/VTOP,2.5);
-  if(gas>0&&push>0)a+=A0/(1+v0/60)*Math.min(1,push*3);
-  a-=DRAG*v0*v0+(v0>0.1?ROLL:0);
-  if(gas===0)a-=ENGBRK*Math.min(1,v0/10);                         // light engine braking when you lift
-  if(brk>0)a-=brk*Math.min(BMAX,B0+B1*v0);                         // brake force follows the pedal in a straight line
-  if(onGrass)a-=0.35*v0;
+  if(gas>0&&push>0)drive=MASS*A0/(1+v0/60)*Math.min(1,push*3);
+  const fBrake=v0<0.05?0:st.ebrake?MASS*BMAX*1.4:brk*MASS*Math.min(BMAX,B0+B1*v0);
+  const reserve=clamp(0.1+Math.abs(st.steer)*0.5,0.1,0.45);
+  const T=CH.longitudinal(v0,drive,fBrake,st.ebrake?'front':true,reserve);
+  let a=T.ax-DRAG*v0*v0-CH.surfaceDrag(v0);                        // tyres, air, then rolling resistance / grass / kerb ribs
+  if(gas===0&&!brk)a-=ENGBRK*Math.min(1,v0/10);                    // light engine braking when you lift
   st.v=Math.max(0,v0+a*dt);
   const v=st.v;
-  st.aLong+=((v-v0)/dt-st.aLong)*Math.min(1,dt*10);
+  st.aRaw=v0>0.05||v>0.05?(v-v0)/dt:0;
+  st.aLong+=(st.aRaw-st.aLong)*Math.min(1,dt*10);
 
-  // ---- lateral: bicycle-model turn, limited by grip; the track then helps like a slot car ----
-  const latMax=latMaxAt(v)*(onGrass?0.55:1)*(1-0.22*brk);
+  // ---- lateral: bicycle-model turn, limited by what the tyres have left after braking or driving; the track then helps like a slot car ----
+  const latMax=Math.max(0.5,T.latMax);
   const sens=STEERK[SET.steer]||1;
   const maxAng=Math.min(0.42,Math.atan(1.35*latMax*WB/Math.max(v*v,1)));   // full lock ≈ 1.35x the grip limit at any speed
   const yawReq=v*Math.tan(clamp(st.steer*sens,-1,1)*maxAng)/WB;            // rad/s, + = right
@@ -1024,7 +1073,9 @@ function step(dt,inp){
   st.psi=clamp(st.psi+(st.yaw-k*sdot)*dt,-1.2,1.2);
   st.d+=v*Math.sin(st.psi)*dt;
   st.s+=sdot*dt;
-  st.slide+=((st.latUse>1?Math.min(0.12,(st.latUse-1)*0.08)*Math.sign(yawReq):0)-st.slide)*Math.min(1,dt*6);  // visual only: the tail steps out a touch when you ask past the grip
+  // visual only: past the grip the tail steps out (more when the rear axle is the one that ran out); locked rears wag with the wheel
+  const over=st.latUse>1?Math.min(0.14,(st.latUse-1)*(T.frontLimited?0.05:0.12))*Math.sign(yawReq):0;
+  st.slide+=(over+(T.lockR&&v>3?0.05*st.steer:0)-st.slide)*Math.min(1,dt*6);
 
   // ---- walls ----
   const lim=WALL-CARHALF;
@@ -1039,10 +1090,10 @@ function step(dt,inp){
     st.v=Math.max(0,st.v-3.5*dt);}
   if(st.s>=END-8){st.s=END-8;st.v=0;}
 
-  // ---- body motion (visual) ----
-  st.roll+=(clamp(-st.aLat*0.0032,-0.05,0.05)-st.roll)*Math.min(1,dt*10);
-  st.pitch+=(clamp(-st.aLong*0.0016,-0.035,0.05)-st.pitch)*Math.min(1,dt*10);
-  st.spin+=v*dt;
+  // ---- body on its springs: braking, cornering and the road surface feed the corners; their loads feed next step's grip ----
+  CH.step(dt,st.aRaw,st.aLat,v,cornerS,cornerSurf);bodyPose();
+  if(CH.out.rumble>0.05)shake=Math.max(shake,CH.out.rumble*Math.min(1,v/30)*0.05);
+  if(!(T.lockF&&T.lockR))st.spin+=v*dt;
   gearFor(v);
 
   // ---- run bookkeeping ----
@@ -1052,14 +1103,14 @@ function step(dt,inp){
 }
 
 // ======================= INPUT =======================
-const IN={touchSteer:0,touchActive:false,gasT:0,brakeT:0,kL:0,kR:0,kG:0,kB:0,kHalf:false,pad:null};
+const IN={touchSteer:0,touchActive:false,gasT:0,brakeT:0,kL:0,kR:0,kG:0,kB:0,kE:0,ebT:0,kHalf:false,pad:null};
 const pointers=new Map();
 const knob=$('knob'),pedalsEl=$('pedals'),pB=$('pBrake'),pG=$('pGas');
 function pedalAt(x){const rb=pB.getBoundingClientRect(),rg=pG.getBoundingClientRect(),mid=(rb.right+rg.left)/2;return x<mid?['brake',rb]:['gas',rg];}
 function pedalValue(kind,rect,y){const t=clamp(1-(y-rect.top)/rect.height,0,1);if(kind==='gas'&&SET.pedal==='tap')return 1;return 0.15+0.85*t;}
 function refreshPedals(){let g=0,b=0;for(const p of pointers.values())if(p.type==='pedal'){if(p.kind==='gas')g=Math.max(g,p.val);else b=Math.max(b,p.val);}IN.gasT=g;IN.brakeT=b;}
 addEventListener('pointerdown',e=>{
-  if(e.target.closest('.panel,#btns')||SET.ctl==='pocket')return;
+  if(e.target.closest('.panel,#btns,#ebrake')||SET.ctl==='pocket')return;
   audioInit();
   const pr=pedalsEl.getBoundingClientRect();
   if(e.clientX>=pr.left-12&&e.clientY>=pr.top-30){
@@ -1090,7 +1141,13 @@ addEventListener('pointermove',e=>{
 function endPointer(e){const p=pointers.get(e.pointerId);if(!p)return;pointers.delete(e.pointerId);
   if(p.type==='steer'){if(![...pointers.values()].some(q=>q.type==='steer')){IN.touchActive=false;IN.touchSteer=0;knob.style.display='none';}}else refreshPedals();}
 addEventListener('pointerup',endPointer);addEventListener('pointercancel',endPointer);
-const KEYMAP={ArrowLeft:'kL',KeyA:'kL',ArrowRight:'kR',KeyD:'kR',ArrowUp:'kG',KeyW:'kG',ArrowDown:'kB',KeyS:'kB',Space:'kB'};
+{ // e-brake: held while the finger is down
+  const eb=$('ebrake'),ids=new Set(),sync=()=>{IN.ebT=ids.size?1:0;eb.classList.toggle('on',!!ids.size);};
+  eb.addEventListener('pointerdown',e=>{audioInit();ids.add(e.pointerId);try{eb.setPointerCapture(e.pointerId);}catch(_){}sync();try{navigator.vibrate&&navigator.vibrate(30);}catch(_){}e.preventDefault();},{passive:false});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])eb.addEventListener(ev,e=>{ids.delete(e.pointerId);sync();});
+  eb.addEventListener('contextmenu',e=>e.preventDefault());
+}
+const KEYMAP={ArrowLeft:'kL',KeyA:'kL',ArrowRight:'kR',KeyD:'kR',ArrowUp:'kG',KeyW:'kG',ArrowDown:'kB',KeyS:'kB',Space:'kB',KeyE:'kE'};
 addEventListener('keydown',e=>{audioInit();if(KEYMAP[e.code]){IN[KEYMAP[e.code]]=1;e.preventDefault();}
   if(e.key==='Shift')IN.kHalf=true;if(e.code==='KeyR')restart(run.mode);if(e.code==='KeyC')cycleCam();if(e.code==='KeyO'&&DOORS.L)setDoors(!DOORS.want);if(e.code==='Escape'||e.code==='KeyP')toggleMenu();});
 addEventListener('keyup',e=>{if(KEYMAP[e.code])IN[KEYMAP[e.code]]=0;if(e.key==='Shift')IN.kHalf=false;});
@@ -1099,26 +1156,27 @@ const POCKET=window.GPPocketDeck?GPPocketDeck.mount({stage:stageEl,
   reach:()=>REACH[SET.reach]||100,
   pedalValue:(kind,t)=>kind==='gas'&&SET.pedal==='tap'?1:0.15+0.85*t,
   onTouch:()=>{audioInit();document.body.classList.remove('pad');},
+  ebrake:true,
   buttons:{reset:()=>restart(run.mode),view:()=>cycleCam(),doors:()=>{if(DOORS.L)setDoors(!DOORS.want);},start:()=>toggleMenu()}}):null;
 function applyCtl(){const pk=SET.ctl==='pocket'&&!!POCKET;document.body.classList.toggle('pocket',pk);
   if(POCKET)POCKET.setOn(pk);if(pk){pointers.clear();refreshPedals();IN.touchActive=false;IN.touchSteer=0;knob.style.display='none';}}
 let padPrev={};
 function readInput(){
-  let steer=0,gas=IN.gasT,brake=IN.brakeT,digital=false;
+  let steer=0,gas=IN.gasT,brake=IN.brakeT,digital=false,ebrake=!!(IN.ebT||IN.kE);
   const pads=navigator.getGamepads?navigator.getGamepads():[];let pad=null;for(const g of pads)if(g&&g.connected){pad=g;break;}
   let padSteer=0,padGas=0,padBrake=0;
   if(pad){const ax=pad.axes[0]||0;padSteer=Math.abs(ax)<0.08?0:Math.sign(ax)*Math.pow((Math.abs(ax)-0.08)/0.92,1.3);
     const bv=i=>pad.buttons[i]?(typeof pad.buttons[i].value==='number'?pad.buttons[i].value:(pad.buttons[i].pressed?1:0)):0;
-    padGas=Math.max(bv(7),bv(0));padBrake=Math.max(bv(6),bv(1));
+    padGas=Math.max(bv(7),bv(0));padBrake=Math.max(bv(6),bv(1));if(bv(2)>0.5)ebrake=true;   // X / Square = e-brake
     if(pad.buttons[14]&&pad.buttons[14].pressed)padSteer=-1;if(pad.buttons[15]&&pad.buttons[15].pressed)padSteer=1;
     const start=pad.buttons[9]&&pad.buttons[9].pressed;if(start&&!padPrev.start)toggleMenu();padPrev.start=start;
     const y=pad.buttons[3]&&pad.buttons[3].pressed;if(y&&!padPrev.y)cycleCam();padPrev.y=y;
     if(padSteer||padGas>0.02||padBrake>0.02){document.body.classList.add('pad');audioInit();}}
   const pk=POCKET&&POCKET.on?POCKET.input():null;
-  if(pk){gas=Math.max(gas,pk.gas);brake=Math.max(brake,pk.brake);}
+  if(pk){gas=Math.max(gas,pk.gas);brake=Math.max(brake,pk.brake);if(pk.ebrake)ebrake=true;}
   if(pk&&pk.steerActive)steer=pk.steer;else if(IN.touchActive)steer=IN.touchSteer;else if(padSteer)steer=padSteer;else if(IN.kL||IN.kR){steer=IN.kR-IN.kL;digital=true;}
   gas=Math.max(gas,padGas,IN.kG?(IN.kHalf?0.5:1):0);brake=Math.max(brake,padBrake,IN.kB?1:0);
-  return {steer,gas,brake,digital};
+  return {steer,gas,brake,digital,ebrake};
 }
 
 // ======================= SOUND =======================
@@ -1218,12 +1276,13 @@ const spdTxt=v=>Math.round(v*(SET.units==='kmh'?KMH:MPH));
 let hudTick=0,rpmLit=-1,rpmFl=false;
 const rpmBar=$('rpmBar'),rpmSegs=[...rpmBar.children];
 const timeHTML=t=>{const f=fmt(t),i=f.lastIndexOf('.');return i<0?f:f.slice(0,i)+'<small>'+f.slice(i)+'</small>';};
+const tyreEls=[...document.querySelectorAll('#chas .ty b')],chTxt=$('chTxt');
 function hud(dt){
   // pedals + steering bar every frame (they are your hands)
   const gv=st.gas,bv=st.brake;
   pG.firstElementChild.style.height=(gv*100).toFixed(1)+'%';pB.firstElementChild.style.height=(bv*100).toFixed(1)+'%';
   pG.classList.toggle('on',IN.gasT>0);pB.classList.toggle('on',IN.brakeT>0);
-  if(POCKET)POCKET.render(gv,bv);
+  if(POCKET)POCKET.render(gv,bv,st.ebrake);
   const sv=st.steer,sa=$('steerActual');sa.style.left=(sv<0?50+sv*50:50)+'%';sa.style.width=(Math.abs(sv)*50)+'%';
   $('steerThumb').style.left=(50+clamp(IN.touchActive&&!(POCKET&&POCKET.on)?IN.touchSteer:readInputCache.steer,-1,1)*50)+'%';
   // longitudinal G: right = accelerating, left = slowing
@@ -1242,7 +1301,10 @@ function hud(dt){
   if(++hudTick%3)return;
   $('spd').textContent=spdTxt(st.v);$('unit').textContent=SET.units==='kmh'?'KM/H':'MPH';
   $('gear').textContent=st.v<0.5&&gv<0.02?'N':st.gear;
-  $('gTxt').textContent=(mode==='coast'?'COAST ':mode==='gas'?'GAS ':'BRAKE ')+(Math.abs(gG)).toFixed(2);
+  $('gTxt').textContent=(st.ebrake?'E-BRAKE ':mode==='coast'?'COAST ':mode==='gas'?'GAS ':'BRAKE ')+(Math.abs(gG)).toFixed(2);
+  {const O=CH.out;CH.corners.forEach((c,i)=>{const e=tyreEls[i];e.style.height=clamp(c.Fz/(2*c.static),0,1)*100+'%';
+     e.parentElement.className=((c.front?O.lockF:O.lockR)&&st.v>1?'lock':c.surf.id);});
+   chTxt.textContent=`${SURF[O.surface].label}\nPITCH ${O.pitchDeg>=0?'+':''}${O.pitchDeg.toFixed(1)}°\nROLL ${Math.abs(O.rollDeg).toFixed(1)}°`;}
   $('gTxt').style.color=mode==='brake'?'var(--brake)':mode==='gas'?'var(--accent)':'var(--coast)';
   $('assistTag').classList.toggle('on',st.assistAmt>0.15&&(ASSIST[SET.assist]||0)>0);
   $('assistTag').textContent=SET.assist==='off'?'NO ASSIST':'ASSIST';
@@ -1282,8 +1344,14 @@ function finishRun(){
 function restart(mode){['startP','menuP','resP'].forEach(id=>$(id).hidden=true);run.paused=false;resetRun(mode);audioInit();last=performance.now();}
 function toggleMenu(){if(!$('startP').hidden)return;const open=$('menuP').hidden;$('menuP').hidden=!open;run.paused=open||!$('resP').hidden;if(!open)last=performance.now();}
 function syncMenu(){document.querySelectorAll('.seg').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(SET[k])===b.dataset.v));});
-  $('tele').classList.toggle('off',SET.tele==='off');document.body.classList.toggle('hud-sim',SET.hud==='sim');camIdx=+SET.cam||0;}
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl')applyCtl();}));
+  $('tele').classList.toggle('off',SET.tele==='off');document.body.classList.toggle('hud-sim',SET.hud==='sim');camIdx=+SET.cam||0;syncTune();}
+function syncTune(){const D=CH.describe(),T=CH.tune;
+  document.querySelectorAll('input.tune').forEach(r=>{r.value=Math.round(T[r.dataset.t]*100);});
+  const sp=a=>`${Math.round(D[a].nmm)} N/mm · ${D[a].hz.toFixed(1)} Hz`, dm=a=>`damping ${Math.round(D[a].zeta*100)}% of critical`;
+  const o=k=>document.querySelector(`output[data-o=${k}]`);
+  o('fs').textContent=sp('front');o('rs').textContent=sp('rear');o('fd').textContent=dm('front');o('rd').textContent=dm('rear');}
+document.querySelectorAll('input.tune').forEach(r=>r.addEventListener('input',()=>{setTune({[r.dataset.t]:r.value/100});SET.susp='custom';saveSet();syncMenu();}));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl')applyCtl();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);syncTune();}));
 $('goFull').onclick=()=>{restart('full');tryFullscreen();};
 $('goChi').onclick=()=>{restart('chi');tryFullscreen();};
 $('resume').onclick=()=>toggleMenu();
@@ -1296,6 +1364,15 @@ function fitView(){const w=viewW(),h=viewH();renderer.setSize(w,h);camera.aspect
 addEventListener('resize',fitView);if(window.ResizeObserver)new ResizeObserver(fitView).observe(stageEl);
 syncMenu();applyCtl();fitView();
 
+// Wheels hang from the body, so undo the body's travel at each corner: the tyres stay on the road (and ride over kerbs)
+// while the body pitches, rolls and bounces on the springs above them.
+function plantWheel(pv){
+  if(!pv)return;const u=pv.userData;
+  if(u.baseY===undefined){u.baseY=pv.position.y;u.corner=CH.corners[(pv.position.z>0?0:2)+(pv.position.x>0?0:1)];}   // +x = car's left
+  const c=u.corner,S=CH.S,disp=S.z+S.th*c.l+S.ph*c.y;
+  pv.position.y=u.baseY+c.road-disp;
+}
+
 // ======================= LOOP =======================
 resetRun('full');hideMsg();
 let last=performance.now(),acc=0;const FIXED=1/120;
@@ -1307,8 +1384,8 @@ function frame(now){
   // place the car
   const p=world(st.s,st.d),h=p.th-st.psi;
   CAR.group.position.set(p.x,0,p.z);CAR.group.rotation.y=h-st.slide;
-  CAR.body.rotation.z=st.roll;CAR.body.rotation.x=st.pitch;
-  for(const sp of CAR.spins)sp.rotation.x=st.spin/sp.userData.r;
+  CAR.body.rotation.z=st.roll;CAR.body.rotation.x=st.pitch;CAR.body.position.y=st.heave;
+  for(const sp of CAR.spins){sp.rotation.x=st.spin/sp.userData.r;plantWheel(sp.parent);}
   for(const f of CAR.fronts)f.rotation.y=-st.steer*0.42*(STEERK[SET.steer]||1)*Math.max(0.15,1-st.v/90);
   updateDoors(dt);
   CAR.cabin?.update(dt,camIdx===3||DOORS.t>0||!!DBG.cam);
@@ -1324,7 +1401,7 @@ function frame(now){
   renderLook(run.paused?0:clamp(st.v/VTOP,0,1));
 }
 requestAnimationFrame(frame);
-window.__proving={st,run,SECTIONS,STRAIGHT,FIN,END,IN,restart,step,trk,SET};
+window.__proving={st,run,SECTIONS,STRAIGHT,FIN,END,IN,restart,step,trk,SET,CH};
 if(DBG_ON)Object.assign(window.__proving,{QC,showPlayerModel,setDoors,look:(s1,d1,y1,s2,d2,y2)=>{const a=world(s1,d1),b=world(s2,d2);DBG.cam=[a.x,y1,a.z,b.x,y2,b.z];},free:()=>{DBG.cam=null;}});
 })();
 </script>
