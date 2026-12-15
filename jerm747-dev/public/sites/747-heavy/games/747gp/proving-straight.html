@@ -263,7 +263,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
     <div class="pz-page" data-tab="view" data-title="View">
       <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button><button data-v="3">DRIVER</button></div></div>
       <div class="opt"><label>SPEED FX</label><div class="seg" data-k="speedfx"><button data-v="off">OFF</button><button data-v="low">LOW</button><button data-v="high">HIGH</button></div></div>
-      <div class="note">How the car tells you it's near the limit: wind streaks rush past, the screen edges blur, the camera buzzes and gets a little looser (but stays on the car) and the view widens. Quiet at cruising speed, strongest at top speed. Shared with the races.</div>
+      <div class="note">At high speed the view widens, the edges soften and faint rays pass overhead. Choose LOW for a subtler effect or OFF to disable it.</div>
       <div class="opt"><label>HUD LAYOUT</label><div class="seg" data-k="hud"><button data-v="corners">CORNERS</button><button data-v="sim">SIM CENTER</button></div></div>
       <div class="note">CORNERS keeps the middle of the screen clear. SIM CENTER puts the shift lights near your eye line and speed and gear straight down, like a sim racing overlay.</div>
       <div class="opt"><label>TELEMETRY</label><div class="seg" data-k="tele"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
@@ -310,10 +310,10 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <script src="vendor/three-r128.min.js"></script>
 <script src="visuals/look.js"></script>
 <script src="visuals/render.js?v=2"></script>
-<script src="visuals/speed-feel.js?v=1"></script>
+<script src="visuals/speed-feel.js?v=2"></script>
 <script src="visuals/stand-crowd.js?v=1332"></script>
 <script src="visuals/sky.js"></script>
-<script src="ui/pocket-deck.js?v=6"></script>
+<script src="ui/pocket-deck.js?v=7"></script>
 <script src="sound/spatial.js?v=1"></script>
 <script src="ui/pause.js?v=1"></script>
 <script src="physics/chassis.js?v=2"></script>
@@ -1190,22 +1190,25 @@ function step(dt,inp){
   const inBend=Math.abs(k)>1/2500, agrees=inBend&&st.steer*Math.sign(k)>0.05;
   st.agree+=((agrees?1:0)-st.agree)*Math.min(1,dt*4);
   const boost=1+0.8*A*st.agree;
-  const cap=latMax*boost/Math.max(v,1);
+  // Both yaw limits need headroom in a committed turn. Taper near top speed.
+  const turn=smooth((Math.abs(st.steer)-.20)/.65);
+  const cornerGain=1+.20*turn*(1-.75*smooth((v/VTOP-.55)/.35));
+  const cap=latMax*boost*cornerGain/Math.max(v,1);
   let yaw=clamp(yawReq,-cap,cap);
-  st.latUse=v>2?Math.abs(yawReq)*v/(latMax*boost):0;
+  st.latUse=v>2?Math.abs(yawReq)*v/(latMax*boost*cornerGain):0;
   const sdot=v*Math.cos(st.psi)/Math.max(0.2,1-k*st.d);
   const hands=Math.max(0,1-Math.abs(st.steer)*1.6);                      // 1 = thumb centred
   // slot: the car follows the bend on its own, more so the less you steer
   // the slot pull fades faster than the other helps below AUTO, so the car turns when you turn, not on its own
   let assist=(A*A/0.65)*k*sdot*hands;
   // settle: lines the car back up with the road when you centre the wheel
-  assist+=-A*2.4*st.psi*hands;
+  assist+=-A*2.4*st.psi*hands*(1-.20*smooth((Math.abs(st.steer)-.10)/.25));
   // walls: a soft push back toward the middle in the last 1.6 m before the edge
   const edgeIn=EDGE-1.4,ad=Math.abs(st.d);
   if(ad>edgeIn&&v>3&&st.steer*Math.sign(st.d)<0.12){   // steering out there on purpose = no push back
     const f=Math.min(1,(ad-edgeIn)/1.6),want=-Math.sign(st.d)*0.05*f;
     if(st.psi*Math.sign(st.d)>-0.05)assist+=A*(0.5+0.5*hands)*3*(want-st.psi)*f;}
-  const assistCap=latMax*(1+A)/Math.max(v,1);
+  const assistCap=latMax*(1+A)*cornerGain/Math.max(v,1);
   yaw=clamp(yaw+assist,-assistCap,assistCap);
   st.assistAmt+=(Math.min(1,Math.abs(assist)*v/6+(boost-1)*(st.latUse>0.8?1.5:0))-st.assistAmt)*Math.min(1,dt*8);
   st.yaw+=(yaw-st.yaw)*Math.min(1,dt/0.09);                               // a little yaw inertia so it flows
@@ -1250,11 +1253,16 @@ function pedalAt(x){const rb=pB.getBoundingClientRect(),rg=pG.getBoundingClientR
 function pedalValue(kind,rect,y){const t=clamp(1-(y-rect.top)/rect.height,0,1);if(kind==='gas'&&SET.pedal==='tap')return 1;return 0.15+0.85*t;}
 const stickEl=$('stick'),wheelFace=stickEl.querySelector('svg');
 function sizeStick(){document.body.classList.toggle('stick',SET.stick!=='anywhere');}
+// Keep fine corrections near center, then bring the middle of the travel forward.
+function thumbSteer(raw){
+  const x=Math.abs(raw);
+  return Math.sign(raw)*lerp(x**1.25,x+.22*x*(1-x),smooth((x-.10)/.28));
+}
 function stickSteer(x){
   const r=stickEl.getBoundingClientRect();
   const reach=r.width*({short:.32,mid:.40,long:.46}[SET.reach]||.40);
   const raw=clamp((x-r.left-r.width/2)/Math.max(1,reach),-1,1);
-  IN.touchSteer=Math.abs(raw)<0.03?0:Math.sign(raw)*Math.pow(Math.abs(raw),1.25);
+  IN.touchSteer=Math.abs(raw)<0.03?0:thumbSteer(raw);
   wheelFace.style.transform='rotate('+(IN.touchSteer*110)+'deg)';
 }
 // Free-look orbit (back from the races, 2026-12-15): drag anywhere that isn't a control to swing the camera round the car,
@@ -1298,7 +1306,7 @@ addEventListener('pointermove',e=>{
   }else{
     const R=REACH[SET.reach]||130;let dx=e.clientX-p.ox;
     if(Math.abs(dx)>R){p.ox=e.clientX-Math.sign(dx)*R;dx=Math.sign(dx)*R;knob.style.left=p.ox+'px';}   // origin follows, so reversing is instant
-    const raw=dx/R;IN.touchSteer=Math.sign(raw)*Math.pow(Math.abs(raw),1.25);
+    const raw=dx/R;IN.touchSteer=thumbSteer(raw);
     knob.firstElementChild.style.transform=`translateX(${(raw*R).toFixed(1)}px)`;
   }
   e.preventDefault();
@@ -1322,6 +1330,7 @@ addEventListener('keydown',e=>{audioInit();if(KEYMAP[e.code]){IN[KEYMAP[e.code]]
 addEventListener('keyup',e=>{if(KEYMAP[e.code])IN[KEYMAP[e.code]]=0;if(e.key==='Shift')IN.kHalf=false;});
 // Pocket Player deck: its own pointers; the page only reads the result
 const POCKET=window.GPPocketDeck?GPPocketDeck.mount({stage:stageEl,
+  steerCurve:thumbSteer,
   reach:()=>(REACH[SET.reach]||130)/1.3,   // MID = 1x the well's own travel; SHORT / LONG scale it
   pedalValue:(kind,t)=>kind==='gas'&&SET.pedal==='tap'?1:0.15+0.85*t,
   onTouch:()=>{audioInit();document.body.classList.remove('pad');},
