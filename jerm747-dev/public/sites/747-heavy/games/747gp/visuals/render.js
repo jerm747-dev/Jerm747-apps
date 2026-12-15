@@ -176,7 +176,7 @@
           const ratio=renderer.getPixelRatio();
           pipe.uniforms.pixel.value.set(1/w,1/h);
           pipe.uniforms.cssPixel.value.set(ratio/w,ratio/h);
-          pipe.uniforms.motion.value=look.motionAmount(speedFraction);
+          pipe.uniforms.motion.value=Math.min(.9,look.motionAmount(speedFraction)*(look.motionBoost||1));   // motionBoost: visuals/speed-feel.js
           const u=pipe.uniforms, sun=look.sun;
           if (u.sunAmount) {   // light shafts: classic backend only, fed by visuals/sky.js
             u.sunAmount.value=sun && look.settings.shafts ? sun.amount*look.settings.shafts/100 : 0;
