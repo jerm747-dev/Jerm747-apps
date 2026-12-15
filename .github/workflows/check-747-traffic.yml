@@ -1,0 +1,49 @@
+name: Check 747 traffic
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/check-747-traffic.yml'
+      - '.github/scripts/production-traffic.js'
+      - 'jerm747-dev/public/api/*.php'
+      - 'jerm747-dev/src/pages/Traffic.jsx'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            jerm747-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check analytics and report isolation with temporary data
+        run: |
+          node --check .github/scripts/production-traffic.js
+          for f in lib admin production-traffic; do php -l "jerm747-dev/public/api/$f.php"; done
+          cp jerm747-dev/public/api/lib.php "$RUNNER_TEMP/lib.php"
+          cd "$RUNNER_TEMP"
+          php <<'PHP'
+          <?php
+          require 'lib.php';
+          $_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 Chrome/131.0';
+          record_event('view', 'Portal', '');
+          record_event('view', 'Home', '', '', '747heavy.com');
+          record_event('view', 'Race', '', '', '747gp.com');
+          record_event('launch', 'Race', '', '', '747gp.com');
+          foreach (['jerm747.dev'=>'Portal','747heavy.com'=>'Home','747gp.com'=>'Race'] as $site=>$page) {
+              $stats = build_stats(7, 'America/New_York', $site);
+              if ($stats['totals']['views'] !== 1 || $stats['pages'][0]['name'] !== $page ||
+                  $stats['totals']['launches'] !== (int)($site === '747gp.com')) exit(1);
+              if (!str_contains(report_text(12), "$site, last 12 hours")) exit(1);
+          }
+          PHP
+      - name: Build admin portal
+        working-directory: jerm747-dev
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build

@@ -66,6 +66,26 @@ jobs:
       - name: Install FTPS client
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
+      - name: Add production traffic reporting
+        run: |
+          cp .github/scripts/{production-traffic.js,traffic-settings.html} release/
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          pages = ['index.html']
+          if os.environ['SITE'] == '747gp.com':
+              pages += ['race.html', 'controls.html', 'showroom.html', 'tracks.html', 'proving-straight.html']
+          else:
+              pages.append('games/wave-run-747/index.html')
+          for name in pages:
+              path = Path('release') / name
+              html = path.read_bytes()
+              pos = html.lower().find(b'</head>')
+              if pos < 0:
+                  raise ValueError(f'Missing head in {name}')
+              path.write_bytes(html[:pos] + b'<script defer src="/production-traffic.js"></script>\n' + html[pos:])
+          PY
+
       - uses: actions/cache/restore@v4
         if: ${{ !inputs.full_upload }}
         with:
@@ -75,7 +95,7 @@ jobs:
 
       - name: Verify scoped account and publish changed files
         env:
-          FTP_HOST: ${{ secrets.GODADDY_FTP_HOST }}
+          FTP_HOST: ${{ secrets.GODADDY_PROD_FTP_HOST || secrets.GODADDY_FTP_HOST }}
           FTP_USER: ${{ secrets[format('GODADDY_{0}_FTP_USER', inputs.site == '747gp.com' && 'GP' || 'HEAVY')] }}
           FTP_PASSWORD: ${{ secrets[format('GODADDY_{0}_FTP_PASSWORD', inputs.site == '747gp.com' && 'GP' || 'HEAVY')] }}
           FTP_DIR: ${{ secrets[format('GODADDY_{0}_DIR', inputs.site == '747gp.com' && 'GP' || 'HEAVY')] }}
@@ -85,6 +105,13 @@ jobs:
           : "${FTP_HOST:?Missing GODADDY_FTP_HOST}" "${FTP_PASSWORD:?Missing production password}"
           if [[ "$FTP_USER" != "admin@$SITE" || "$FTP_DIR" != "/" ]]; then
             echo "::error::Expected the dedicated admin account for $SITE and its scoped root directory."
+            exit 1
+          fi
+          # Check the provider hostname before sending any credentials. Keep hostnames out of logs.
+          if ! timeout 30 openssl s_client -starttls ftp -connect "$FTP_HOST:21" \
+              -servername "$FTP_HOST" -verify_hostname "$FTP_HOST" -verify_return_error \
+              </dev/null >/dev/null 2>&1; then
+            echo "::error::FTPS on port 21 could not verify the server. Set GODADDY_PROD_FTP_HOST to the certificate-matching FTP hostname confirmed by your hosting provider (hostname only)."
             exit 1
           fi
           LFTP_PASSWORD="$FTP_PASSWORD" lftp --env-password -u "$FTP_USER" "$FTP_HOST" <<'LFTP'
@@ -106,7 +133,7 @@ jobs:
           set -euo pipefail
           extra=data/library.json
           if [[ "$SITE" == 747gp.com ]]; then extra=race.html; fi
-          for page in index.html "$extra"; do
+          for page in index.html "$extra" production-traffic.js; do
             url="https://$SITE/${page#index.html}?release=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
             curl -fsS --retry 3 --max-time 60 "$url" -o "$RUNNER_TEMP/live"
             cmp "release/$page" "$RUNNER_TEMP/live"

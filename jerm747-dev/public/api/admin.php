@@ -191,7 +191,9 @@ switch ($action) {
 
     case 'stats':
         $days = max(1, min(90, (int)($in['days'] ?? 30)));
-        respond(['ok' => true, 'stats' => build_stats($days)]);
+        $site = $in['site'] ?? 'jerm747.dev';
+        if (!in_array($site, TRAFFIC_SITES, true)) fail('Unknown traffic site.');
+        respond(['ok' => true, 'stats' => build_stats($days, 'America/New_York', $site)]);
 
     case 'settings':
         $s = settings();
