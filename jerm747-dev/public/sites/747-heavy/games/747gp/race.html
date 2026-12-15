@@ -11,6 +11,13 @@
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
   html,body{margin:0;height:100%;overflow:hidden;background:#8fb8de;touch-action:none;font-family:'Titillium Web',sans-serif}
   #view{position:fixed;inset:0}
+  /* Pocket Player deck (built-in): the deck sizes #stage to its screen; transform makes fixed HUD pieces pin inside it */
+  #stage{position:fixed;inset:0;transform:translateZ(0)}
+  #stage #view{position:absolute}
+  body.pp-deck #joyPanel,body.pp-deck #btnPanel,body.pp-deck #ctlCam{display:none!important}
+  body.pp-deck #pauseBtn,body.pp-deck #muteBtn,body.pp-deck #fsBtn{display:none}   /* START on the deck pauses */
+  body.pp-deck #menuBtn{top:58px;right:8px;width:38px;height:34px}
+  body.pp-deck #mini{top:58px;left:8px;width:104px;height:76px}
   #view canvas{display:block;width:100%;height:100%}
   .carbon{background-color:var(--cf2);
     background-image:linear-gradient(135deg,rgba(255,255,255,.07),transparent 45%),
@@ -188,6 +195,11 @@
   .gearRow button:active{background:#ff9f1c;color:#111}
   .gearRow b{font:900 calc(var(--G)*.3) 'Orbitron',sans-serif;color:#ff9f1c;min-width:1.2em;text-align:center}
   .pedalRow{display:flex;gap:3px;align-items:flex-end;justify-content:center}
+  /* e-brake: hold to slam the brakes (no pedal ramp, rears lock) */
+  .ebRow{display:flex;justify-content:center}
+  #ebBtn{width:calc(var(--G)*1.6);height:calc(var(--G)*.36);border-radius:calc(var(--G)*.18);border:1px solid #000;touch-action:none;
+    background:linear-gradient(#4a1712,#2a0b08);color:#ffd9d4;font:900 calc(var(--G)*.15) 'Orbitron',sans-serif;letter-spacing:.14em;box-shadow:inset 0 1px 0 #ff8a7a40,0 0 0 1px #e0362c66}
+  #ebBtn.on{background:linear-gradient(#ff6a55,#d8271a);color:#fff;box-shadow:0 0 16px rgba(224,54,44,.9),0 0 0 1px #fff}
   body.pstack .pedalRow{flex-direction:column-reverse;align-items:center;gap:3px}
   body.pstack #gas{width:calc(var(--G)*1.95);height:calc(var(--G)*.82)}
   body.pstack #brake{width:calc(var(--G)*1.95);height:calc(var(--G)*.62);border-radius:18px 18px 12px 12px}
@@ -267,6 +279,8 @@
 <script src="visuals/race-render.js?v=1327"></script>
 <script src="visuals/sky.js?v=1328"></script>
 <script src="visuals/surface.js?v=140"></script>
+<script src="physics/chassis.js?v=2"></script>
+<script src="ui/pocket-deck.js?v=4"></script>
 <script src="visuals/track-patina.js?v=1327"></script>
 <script src="visuals/turf.js?v=1"></script>
 <script src="visuals/queen-city.js?v=1"></script>
@@ -314,6 +328,7 @@ body.gp-placed #btnPanel>#meters,body.gp-placed #btnPanel>.label{display:none!im
 body.gp-placed .pedalRow{position:static!important;display:block!important}
 body.gp-placed #gas,body.gp-placed #brake{pointer-events:auto!important;margin:0!important}
 body.gp-placed #btnPanel .gearRow{pointer-events:auto}
+body.gp-placed #ebBtn{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(46px + env(safe-area-inset-top));width:96px;height:34px;font-size:11px;pointer-events:auto}
 #ctlCam{position:fixed;z-index:6;border-radius:50%;font:700 11px 'Barlow Condensed',Arial,sans-serif;letter-spacing:.14em}
 #ctlCam[hidden],body.no-touch #ctlCam,body.paused #ctlCam,body.finished #ctlCam{display:none!important}
 #joyPanel,#btnPanel,#ctlCam{opacity:var(--ctl-op,1)}
@@ -474,6 +489,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
     <div class="msec"><h4>RACE</h4>
       <button class="tog" id="gameBtn">GAME: TIME TRIAL</button>
       <button class="tog" id="gearBtn">GEARBOX: AUTOMATIC</button>
+      <button class="tog" id="suspBtn" title="Springs and dampers. Softer = more pitch, roll and bounce; stiffer = flatter and sharper.">SUSPENSION: MEDIUM</button>
       <button class="tog" id="gripBtn" title="A light magnet toward the racing line. You can still slide and swerve off.">TRACK GRIP ASSIST: MEDIUM</button>
       <button class="tog" id="trackBtn">TRACK: 747 TEST</button>
       <button class="tog" id="trackSelBtn">RACE SETUP ›</button>
@@ -529,6 +545,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
     <div class="mrow"><span class="mlab" id="pLab">PDL</span><div class="fb" id="pressure"><b id="pressFill"></b></div></div>
   </div>
   <div class="gearRow"><button id="gDn" aria-label="Shift down">–</button><b id="gNow">1</b><button id="gUp" aria-label="Shift up">+</button></div>
+  <div class="ebRow"><button id="ebBtn" aria-label="E-brake">E-BRAKE</button></div>
   <div class="pedalRow">
     <button class="pbtn" id="brake">BRAKE</button>
     <button class="pbtn" id="gas">GAS</button>
@@ -537,7 +554,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div>
 
 <div hidden id="qcPit" style="position:fixed;top:16%;left:50%;transform:translateX(-50%);background:#101824ed;color:#ffcd48;border-bottom:2px solid;padding:6px 12px;font:bold 12px sans-serif;pointer-events:none;z-index:4">PIT LIMIT · 45 MPH</div>
-<script>window.GP_VERSION="1.3.29";window.GP_BUILD=29;console.log("747 GP v"+GP_VERSION);
+<script>window.GP_VERSION="1.3.30";window.GP_BUILD=30;console.log("747 GP v"+GP_VERSION);
 window.__startGame=async (RENDER_MODE)=>{
 'use strict';
 if(!window.THREE){document.getElementById('err').style.display='flex';return;}
@@ -865,7 +882,10 @@ const sun=new THREE.DirectionalLight(0xfff2d8,1.0*LIGHT_K);sun.position.set(-300
 // shared with the proving straight. The light keeps its aim relative to sun.target, so shadowGP() can park it on the car.
 const SKYS=window.GPSky?GPSky.create(THREE,renderer,scene,{sun,hemi,sunIntensity:1.6,hemiIntensity:0.5,exposure:0.85,shafts:false,radius:3500}):null;
 
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();sizeControls();sizeMini();});
+// size from the view box, not the window: the Pocket Player deck shrinks the view into its screen
+function fitView(){const w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+addEventListener('resize',()=>{fitView();sizeControls();sizeMini();});
+if(window.ResizeObserver)new ResizeObserver(fitView).observe(view);
 
 function canvasTex(w,h,draw,rep){
   const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
@@ -2219,7 +2239,21 @@ function locate(){
   return {p,lat,y:yb+bankRise(p,lat),grade:p.grade,bank:p.bank||0};
 }
 
-const pocketDrive={steer:null,gas:0,brake:0};
+const pocketDrive={steer:null,gas:0,brake:0,eb:false};
+// ---- chassis (physics/chassis.js): springs, dampers, tyre loads and surface grip ----
+// The races run faster than life, so the chassis drives the same car at real-world speed (v × realTop / VMAX) and
+// hands back shares: how much grip the tyres have right now against a steady corner / straight stop on the track's
+// own surface. Those shares scale the race's own tuned grip, brakes and drive, so lap pace stays where it was while
+// load transfer, a wheel on the kerb or grass, and braking mid-corner all come through the tyres.
+const SUSP_LEVELS=['soft','medium','hard'];
+const CHS={ch:null,key:'',real:80,tune:'medium',heave:0};
+try{const t=localStorage.getItem('heavy-gp747susp');if(SUSP_LEVELS.includes(t))CHS.tune=t;}catch(_){}
+function chassisFor(){
+  const key=VEH.id+'|'+WB+'|'+CHS.tune;if(CHS.key===key)return CHS.ch;
+  const kind=VEH.type==='bike'?'bike':VEH.type==='truck'?'truck':(CLASSES[VEH.cc]||CLASSES[1800]).kind;
+  const def=GPChassis.fitWheelbase(GPChassis.VEHICLES[kind]||GPChassis.VEHICLES.gt,WB);
+  CHS.ch=GPChassis.create(def,GPChassis.PRESETS[CHS.tune]);CHS.key=key;CHS.real=def.realTop||80;return CHS.ch;}
+const SURF=GPChassis.SURFACES;
 
 function step(dt){
   const oldX=st.x, oldZ=st.z;
@@ -2241,6 +2275,7 @@ function step(dt){
   // over ~0.5 s (was 0.25 s), so a button / key / Pocket B press squeezes the brake on instead of stamping it.
   {const ease=(cur,tgt,up)=>cur+Math.max(-6*dt,Math.min((up||3.2)*dt,tgt-cur));
    input.gasS=ease(input.gasS,Math.max(pocketDrive.gas,input.gas,input.padGas,input.kU||input.mU?1:0));input.brakeS=ease(input.brakeS,Math.max(pocketDrive.brake,input.brake,input.padBrake,input.kD||input.mD?1:0),2.0);}
+  const ebrake=!!(input.kE||input.tEB||input.pEB||pocketDrive.eb);if(ebrake){input.brakeS=1;input.gasS=0;}   // e-brake: full clamp at once, no pedal ramp
   const gasA=input.gasS>0.01?input.gasS:0, brkA=input.brakeS>0.01?input.brakeS:0;
   const gas=gasA>0, brk=brkA>0;
   if((gas||brk)&&!running){running=true;hideMsg();}
@@ -2255,7 +2290,22 @@ function step(dt){
   qc.pit=pitZone(st.idx,loc.lat);
   if(qc.pit){st.off=false;surfaceKind='asphalt';}
   const grass=st.off || surfaceKind==='gravel';
-  const dirt=surfaceKind==='dirt', lateralGrip=grass?7:dirt?15:26;
+  const dirt=surfaceKind==='dirt';
+  // tyres: each corner finds its own surface; spring loads from the last step set each tyre's grip
+  const CH=chassisFor(),kSc=Math.max(1,VMAX/CHS.real),vReal=Math.abs(vF)/kSc;
+  const baseS=TRK.surface==='dirt'?SURF.dirt:SURF.asphalt,frac=st.idx/S,inCorner=isCorner(st.idx);
+  const cornerOff=c=>{const z=c.l+CH.zcg;return [fx*z+rx*c.y,fz*z+rz*c.y];};
+  const surfOf=c=>{if(qc.pit)return SURF.asphalt;const o=cornerOff(c),lat=(st.x+o[0]-loc.p.x)*loc.p.nx+(st.z+o[1]-loc.p.z)*loc.p.nz;
+    return SURF[GPContact.surface(lat,frac,TRK,inCorner,RW,APRON)]||baseS;};
+  const sAt=c=>st.idx*DS+c.l+CH.zcg;
+  const refL=CH.refLong(vReal,baseS)*CH.m, refLat=Math.max(1,CH.steadyLat(vReal)*baseS.mu);
+  const T0=CH.longitudinal(vReal,0,0,true,0), lat0=T0.latMax;            // lateral grip with nothing else asked of the tyres
+  const TL=CH.longitudinal(vReal,ebrake?0:gasA*CH.m*4,ebrake?refL*1.4:brkA*refL,ebrake?'front':true,Math.min(0.45,0.1+Math.abs(st.steer)*0.5));
+  const surfShare=Math.min(1.1,lat0/refLat);                                // < 1 with a wheel on grass / gravel, light on a crest, or rocking
+  const latShare=Math.min(1.1,(0.5*lat0+0.5*TL.latMax)/refLat);              // half the friction circle: braking or wheelspin mid-corner costs grip
+  const brakeGain=(ebrake?1.4:1)*TL.brakeShare;                           // share of the asked-for stop the tyres deliver
+  const lateralGrip=(dirt?15:26)*Math.pow(Math.min(1,surfShare),1.5);
+  const vF0=vF;
 
   // engine
   // partial throttle = less push AND a lower speed it settles at
@@ -2275,19 +2325,21 @@ function step(dt){
      const push=gasA-Math.pow(v/VMAX,1.7);
      const limiter=Math.min(1,Math.max(0,(1-v/GTOP[st.gear-1])/0.04));   // rev limiter holds you in this gear
      const lug=GEARBOX==='manual'&&st.gear>1?Math.min(1,0.25+0.75*v/(GTOP[st.gear-2]*0.85)):1;
-     if(push>0)vF+=ACC*TPHYS.power*Math.min(1,push*1.4)*limiter*lug*dt*(grass?0.5:dirt?DIRT_DRIVE:1);
+     if(push>0)vF+=ACC*TPHYS.power*Math.min(1,push*1.4)*limiter*lug*dt*(dirt?DIRT_DRIVE:1)*TL.driveShare;
    }}
   st.braking=false;
   if(brk){
     // 1.3.25 even pedal: brake force follows the pedal in a straight line (was soft-then-grabby, with full
     // pedal at 1.4x). Full pedal is now 1.1x, so the car no longer stops way short of the corner.
-    const bite=1.1*brkA;
-    if(vF>1.5){vF-=BRAKE*bite*(grass?0.55:dirt?DIRT_BRAKE:1)*dt;st.braking=true;if(vF<0)vF=0;}
+    // Chassis: the tyres decide how much of it reaches the road (brakeShare); the e-brake skips the pedal ramp.
+    const bite=1.1*(ebrake?1:brkA);
+    if(vF>1.5){vF-=BRAKE*bite*(dirt?DIRT_BRAKE:1)*brakeGain*dt;st.braking=true;if(vF<0)vF=0;}
     else if(!gas)vF=Math.max(vF-8*dt,-9);
   }
   // drag, rolling, grass
   vF-=(DRAG*TPHYS.drag*vF*Math.abs(vF)*(gas||brk?1:0.6)+Math.sign(vF)*(gas?0:0.4))*dt;
-  if(grass)vF-=vF*0.9*dt;
+  // surface: rolling resistance, soft-ground plough and bumps, beyond what the track's own surface already costs
+  {const extra=Math.max(0,CH.surfaceDrag(vReal)-CH.baseDrag(vReal,baseS));vF-=Math.sign(vF)*Math.min(Math.abs(vF)/dt,extra*kSc*kSc)*dt;}
   if(dirt)vF-=vF*DIRT_ROLL*dt;
   // hills: gravity along the slope
   const slope=loc.grade*(fx*loc.p.tx+fz*loc.p.tz);
@@ -2300,7 +2352,8 @@ function step(dt){
   // loads the front tyres so the nose cuts in harder on corner entry
   const dig=Math.max(0,(Math.abs(st.steer)-0.6)/0.4);
   const trail=st.braking?brkA*Math.min(1,Math.abs(st.steer)*1.5):0;
-  const latMax=((grass?14:dirt?DIRT_GRIP+DIRT_DOWNFORCE*v*TPHYS.down:30+0.2*v*TPHYS.down)+12*Math.tan(loc.bank))*(1+0.16*dig+0.24*trail);   // m/s²; banking helps you round the turn
+  const latBase=dirt?DIRT_GRIP+DIRT_DOWNFORCE*v*TPHYS.down:30+0.2*v*TPHYS.down;
+  const latMax=(latBase*latShare+12*Math.tan(loc.bank))*(1+0.16*dig+0.24*trail);   // m/s²; banking helps you round the turn; latShare = what the tyres have now
   // At high speed the old lock asked for 10-40x more turn than the tyres could give, so the
   // first few % of stick used up all the grip and the rest did nothing. Now full lock is scaled
   // to ~1.25x the grip limit: the whole stick/tilt range stays useful, with a bit left for slides.
@@ -2385,9 +2438,14 @@ function step(dt){
   st.y=loc.y+0.02;
   st.bankRoll+=((Math.abs(loc.lat)<RW/2+1?-loc.bank*BSIDE:0)-st.bankRoll)*Math.min(1,dt*20);                                    // ride exactly on the road surface (no lag on hills)
   st.pitch+=(Math.atan(slope)-st.pitch)*Math.min(1,dt*30);
-  // stiff suspension: small, quick-settling roll capped at ~2°, slight dive/squat
-  st.roll+=(Math.max(-0.035,Math.min(0.035,yaw*v*0.0004))-st.roll)*Math.min(1,dt*14);
-  st.dive+=(((st.braking?0.012*brkA:0)-(gas?0.006*gasA:0))-st.dive)*Math.min(1,dt*12);
+  // body on its springs (chassis): the race's accelerations, rescaled so its full brake / full grip equal the real
+  // tyres' limits, push on the corners,
+  // the road and kerbs push up from below; the corner loads set next step's grip. Bikes lean instead of roll.
+  {const axR=(st.vF-vF0)/dt*refL/CH.m/(BRAKE*1.1),ayR=st.yawRate*st.vF*refLat/latBase;
+   CH.step(dt,Math.max(-40,Math.min(40,axR)),Math.max(-40,Math.min(40,ayR)),vReal,sAt,surfOf);
+   const P=CH.pose();st.roll=VEH.type==='bike'?0:P.roll;st.dive=-P.pitch;CHS.heave=P.y;
+   if(CH.out.rumble>0.05)shake=Math.max(shake,CH.out.rumble*Math.min(1,vReal/30)*0.04);
+   st.ebrake=ebrake;st.lockR=TL.lockR;}
   st.spin+=vF*dt;
 
   // laps
@@ -2939,7 +2997,7 @@ function rsPlaceCar(p,v){Object.assign(st,{x:p.x,z:p.z,y:p.y,h:p.h,vx:p.fx*v,vz:
 // Hold on a loading screen until your ride's 3D model (and its wheels) are in, so the intro never shows stand-ins.
 function rideReady(){return !useModels||(M.model&&M.kind===VEH.kind&&(!BASE_KINDS.has(M.kind)||M.wheeled));}
 function startRace(full){
-  closeField();contacts.reset();suspension.reset();scrape=0;surfaceKind='asphalt';playerFlag=false;mudWash();
+  closeField();contacts.reset();suspension.reset();if(CHS.ch)CHS.ch.settle();CHS.heave=0;scrape=0;surfaceKind='asphalt';playerFlag=false;mudWash();
   reset();
   RSS.loading=!rideReady();RSS.loadT=0;rsSet('rs-loading',RSS.loading);if(RSS.loading)GPL.show(VEH.name+' · '+((TRACK_DB[TRK.id]&&TRACK_DB[TRK.id].game_name)||TRK.name||''));else GPL.hide();
   aiStop();resultsClose();
@@ -3224,11 +3282,17 @@ pedalPanel.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;p
 const pedalUp=e=>{if(ptrs.delete(e.pointerId))applyPedals();};
 pedalPanel.addEventListener('pointerup',pedalUp);pedalPanel.addEventListener('pointercancel',pedalUp);pedalPanel.addEventListener('lostpointercapture',pedalUp);
 pedalPanel.addEventListener('contextmenu',e=>e.preventDefault());
+{ // e-brake button: held while a finger is on it (its own pointers, so the pedals ignore it)
+  const eb=$('ebBtn'),ids=new Set(),sync=()=>{input.tEB=ids.size>0;eb.classList.toggle('on',input.tEB);};
+  eb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ids.add(e.pointerId);try{eb.setPointerCapture(e.pointerId);}catch(_){}sync();initAudio();try{rumble.enabled&&navigator.vibrate&&navigator.vibrate(30);}catch(_){}});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])eb.addEventListener(ev,e=>{e.stopPropagation();ids.delete(e.pointerId);sync();});
+}
 const BASEKEYS={ArrowLeft:'kL',KeyA:'kL',ArrowRight:'kR',KeyD:'kR',ArrowUp:'kU',KeyW:'kU',ArrowDown:'kD',KeyS:'kD',Space:'kD'};let keymap=Object.assign({},BASEKEYS);
 addEventListener('keydown',e=>{if(finished&&(e.code==='KeyP'||e.code==='Escape'))return;if(e.code==='Escape'&&menu.classList.contains('open')){menu.classList.remove('open');menuPaused=false;e.preventDefault();return;}if(e.code==='KeyP'||e.code==='Escape'){if(!e.repeat)setPause(!paused);e.preventDefault();return;}if(e.code==='KeyM'&&!e.repeat){setSound(!soundOn);return;}if(paused)return;if(GEARBOX==='manual'&&!e.repeat&&(e.code==='KeyE'||e.code==='PageUp')){input.shiftUp=true;e.preventDefault();return;}
   if(GEARBOX==='manual'&&!e.repeat&&(e.code==='KeyQ'||e.code==='PageDown')){input.shiftDown=true;e.preventDefault();return;}
+  if(e.code==='KeyE')input.kE=true;   // e-brake (hold)
   const k=keymap[e.code];if(k){input[k]=true;e.preventDefault();initAudio();}if(e.code==='KeyR'&&!RSS.active&&!finished)startRace(false);if(e.code==='KeyV'||(e.code==='KeyC'&&keymap.KeyC!=='kR'))cycleCam();});
-addEventListener('keyup',e=>{const k=keymap[e.code];if(k){input[k]=false;e.preventDefault();}});
+addEventListener('keyup',e=>{const k=keymap[e.code];if(k){input[k]=false;e.preventDefault();}if(e.code==='KeyE')input.kE=false;});
 function cycleCam(){camIdx=(camIdx+1)%CAMS.length;$('camBtn').textContent='CAM: '+CAMS[camIdx].n;M.body.visible=true;}
 $('camBtn').addEventListener('click',cycleCam);
 // Pocket Player: Select (and Y in automatic) changes the view; the Pocket reads the gearbox to label X / Y for manual shifting.
@@ -3245,6 +3309,8 @@ window.GP747Pocket={
     if(action==='up')input.shiftUp=true;
     if(action==='down')input.shiftDown=true;
   },
+  // e-brake from the cabinet Pocket (when it gains a button for it): true while held
+  ebrake(on){pocketDrive.eb=!!on;},
   drive(steer,gas,brake){
     const starting=(steer!==null&&pocketDrive.steer===null)
       ||(gas>0&&pocketDrive.gas===0)||(brake>0&&pocketDrive.brake===0);
@@ -3273,6 +3339,10 @@ function setGripAssist(i,say){GRIPA.i=i;GRIPA.k=GRIPA_LEVELS[i].k;try{localStora
   const b=$('gripBtn');if(b)b.textContent='TRACK GRIP ASSIST: '+GRIPA_LEVELS[i].n;if(say)showMsg('GRIP ASSIST · '+GRIPA_LEVELS[i].n,GRIPA_LEVELS[i].d,1800);}
 function updGear(){$('gearBtn').textContent='GEARBOX: '+(GEARBOX==='manual'?'MANUAL':'AUTOMATIC');document.body.classList.toggle('manual',GEARBOX==='manual');notifyPocketControls();}
 $('gameBtn').addEventListener('click',()=>{GAMEMODE=GAMEMODE==='arcade'?'trial':'arcade';GPLaunch.set('mode',GAMEMODE==='arcade'?'arcade':'time-trial');document.body.classList.toggle('trial',GAMEMODE==='trial');updGame();menuPaused=false;menu.classList.remove('open');if(paused)setPause(false);startRace(true);});
+function setSusp(t,say){CHS.tune=t;try{localStorage.setItem('heavy-gp747susp',t);}catch(_){}
+  if(CHS.ch){CHS.ch.setTune(GPChassis.PRESETS[t]);CHS.key=VEH.id+'|'+WB+'|'+t;}
+  $('suspBtn').textContent='SUSPENSION: '+t.toUpperCase();if(say)showMsg('SUSPENSION · '+t.toUpperCase(),{soft:'more pitch, roll and bounce',medium:'stiff, but you can see it work',hard:'flat and sharp, harsh over kerbs'}[t],1800);}
+$('suspBtn').addEventListener('click',()=>setSusp(SUSP_LEVELS[(SUSP_LEVELS.indexOf(CHS.tune)+1)%3],true));setSusp(CHS.tune,false);
 $('gripBtn').addEventListener('click',()=>setGripAssist((GRIPA.i+1)%GRIPA_LEVELS.length,true));setGripAssist(GRIPA.i,false);
 $('gearBtn').addEventListener('click',()=>{GEARBOX=GEARBOX==='manual'?'auto':'manual';GPLaunch.set('transmission',GEARBOX==='manual'?'manual':'automatic');updGear();});
 updGame();updGear();
@@ -3548,7 +3618,7 @@ addEventListener('gamepadconnected',e=>{padName=e.gamepad.id;showMsg('CONTROLLER
 addEventListener('gamepaddisconnected',()=>{input.padActive=false;input.padGas=input.padBrake=0;padLook=false;});
 function pollPad(dt){
   const pads=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const p of pads)if(p&&p.connected){g=p;break;}
-  if(!g){input.padGas=input.padBrake=0;input.padActive=false;padLook=false;return;}
+  if(!g){input.padGas=input.padBrake=0;input.pEB=false;input.padActive=false;padLook=false;return;}
   if(ctlOpen){padPrev=g.buttons.map(b=>b.pressed);input.padGas=input.padBrake=0;input.padActive=false;return;}
   const dz=v=>Math.abs(v)<PAD_DZ?0:Math.sign(v)*(Math.abs(v)-PAD_DZ)/(1-PAD_DZ);
   const btn=i=>g.buttons[i]?(g.buttons[i].value||(g.buttons[i].pressed?1:0)):0;
@@ -3563,6 +3633,7 @@ function pollPad(dt){
   const FA=GPPad.phys(0),FB=GPPad.phys(1),FX=GPPad.phys(2),FY=GPPad.phys(3);
   input.padGas=Math.max(btn(PAD_BIND.gas),dflt&&btn(FA)>0.5?1:0);
   input.padBrake=Math.max(btn(PAD_BIND.brake),dflt&&btn(FB)>0.5?1:0);
+  input.pEB=btn(10)>0.5||(GEARBOX!=='manual'&&btn(FX)>0.5);   // e-brake: L3, or X / Square in automatic (X shifts in manual)
   if(input.padGas>0||input.padBrake>0){initAudio();}
   const rx=dz(RS?RS[0]:(g.axes[2]||0)),ry=dz(RS?RS[1]:(g.axes[3]||0));
   padLook=rx!==0||ry!==0;
@@ -3620,6 +3691,31 @@ function placedSample(x,y){
     if(Math.abs(lx)<=w/2+10&&Math.abs(ly)<=h/2+10){const lv=Math.ceil((0.25+0.75*Math.min(1,Math.max(0,0.5-ly/h)))*10-1e-6)/10;return k==='gas'?{g:lv,b:0}:{g:0,b:lv};}}
   return {g:0,b:0};
 }
+// ---- built-in Pocket Player deck: the race view (and its HUD) moves into a #stage the deck fits into its screen ----
+// #stage gets a transform while the deck is on, so the HUD's position:fixed pieces pin to the screen, not the window.
+const DECK={d:null,stage:null,moved:[],on:false,
+  set(on){if(on===this.on)return;this.on=on;const st0=this.stage;
+    if(on){for(const m of this.moved)st0.appendChild(m.el);document.body.classList.add('pp-deck');}
+    else{for(const m of this.moved)m.parent.insertBefore(m.el,m.next&&m.next.parentNode===m.parent?m.next:null);document.body.classList.remove('pp-deck');}
+    this.d.setOn(on);this.d.showButton('down',GEARBOX==='manual');this.d.showButton('up',GEARBOX==='manual');
+    if(!on){pocketDrive.steer=null;pocketDrive.gas=pocketDrive.brake=0;pocketDrive.eb=false;}
+    setTimeout(fitView,0);}};
+function pocketDeck(){
+  if(DECK.d)return DECK.d;if(!window.GPPocketDeck)return null;
+  const stage=document.createElement('div');stage.id='stage';document.body.appendChild(stage);DECK.stage=stage;
+  for(const id of ['view','mini','hud','corner','msg','strip','posHud','qcPit','menuBtn','pauseBtn','muteBtn','fsBtn','volPop','mWheel','mCentre']){
+    const el=$(id);if(el)DECK.moved.push({el,parent:el.parentNode,next:el.nextSibling});}
+  DECK.d=GPPocketDeck.mount({stage,title:'747 GP · '+((TRK&&TRACK_DB[TRK.id]&&TRACK_DB[TRK.id].game_name)||(TRK&&TRK.name)||'RACE').toUpperCase(),ebrake:true,
+    reach:()=>100,pedalValue:(k,t)=>0.25+0.75*t,
+    onTouch:()=>{initAudio();if(audio&&audio.ac.state==='suspended')audio.ac.resume();rsSkip();},
+    sysLeft:[['reset','RESET'],['view','VIEW']],sysRight:[['down','GEAR −'],['up','GEAR +'],['start','START']],
+    buttons:{reset:()=>{if(!RSS.active&&!finished)startRace(false);},view:()=>cycleCam(),down:()=>{input.shiftDown=true;},up:()=>{input.shiftUp=true;},
+      start:()=>{if(!finished)setPause(!paused);}}});
+  return DECK.d;}
+function deckFrame(){
+  if(!DECK.on)return;const o=DECK.d.input();
+  pocketDrive.steer=o.steerActive?o.steer:null;pocketDrive.gas=o.gas;pocketDrive.brake=o.brake;pocketDrive.eb=o.ebrake;
+  DECK.d.render(input.gasS,input.brakeS,!!st.ebrake);}
 // The jerm747.games cabinet (same origin, Pocket loaded) that hosts this page, or null when played on its own.
 function gpPocketHost(){try{const w=window.parent;if(w&&w!==window&&w.Jerm747PocketHost)return w;}catch(_){}return null;}
 function ctlApply(){
@@ -3631,7 +3727,10 @@ function ctlApply(){
   // leave a full-screen race with no controls). Outside the cabinet there is no Pocket, so touch pads stay.
   const pocketHost=gpPocketHost();
   if(sch==='pocket'&&pocketHost){try{pocketHost.postMessage({type:'jerm747-pocket',on:true},location.origin);}catch(_){}}
-  const pocketMissing=sch==='pocket'&&!pocketHost;
+  // Outside the cabinet (Hover Deck, a plain browser), the built-in 747 Pocket Player deck (ui/pocket-deck.js) takes over.
+  const deck=sch==='pocket'&&!pocketHost?pocketDeck():null;
+  const pocketMissing=sch==='pocket'&&!pocketHost&&!deck;
+  if(DECK.d)DECK.set(!!deck);
   setTouch(sch!=='touch'&&!pocketMissing,false);
   document.body.classList.toggle('pocket-drive',sch==='pocket'&&!pocketMissing);
   if(pocketMissing&&!ctlApply.warned){ctlApply.warned=true;setTimeout(()=>showMsg('POCKET PLAYER','lives on jerm747.games · touch pedals for now',2600),900);}
@@ -3697,7 +3796,7 @@ resultsNav.active=false;
 startRace(true);
 loadVeg().then(ok=>{if(ok){roadTexCache[RW]=null;buildTrackMeshes();}if(!running&&!RSS.active)startRace(false);});
 // debug/test hook (harmless)
-window.__gp={finish:()=>finishRace(),AI,RL,RLV,st,get T(){return T;},get S(){return S;},get DS(){return DS;},get results(){return lastResult;},set noWalls(v){NOWALL=v;},get veg(){return VEG.ready;},get vegCount(){let n=0;trackGroup.children.forEach(c=>{if(c.isInstancedMesh!==undefined&&c.count)n+=0;});return trackGroup.children.length;},get M(){return M;},get st(){return st;},input,get T(){return T;},get S(){return S;},get lap(){return lap;},get best(){return best;},get RW(){return RW;},loadTrack,setClass};
+window.__gp={finish:()=>finishRace(),AI,RL,RLV,st,CHS,input,pocketDrive,step:dt=>step(dt),green:()=>{RSS.loading=false;rsGreen();RSS.active=false;},get T(){return T;},get S(){return S;},get DS(){return DS;},get results(){return lastResult;},set noWalls(v){NOWALL=v;},get veg(){return VEG.ready;},get vegCount(){let n=0;trackGroup.children.forEach(c=>{if(c.isInstancedMesh!==undefined&&c.count)n+=0;});return trackGroup.children.length;},get M(){return M;},get st(){return st;},input,get T(){return T;},get S(){return S;},get lap(){return lap;},get best(){return best;},get RW(){return RW;},loadTrack,setClass};
 let last=performance.now(),renderFails=0,offT=0;
 function respawnAt(i){const p=T[i];Object.assign(st,{x:p.x,z:p.z,y:p.y,h:Math.atan2(p.tx,p.tz),vx:0,vz:0,vF:0,vR:0,lat:0,yawRate:0,roll:0,pitch:0,slip:0,swerve:0,unlock:0});camInit=false;}
 const glarePoint=new THREE.Vector3(),glare={x:0,y:0,amount:0,tint:[1,.94,.82]};
@@ -3705,6 +3804,7 @@ const renderLook=window.GPVisuals?GPVisuals.createRenderer(THREE,renderer,scene,
 function frame(now){
   const elapsedGP=now-last;
   const dt=Math.min(0.033,(now-last)/1000);last=now;
+  deckFrame();
   if(!paused && dt>0){mouseSpring(dt);if(!rsStep(dt)){
       // Advance both clocks together before classifying a same-frame finish.
       const sub=dt/5;
@@ -3728,6 +3828,7 @@ function frame(now){
   M.car.position.set(st.x,st.y,st.z);
   M.car.rotation.y=st.h;
   M.body.rotation.x=-st.pitch+st.dive+suspension.pitch;M.body.rotation.z=st.roll+st.bankRoll+suspension.roll;
+  {const u=M.body.userData;if(u.baseY===undefined)u.baseY=M.body.position.y;M.body.position.y=u.baseY+CHS.heave;}
   if(VEH.type==='bike'){const lean=st.steer*Math.min(1,Math.abs(st.vF)/25)*0.62;/* into the turn: steer>0 = left, +z roll = left side down */st.lean=(st.lean||0)+(lean-(st.lean||0))*Math.min(1,dt*8);M.body.rotation.z+=st.lean;}
   for(const w of M.wheels)w.spin.rotation.x=st.spin/w.r;
   if(M.wheelMat&&M.wheels[0])wheelBlur(M.wheelMat,Math.abs(st.vF||0)/M.wheels[0].r);
