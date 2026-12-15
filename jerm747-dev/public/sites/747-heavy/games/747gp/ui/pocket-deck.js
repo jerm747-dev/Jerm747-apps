@@ -114,6 +114,32 @@ const CSS=`
   .pp-wing{padding-top:6px}
   .pp-pedals{max-height:none}
 }
+/* Bold carbon grips, with a baked 96 px repeating twill tile. */
+.pp.carbon{--pp-dim:#c2c8cf;--scale:32px;--edge:calc(var(--pp-wing) + var(--pp-pad)*1.8)}
+.carbon .pp-shell{background:linear-gradient(#4c5156,#16191c 7%,#08090b 92%,#26282a);isolation:isolate}
+.carbon .pp-shell:before,.carbon .pp-shell:after{
+content:'';position:absolute;top:0;bottom:0;width:var(--edge);height:auto;opacity:1;z-index:-1;pointer-events:none;
+background:
+linear-gradient(0deg,#000b,transparent 9%,transparent 87%,#daeaff14 97%,#fcffff4a),
+linear-gradient(90deg,#020306cf,#05070c59 7%,#acbfce24 20%,#cad8ef08 45%,transparent 75%,#0006 96%,#e2ecff42 97%,#05070b 99%),
+linear-gradient(104deg,#0006 0%,#0002 14%,#d1e4ff34 24%,#ebf5ff4a 25%,#ffffff0f 25.6%,transparent 42%,#0004 75%),
+url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAAAXNSR0IArs4c6QAABPBJREFUeF7tndlOG0EQRWm2ByMc4wUTZYOwiCTK//+QLRaxCokHsHFULWrSHtsiCn0G3RGWRhmbqJP0dVXf7jpTCc1WZ7L0/Aoh+O3Ur6/5fDQaFWO9Zpz0L5SO4+OPx+OltbW1eNm9Xaurq/Gye/t9/t7u/f3Kykq8t8vu7Xp8fIyX3fuLGj90tz9GAYjJsXF9gqjx7+/v4xw9PT3FyfcJdwHss3TC7efl9zbZqQB2b58tLy8XAlDjFwJQUZBGACF0WQCf8P8VwATyCJgnQO7xw6cvu0UKIkQoC5BbhJubm6XJZFJEwEsTZD/3b7ynpDQCygJY5KLj7+0fTQmQO1XQEXB+fh6/N+UcbX+upyS7T9eENOd7SjIR7P5f14Bc44dvewfSEXBxcaEtwOeve9KL8PX19VwBZFyQpaDcaSe1jBaq5PiegiiX4v8WavxwdPxLWoDhcDhlQ19ahF+yoZW7oP3DY+mN2NnZGetSaBe0+/1wZhHOaRUtF8975UpLl5eX2ovwwdEPaRt6enqqLcDxz9/SKWgwGGi7oLpEAOVScBdUlzXABXh3QaWTVfo42vYB6FkN7YLU9wEnJyfai7D6Tvj9LKhk8sv+ni7I3N7earsg9dPQq6sr7YqYej3AU5CsC1KviN3d3Wm7IC/KE+XItChPjf/w8KDtgtSpCHkBquKCKK6G5nZSk5frBDcdB+eC1Lmd9fX1qAEx+XFceg1Q53ZcAGoNw7kgdW5nc3Nzpp6UMxoCvQ9Q53ba7faUADknP6YgeiesflbTarXYCKC5IHVux1NQ7m9+sabQp6Hq3I6lIGryYwqi6wHq3E6/32cFoLkgdW6n2+0WawARCYGuCatzO/MW4awbM5qKUOd20gjIOvHPj4MFmgtS53Z2dnbYFFRVBKhyO3gEVLUGqFas8DWAdkHq3E6n02FTEL0PUOd2er0euw+gd8J1OAsi/H9xFEGfBalzOxsbG2xBhj4NVed2ms0mexpK1wPUuZ2yC8qdjvCKmDq302g02Aiga8Lq2EjaLwI5iqC5oLoIkDv1FC7IuaB3budvppnXj4j49scxXQDVsxqa26Hx+hkB1J6xorkduttL+LDVnSg/Y0VzO3S/oyiA5SLVfjs0t1NJBCgLQHM7bxYBKv12aG4HX4Q9Bam6IJrbofsdFWuAasWK5nZwAVrtnrQLorkd+kn/YALUbRHOuWul+x3JC0BTC7gNXRQBKi6I5nYqS0GqLqg2EaDqgmhuB18Dtjrb0i6I5nbwFGQCKLsgmtvB9wHqAlgKoqpV9sV8MwFUXBDN7eBnQR4Bqi6I5nbw09CyAGoVMZrbwTdi7W5f2gXR3A4eASaAsguiuZ1KIqAOAlBOCF+Eq+KCcp5QVsntuAAUN4VzQercDt3vCOeC1Lkdut8RzgWpczt4vyOaC1Lnduh+RziYpc7t0M+4LRQg11mQOrdD9zuawVJy/2+k6twO3e8I54LUuR2631GkIkg6Wp3bwfsd0VyQes2W7neEc0Hq1ALd72ihALlckDq3Q/c7KgSgKmJ1iQBqfmYEyF0Rq8saQHFTgeaC1LkdvN8RjaWoczt0v6MYAWRFTJ3bwc+CFgmQywWpczt0v6MiAqhVXp3bofsdzQhAu6DcxXOaWqD7HQWaC1LndvB+RzQXpM7t0O12YgSQLsgFyJ16vLkMze3QAvwBIgFQMv/OsH0AAAAASUVORK5CYII=) 0 0/var(--scale) var(--scale);
+box-shadow:inset 2px 2px 2px #ffffff40,inset 0 -5px 7px #000c;
+border-radius:0 18px 18px 0}
+.carbon .pp-shell:before{left:0;width:calc(var(--edge) + env(safe-area-inset-left))}
+.carbon .pp-shell:after{left:auto;right:0;transform:scaleX(-1);width:calc(var(--edge) + env(safe-area-inset-right))}
+.carbon .pp-wing{text-shadow:0 1px 2px black}
+.carbon .pp-mark{padding-left:6px}
+.carbon .pp-mark b{color:#ffae52;background:none}
+.carbon .pp-well,.carbon .pp-track{box-shadow:inset 0 5px 10px #000,0 0 0 2px #070809,0 1px 0 3px #ffffff45,0 0 0 6px #080a0c85,0 6px 12px #0009}
+.carbon .pp-cap{background:radial-gradient(circle at 50% 30%,#494c52,#232528 68%,#101115 72%);box-shadow:inset 0 2px 2px #ffffff50,0 4px 0 #08090b,0 8px 10px #000d}
+.carbon .pp-sys button i{box-shadow:0 0 0 2px #050608,0 1px 0 3px #ffffff32,inset 0 1px 1px #fff6}
+.carbon .pp-bezel{box-shadow:0 0 0 1px #75797e,0 0 0 3px #050608,0 3px 7px black}
+@media(orientation:portrait){
+.pp.carbon{--edge:50%}
+.carbon .pp-shell:before,.carbon .pp-shell:after{top:calc(52% + 2px);border-radius:16px 12px 0 0;width:50%}
+}
+
 `;
 
 // system buttons: [[id, label], ...]; 'start' gets the orange cap
@@ -121,7 +147,7 @@ const sysHTML=list=>list.map(([id,label])=>`<button type="button"${id==='start'?
 function mount(opts){
   opts=opts||{};
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
-  const el=document.createElement('div');el.className='pp';el.setAttribute('aria-label','747 Heavy controller');
+  const el=document.createElement('div');el.className='pp carbon';el.setAttribute('aria-label','747 Heavy controller');
   el.innerHTML=`<div class="pp-shell">
     <div class="pp-wing pp-left">
       <div class="pp-mark"><span class="pp-flag" aria-hidden="true"></span><span>747 <b>HEAVY</b></span></div>
@@ -246,3 +272,4 @@ function mount(opts){
 }
 window.GPPocketDeck={mount};
 })();
+
