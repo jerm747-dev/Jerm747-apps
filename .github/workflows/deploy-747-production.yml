@@ -1,0 +1,120 @@
+name: Publish 747 production
+run-name: Publish ${{ inputs.site }}${{ inputs.dry_run && ' (dry run)' || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      site:
+        description: Production domain
+        required: true
+        type: choice
+        options: [747gp.com, 747heavy.com]
+      dry_run:
+        description: Check FTPS access and list changes without uploading
+        type: boolean
+        default: true
+      full_upload:
+        description: Send all files even if previously published
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-websites
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (inputs.site == '747gp.com' || inputs.site == '747heavy.com')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SITE: ${{ inputs.site }}
+      DRY: ${{ inputs.dry_run }}
+      RECORD: production-${{ inputs.site }}.sha256
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            .github/scripts
+            jerm747-dev/public/sites/747-heavy
+
+      - name: Prepare standalone site
+        run: |
+          set -euo pipefail
+          src=jerm747-dev/public/sites/747-heavy
+          test -s "$src/games/747gp/race.html"
+          mv "$src/games/747gp" "$RUNNER_TEMP/gp"
+          if [[ "$SITE" == 747gp.com ]]; then
+            mv "$RUNNER_TEMP/gp" release
+            test -s release/intro/launch.js
+          else
+            mv "$src" release
+            test -s release/data/library.json
+            test -s release/games/wave-run-747/index.html
+            test ! -e release/games/747gp
+          fi
+          test -s release/index.html
+          if grep -rl '^version https://git-lfs.github.com/spec/v1$' release; then
+            echo "::error::Unresolved Git LFS pointers in release"
+            exit 1
+          fi
+
+      - name: Install FTPS client
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - uses: actions/cache/restore@v4
+        if: ${{ !inputs.full_upload }}
+        with:
+          path: ${{ env.RECORD }}
+          key: prod-v1-${{ inputs.site }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: prod-v1-${{ inputs.site }}-
+
+      - name: Verify scoped account and publish changed files
+        env:
+          FTP_HOST: ${{ secrets.GODADDY_FTP_HOST }}
+          FTP_USER: ${{ secrets[format('GODADDY_{0}_FTP_USER', inputs.site == '747gp.com' && 'GP' || 'HEAVY')] }}
+          FTP_PASSWORD: ${{ secrets[format('GODADDY_{0}_FTP_PASSWORD', inputs.site == '747gp.com' && 'GP' || 'HEAVY')] }}
+          FTP_DIR: ${{ secrets[format('GODADDY_{0}_DIR', inputs.site == '747gp.com' && 'GP' || 'HEAVY')] }}
+          FTP_VERIFY_CERT: 'yes'
+        run: |
+          set -euo pipefail
+          : "${FTP_HOST:?Missing GODADDY_FTP_HOST}" "${FTP_PASSWORD:?Missing production password}"
+          if [[ "$FTP_USER" != "admin@$SITE" || "$FTP_DIR" != "/" ]]; then
+            echo "::error::Expected the dedicated admin account for $SITE and its scoped root directory."
+            exit 1
+          fi
+          LFTP_PASSWORD="$FTP_PASSWORD" lftp --env-password -u "$FTP_USER" "$FTP_HOST" <<'LFTP'
+          set cmd:fail-exit yes
+          set net:max-retries 2
+          set net:timeout 30
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ssl:verify-certificate yes
+          cls -1 / > /dev/null
+          bye
+          LFTP
+          bash .github/scripts/ftp-upload.sh release "$RECORD" new-record.txt "$DRY"
+          mv new-record.txt "$RECORD"
+
+      - name: Verify public HTTPS pages
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          extra=data/library.json
+          if [[ "$SITE" == 747gp.com ]]; then extra=race.html; fi
+          for page in index.html "$extra"; do
+            url="https://$SITE/${page#index.html}?release=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+            curl -fsS --retry 3 --max-time 60 "$url" -o "$RUNNER_TEMP/live"
+            cmp "release/$page" "$RUNNER_TEMP/live"
+          done
+          echo "Verified https://$SITE/ and $extra at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/cache/save@v4
+        if: ${{ !inputs.dry_run }}
+        with:
+          path: ${{ env.RECORD }}
+          key: prod-v1-${{ inputs.site }}-${{ github.run_id }}-${{ github.run_attempt }}
