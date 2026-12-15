@@ -169,7 +169,10 @@
   byId('studio').addEventListener('click', advanceOpening);
   card.addEventListener('click', advanceOpening);
 
-  if (location.hash === '#setup' || location.hash === '#mode') {
+  if (location.hash === '#title') {   // from the end of a proving straight run: straight to the title screen
+    readyToStart = true;
+    show('title');
+  } else if (location.hash === '#setup' || location.hash === '#mode') {
     readyToStart = true;
     show('setup');
   } else {
