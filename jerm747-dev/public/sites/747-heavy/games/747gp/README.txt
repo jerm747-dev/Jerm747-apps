@@ -42,6 +42,9 @@ Lighting and sky (proving straight)
   Post pass (visuals/render.js, now also on the proving straight): sun shafts through the stands and
   towers, and a Black depth setting in the colour grade (visuals/look.js). Shadows are separate work:
   sky.js never touches shadow settings; aim shadows from sky.sunDir.
+  Races use the same sky now: each track's sky colour tints it, and Day to Dusk moves the sun through it
+  (warmer light, longer shadows). Proving straight: Menu > SHADOWS = Sun (dynamic shadows that follow
+  the car, same setup as the race) or Contact only.
 
 1.3
   Touch controls: Pro is the default. Settings > TOUCH STYLE switches to Classic (original).
