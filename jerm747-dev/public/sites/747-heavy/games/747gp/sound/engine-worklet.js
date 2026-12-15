@@ -7,6 +7,12 @@
 // bank, run through a resonant low-pass (the muffler), a short comb
 // (the pipe length), soft saturation, then panned left/right.
 //
+// Sub layer (`sub`): two sines locked to the crank, one at the firing
+// frequency and one an octave under it, riding the pulse envelope. It
+// adds weight and a smooth floor under the note without smearing it:
+// each sine fades out below ~30 Hz (no flab) and above ~400 Hz (at high
+// revs the pulses carry the low end on their own).
+//
 // Uneven firing per bank (cross-plane V8, 270° twins) + per-cylinder
 // "lope" (big-cam idle) is what gives the wub-wub. Nothing is sampled.
 //
@@ -97,6 +103,8 @@ class EngineCore {
     this.hpN = 0; this.hpNx = 0; this.lpN = 0; this.envAbs = 0;
     // whine
     this.whPh = 0;
+    // sub layer
+    this.subEnv = 0; this.subW1 = 0; this.subW2 = 0;
     // DC blockers L/R
     this.dcxL = 0; this.dcyL = 0; this.dcxR = 0; this.dcyR = 0;
     // limiter chop
@@ -152,6 +160,10 @@ class EngineCore {
     const intake = p.intake || 0;
     const wh = p.whine;
     const gain = p.gain || 1;
+    const subAmt = p.sub || 0;
+    // crank orders: firing frequency = n/2 orders; the octave under it = n/4
+    const subO1 = n / 2, subO2 = n / 4;
+    const band = (f) => { const lo = Math.max(0, Math.min(1, (f - 28) / 22)), hi = Math.max(0, Math.min(1, (420 - f) / 240)); return lo * lo * (3 - 2 * lo) * hi; };
 
     for (let i = 0; i < frames; i++) {
       if ((this.ctrl++ & 31) === 0) this.updateFilters();
@@ -229,6 +241,19 @@ class EngineCore {
       // body / felt rumble — low-passed sum of all pulses, centered
       const bo = this.body.lp(bodySum) * bodyAmt;
       outL += bo; outR += bo;
+
+      // sub: crank-locked sines under the note, following the pulse envelope (so they breathe with lope and lift)
+      if (subAmt > 0) {
+        if ((this.ctrl & 31) === 1) {
+          const crankHz = this.rpm / 60;
+          this.subW1 = band(crankHz * subO1);
+          this.subW2 = band(crankHz * subO2) * 0.8;
+        }
+        this.subEnv += (Math.min(1.5, absSum) - this.subEnv) * 0.004;
+        const ph = this.theta * TAU / 360;
+        const sv = (Math.sin(ph * subO1) * this.subW1 + Math.sin(ph * subO2) * this.subW2) * subAmt * amp * (0.45 + 0.55 * this.subEnv);
+        outL += sv; outR += sv;
+      }
 
       // intake / mechanical hiss, gated by the pulses
       this.envAbs += (absSum - this.envAbs) * 0.01;

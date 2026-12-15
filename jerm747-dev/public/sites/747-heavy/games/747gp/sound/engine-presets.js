@@ -28,6 +28,7 @@
 //   lope        big-cam idle wobble (0–1), fades out by lopeFade rpm
 //   cylVar      fixed per-cylinder imbalance (adds character)
 //   body/bodyHz the low rumble you feel more than hear
+//   sub         crank-locked sines at the firing frequency + an octave under (weight, kept tight)
 //   intake      induction / mechanical hiss
 //   whine       {ratio × crank speed, amt, load} — blower, turbo, gears
 //   pops        overrun crackle chance per firing when you lift
@@ -67,7 +68,7 @@ export const PRESETS = {
     lpBase: 300, lpPerK: 220, lpLoad: 900, q: 1.1,
     pipeMs: [2.2], pipeFb: 0.35, drive: 1.6,
     lope: 0.05, cylVar: 0.04, body: 0.25, bodyHz: 110,
-    intake: 0.10, pops: 0.05, rpmLag: 0.04,
+    intake: 0.10, pops: 0.05, rpmLag: 0.04, sub: 0.14,
   },
   car600_v6: {
     name: 'Class 600 · V6', layout: 'v6', seed: 601,
@@ -76,7 +77,7 @@ export const PRESETS = {
     lpBase: 260, lpPerK: 200, lpLoad: 1000, q: 1.3,
     pipeMs: [3.1, 3.3], pipeFb: 0.35, drive: 1.7,
     lope: 0.08, cylVar: 0.06, body: 0.35, bodyHz: 95,
-    intake: 0.08, pops: 0.06, rpmLag: 0.045,
+    intake: 0.08, pops: 0.06, rpmLag: 0.045, sub: 0.2,
   },
   car1200_v8: {
     name: 'Class 1200 · V8 (cross-plane)', layout: 'v8cross', seed: 1201,
@@ -85,7 +86,7 @@ export const PRESETS = {
     lpBase: 200, lpPerK: 160, lpLoad: 900, q: 1.4,
     pipeMs: [3.8, 4.1], pipeFb: 0.4, drive: 1.9,
     lope: 0.18, lopeFade: 2400, jitterDeg: 8, cylVar: 0.08, body: 0.55, bodyHz: 85,
-    intake: 0.06, pops: 0.08, rpmLag: 0.05,
+    intake: 0.06, pops: 0.08, rpmLag: 0.05, sub: 0.3,
   },
   car1800_v10: {
     name: 'Class 1800 · V10', layout: 'v10', seed: 1801,
@@ -94,7 +95,7 @@ export const PRESETS = {
     lpBase: 320, lpPerK: 260, lpLoad: 1400, q: 1.3,
     pipeMs: [2.6, 2.8], pipeFb: 0.35, drive: 1.8,
     lope: 0.06, cylVar: 0.05, body: 0.35, bodyHz: 90,
-    intake: 0.10, pops: 0.10, rpmLag: 0.04,
+    intake: 0.10, pops: 0.10, rpmLag: 0.04, sub: 0.2,
   },
   sleeper1800_v8: {
     name: 'Sleeper · Blown big-cam V8', layout: 'v8cross', seed: 1802,
@@ -103,7 +104,7 @@ export const PRESETS = {
     lpBase: 170, lpPerK: 150, lpLoad: 900, q: 1.6,
     pipeMs: [4.4, 4.7], pipeFb: 0.45, drive: 2.3,
     lope: 0.65, lopeFade: 2600, jitterDeg: 14, cylVar: 0.12, body: 0.9, bodyHz: 75,
-    intake: 0.06, whine: { ratio: 9.5, amt: 0.05, load: 0.8 }, pops: 0.18, rpmLag: 0.055,
+    intake: 0.06, whine: { ratio: 9.5, amt: 0.05, load: 0.8 }, pops: 0.18, rpmLag: 0.055, sub: 0.38,
   },
   f1_v10: {
     name: 'F1 · Short-stroke V10', layout: 'v10', seed: 1,
@@ -112,7 +113,7 @@ export const PRESETS = {
     lpBase: 900, lpPerK: 260, lpLoad: 3000, q: 1.2,
     pipeMs: [0.9, 1.0], pipeFb: 0.28, drive: 1.7,
     lope: 0, cylVar: 0.03, body: 0.15, bodyHz: 160,
-    intake: 0.18, whine: { ratio: 4.25, amt: 0.03, load: 0.5 }, pops: 0.12, rpmLag: 0.02,
+    intake: 0.18, whine: { ratio: 4.25, amt: 0.03, load: 0.5 }, pops: 0.12, rpmLag: 0.02, sub: 0.06,
   },
 
   // Motorcycles — twins, perking up with class
@@ -123,7 +124,7 @@ export const PRESETS = {
     lpBase: 450, lpPerK: 260, lpLoad: 1200, q: 1.2,
     pipeMs: [1.8], pipeFb: 0.3, drive: 1.5,
     lope: 0.06, cylVar: 0.05, body: 0.2, bodyHz: 130,
-    intake: 0.14, pops: 0.10, rpmLag: 0.025,
+    intake: 0.14, pops: 0.10, rpmLag: 0.025, sub: 0.08,
   },
   moto600_twin: {
     name: 'Moto 600 · 270° twin', layout: 'twin270', seed: 602,
@@ -132,7 +133,7 @@ export const PRESETS = {
     lpBase: 480, lpPerK: 300, lpLoad: 1500, q: 1.25,
     pipeMs: [1.6], pipeFb: 0.3, drive: 1.6,
     lope: 0.10, cylVar: 0.06, body: 0.25, bodyHz: 120,
-    intake: 0.14, pops: 0.14, rpmLag: 0.022,
+    intake: 0.14, pops: 0.14, rpmLag: 0.022, sub: 0.1,
   },
   moto1200_twin: {
     name: 'Moto 1200 · Big 270° twin', layout: 'twin270', seed: 1202,
@@ -141,7 +142,7 @@ export const PRESETS = {
     lpBase: 520, lpPerK: 330, lpLoad: 1800, q: 1.3,
     pipeMs: [1.4], pipeFb: 0.32, drive: 1.8,
     lope: 0.10, cylVar: 0.06, body: 0.3, bodyHz: 110,
-    intake: 0.15, pops: 0.16, rpmLag: 0.02,
+    intake: 0.15, pops: 0.16, rpmLag: 0.02, sub: 0.12,
   },
   moto1800_twin: {
     name: 'Moto 1800 · Screaming twin', layout: 'twin270', seed: 1803,
@@ -150,7 +151,7 @@ export const PRESETS = {
     lpBase: 600, lpPerK: 380, lpLoad: 2200, q: 1.4,
     pipeMs: [1.2], pipeFb: 0.32, drive: 2.0,
     lope: 0.08, cylVar: 0.05, body: 0.3, bodyHz: 110,
-    intake: 0.16, pops: 0.20, rpmLag: 0.018,
+    intake: 0.16, pops: 0.20, rpmLag: 0.018, sub: 0.1,
   },
 };
 
@@ -163,7 +164,7 @@ function asTruck(base, name, seed) {
     pulseDeg: base.pulseDeg * 1.12, lpBase: base.lpBase * 0.8, lpPerK: base.lpPerK * 0.8,
     lpLoad: base.lpLoad * 0.75, body: base.body * 1.3 + 0.1, bodyHz: 70,
     pipeMs: base.pipeMs.map((m) => m * 1.25), drive: base.drive * 1.1,
-    lope: (base.lope || 0) + 0.08, rpmLag: 0.08,
+    lope: (base.lope || 0) + 0.08, rpmLag: 0.08, sub: (base.sub || 0) * 1.25,
     whine: { ratio: 38, amt: 0.018, load: 0.9 },
   };
 }
