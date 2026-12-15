@@ -232,11 +232,11 @@ function browser_of(string $ua): string {
     return 'Other';
 }
 
-function record_event(string $type, string $path, string $ref, string $project = ''): void {
+function record_event(string $type, string $path, string $ref, string $project = '', string $site = 'jerm747.dev'): void {
     $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
     if (is_bot($ua)) return;
     $day = gmdate('Y-m-d');
-    $visitor = substr(hash('sha256', day_salt($day) . ($_SERVER['REMOTE_ADDR'] ?? '') . $ua), 0, 12);
+    $visitor = substr(hash('sha256', day_salt($day) . ($site === 'jerm747.dev' ? '' : $site) . ($_SERVER['REMOTE_ADDR'] ?? '') . $ua), 0, 12);
     $refHost = '';
     if ($ref !== '') {
         $host = strtolower((string)parse_url($ref, PHP_URL_HOST));
@@ -247,6 +247,7 @@ function record_event(string $type, string $path, string $ref, string $project =
         'path' => mb_substr($path, 0, 120), 'ref' => $refHost,
         'dev' => device_of($ua), 'br' => browser_of($ua),
     ];
+    if ($site !== 'jerm747.dev') $row['site'] = $site;
     if ($project !== '') $row['p'] = mb_substr($project, 0, 80);
     file_put_contents(data_dir('analytics') . "/$day.jsonl", json_encode($row, JSON_UNESCAPED_SLASHES) . "\n", FILE_APPEND | LOCK_EX);
 }
@@ -272,10 +273,17 @@ function top_counts(array $values, int $limit = 8): array {
     return $out;
 }
 
-function build_stats(int $days, string $tz = 'America/New_York'): array {
+const TRAFFIC_SITES = ['jerm747.dev', '747heavy.com', '747gp.com'];
+
+function traffic_rows(array $rows, string $site): array {
+    // Existing portal records predate the site field.
+    return array_filter($rows, fn($r) => ($r['site'] ?? 'jerm747.dev') === $site);
+}
+
+function build_stats(int $days, string $tz = 'America/New_York', string $site = 'jerm747.dev'): array {
     $zone = new DateTimeZone($tz);
     $since = time() - $days * 86400;
-    $rows = read_events($since);
+    $rows = traffic_rows(read_events($since), $site);
     $views = array_values(array_filter($rows, fn($r) => $r['type'] === 'view'));
     $launches = array_values(array_filter($rows, fn($r) => $r['type'] === 'launch'));
 
@@ -315,6 +323,7 @@ function build_stats(int $days, string $tz = 'America/New_York'): array {
     }
 
     return [
+        'site' => $site,
         'days' => $days,
         'totals' => [
             'views' => count($views),
@@ -337,7 +346,8 @@ function build_stats(int $days, string $tz = 'America/New_York'): array {
 function report_text(int $hours): string {
     $s = build_stats(max(1, (int)ceil($hours / 24)));
     $since = time() - $hours * 3600;
-    $rows = read_events($since);
+    $all = read_events($since);
+    $rows = traffic_rows($all, 'jerm747.dev');
     $views = array_filter($rows, fn($r) => $r['type'] === 'view');
     $launches = array_filter($rows, fn($r) => $r['type'] === 'launch');
     $visitors = count(array_unique(array_map(fn($r) => $r['v'], $views)));
@@ -357,6 +367,18 @@ function report_text(int $hours): string {
     $list('Came from', top_counts(array_map(fn($r) => $r['ref'], $views), 6));
     $list('Devices', top_counts(array_map(fn($r) => $r['dev'], $views), 3));
     $lines[] = '';
+    foreach (['747heavy.com', '747gp.com'] as $domain) {
+        $events = traffic_rows($all, $domain);
+        $pages = array_filter($events, fn($r) => $r['type'] === 'view');
+        $lines[] = "$domain, last $hours hours";
+        $lines[] = 'Visitors (daily IDs): ' . count(array_unique(array_column($pages, 'v')));
+        $lines[] = 'Page views: ' . count($pages);
+        $lines[] = ($domain === '747gp.com' ? 'Race and proving page loads: ' : 'Game link clicks: ')
+            . count(array_filter($events, fn($r) => $r['type'] === 'launch'));
+        $list('Top pages', top_counts(array_column($pages, 'path'), 6));
+        $list('Came from', top_counts(array_column($pages, 'ref'), 6));
+        $lines[] = '';
+    }
     $lines[] = 'Full traffic: ' . SITE_URL . '/#/admin';
     return implode("\n", $lines) . "\n";
 }
