@@ -57,7 +57,7 @@ const CSS=`
 .pp-cap{position:absolute;left:50%;top:50%;width:48%;height:48%;margin:-24% 0 0 -24%;border-radius:50%;
   background:radial-gradient(circle at 50% 40%,#3b4044 0%,#26292c 55%,#1a1c1e 100%);
   box-shadow:0 6px 14px #000b,inset 0 1px 0 #ffffff30,inset 0 -2px 4px #0008,0 0 0 1px #00000080;
-  transform:translateX(var(--x,0px));transition:transform .12s cubic-bezier(.3,1.4,.5,1)}
+  transform:translate(var(--x,0px),var(--y,0px));transition:transform .12s cubic-bezier(.3,1.4,.5,1)}
 .pp-cap::before{content:'';position:absolute;inset:22%;border-radius:50%;
   background:repeating-radial-gradient(circle,#ffffff0d 0 1px,#0000 1px 4px);box-shadow:inset 0 2px 4px #0007}
 .pp.steering .pp-cap{transition:none;box-shadow:0 6px 14px #000b,inset 0 1px 0 #ffffff30,0 0 0 2px var(--pp-gas)}
@@ -87,6 +87,25 @@ const CSS=`
   background:linear-gradient(#0000,#ffffff2a 20%,#ffffff2a 80%,#0000)}
 .pp-seam::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;
   background:#2c3034;box-shadow:inset 0 1px 0 #ffffff30,0 1px 2px #000a}
+
+/* Leave carbon between the 6px recess rims, the seam and the glass.
+   Inset only the artwork so the pedal sampling area stays full width. */
+.pp-right{--inset:clamp(8px,1.1vmin,12px)}
+.pp-right .pp-pedal[data-p=brake]{padding-inline:var(--inset) 4px}
+.pp-right .pp-pedal[data-p=gas]{padding-inline:4px var(--inset)}
+.pp-right .pp-pedal{gap:10px}
+.pp-right .pp-eb{position:relative;margin-inline:var(--inset)}
+.pp-right .pp-eb::before{content:'';position:absolute;inset:0 calc(-1 * var(--inset))}
+.pp-right{gap:12px}
+@media (orientation:portrait){
+  .pp-right{padding-top:12px}
+  .pp-right .pp-pedal[data-p=brake]{padding-left:11px}
+}
+@media (max-height:300px){
+  .pp-right{gap:6px}
+  .pp-right .pp-pedal{gap:7px}
+  .pp-right .pp-track{min-height:26px}
+}
 
 /* e-brake: a wide red rocker across the top of the pedals; hold to slam all four brakes */
 .pp-eb{appearance:none;align-self:stretch;flex:none;height:clamp(30px,6.5vmin,42px);border-radius:12px;border:0;cursor:pointer;touch-action:none;
@@ -174,7 +193,7 @@ function mount(opts){
   const F={brake:P.brake.querySelector('.pp-fill'),gas:P.gas.querySelector('.pp-fill')};
   const K={brake:P.brake.querySelector('.pp-knob'),gas:P.gas.querySelector('.pp-knob')};
   const R={brake:P.brake.querySelector('b'),gas:P.gas.querySelector('b')};
-  const ptr=new Map();      // pointerId -> {type:'steer',ox} | {type:'pedal',kind,val,t}
+  const ptr=new Map();      // pointerId -> {type:'steer',ox,oy} | {type:'pedal',kind,val,t}
   const out={steer:0,steerActive:false,gas:0,brake:0,ebrake:false};
   const eb=q('.pp-eb'),ebIds=new Set();
   if(eb){
@@ -207,14 +226,15 @@ function mount(opts){
     let g=0,b=0,gt=-1,bt=-1,steer=null;
     for(const p of ptr.values()){
       if(p.type==='pedal'){if(p.kind==='gas'){g=Math.max(g,p.val);gt=Math.max(gt,p.t);}else{b=Math.max(b,p.val);bt=Math.max(bt,p.t);}}
-      else steer=p.v||0;
+      else steer=p;
     }
-    out.gas=g;out.brake=b;out.steer=steer===null?0:steer;out.steerActive=steer!==null;
+    out.gas=g;out.brake=b;out.steer=steer?steer.v:0;out.steerActive=steer!==null;
     P.gas.classList.toggle('on',gt>=0);P.brake.classList.toggle('on',bt>=0);
     if(gt>=0)K.gas.style.bottom=(gt*100).toFixed(1)+'%';
     if(bt>=0)K.brake.style.bottom=(bt*100).toFixed(1)+'%';
     el.classList.toggle('steering',out.steerActive);
-    if(!out.steerActive)cap.style.setProperty('--x','0px');
+    cap.style.setProperty('--x',steer && steer.x || '0px');
+    cap.style.setProperty('--y',steer && steer.y || '0px');
   }
 
   el.addEventListener('pointerdown',e=>{
@@ -223,7 +243,7 @@ function mount(opts){
     if(e.clientX>=pr.left-14&&e.clientX<=pr.right+14&&e.clientY>=pr.top-28&&e.clientY<=pr.bottom+28){
       const p={type:'pedal',kind:null,val:0,t:0};pedalSample(p,e.clientX,e.clientY);ptr.set(e.pointerId,p);buzz(p.kind==='brake'?12:6);
     }else if(e.clientX>=lr.left&&e.clientX<=lr.right&&e.clientY>=lr.top&&e.clientY<=lr.bottom){
-      ptr.set(e.pointerId,{type:'steer',ox:e.clientX,v:0});
+      ptr.set(e.pointerId,{type:'steer',ox:e.clientX,oy:e.clientY,v:0});
     }else return;
     try{el.setPointerCapture(e.pointerId);}catch(_){}
     opts.onTouch&&opts.onTouch();
@@ -236,7 +256,12 @@ function mount(opts){
       const reach=(opts.reach?opts.reach():100)*0.8;let dx=e.clientX-p.ox;
       if(Math.abs(dx)>reach){p.ox=e.clientX-Math.sign(dx)*reach;dx=Math.sign(dx)*reach;}   // origin follows, so reversing is instant
       const raw=dx/reach;p.v=Math.sign(raw)*Math.pow(Math.abs(raw),1.25);
-      cap.style.setProperty('--x',(raw*well.clientWidth*0.3).toFixed(1)+'px');
+      // Circular cap travel. Only horizontal displacement drives the car.
+      const dy=Math.max(-reach,Math.min(reach,e.clientY-p.oy));
+      p.oy=e.clientY-dy;
+      const scale=well.clientWidth*0.25/Math.max(reach,Math.hypot(dx,dy));
+      p.x=(dx*scale).toFixed(1)+'px';
+      p.y=(dy*scale).toFixed(1)+'px';
     }
     refresh();e.preventDefault();
   },{passive:false});
@@ -272,4 +297,3 @@ function mount(opts){
 }
 window.GPPocketDeck={mount};
 })();
-
