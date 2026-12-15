@@ -57,7 +57,7 @@ const CSS=`
 .pp-cap{position:absolute;left:50%;top:50%;width:48%;height:48%;margin:-24% 0 0 -24%;border-radius:50%;
   background:radial-gradient(circle at 50% 40%,#3b4044 0%,#26292c 55%,#1a1c1e 100%);
   box-shadow:0 6px 14px #000b,inset 0 1px 0 #ffffff30,inset 0 -2px 4px #0008,0 0 0 1px #00000080;
-  transform:translateX(var(--x,0px));transition:transform .12s cubic-bezier(.3,1.4,.5,1)}
+  transform:translate(var(--x,0px),var(--y,0px));transition:transform .12s cubic-bezier(.3,1.4,.5,1)}
 .pp-cap::before{content:'';position:absolute;inset:22%;border-radius:50%;
   background:repeating-radial-gradient(circle,#ffffff0d 0 1px,#0000 1px 4px);box-shadow:inset 0 2px 4px #0007}
 .pp.steering .pp-cap{transition:none;box-shadow:0 6px 14px #000b,inset 0 1px 0 #ffffff30,0 0 0 2px var(--pp-gas)}
@@ -88,6 +88,25 @@ const CSS=`
 .pp-seam::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;
   background:#2c3034;box-shadow:inset 0 1px 0 #ffffff30,0 1px 2px #000a}
 
+/* Leave carbon between the 6px recess rims, the seam and the glass.
+   Inset only the artwork so the pedal sampling area stays full width. */
+.pp-right{--inset:clamp(8px,1.1vmin,12px)}
+.pp-right .pp-pedal[data-p=brake]{padding-inline:var(--inset) 4px}
+.pp-right .pp-pedal[data-p=gas]{padding-inline:4px var(--inset)}
+.pp-right .pp-pedal{gap:10px}
+.pp-right .pp-eb{position:relative;margin-inline:var(--inset)}
+.pp-right .pp-eb::before{content:'';position:absolute;inset:0 calc(-1 * var(--inset))}
+.pp-right{gap:12px}
+@media (orientation:portrait){
+  .pp-right{padding-top:12px}
+  .pp-right .pp-pedal[data-p=brake]{padding-left:11px}
+}
+@media (max-height:300px){
+  .pp-right{gap:6px}
+  .pp-right .pp-pedal{gap:7px}
+  .pp-right .pp-track{min-height:26px}
+}
+
 /* e-brake: a wide red rocker across the top of the pedals; hold to slam all four brakes */
 .pp-eb{appearance:none;align-self:stretch;flex:none;height:clamp(30px,6.5vmin,42px);border-radius:12px;border:0;cursor:pointer;touch-action:none;
   font:700 11px BarlowC,Arial;letter-spacing:.3em;padding-left:.3em;color:#ffd9d4;
@@ -114,6 +133,32 @@ const CSS=`
   .pp-wing{padding-top:6px}
   .pp-pedals{max-height:none}
 }
+/* Bold carbon grips, with a baked 96 px repeating twill tile. */
+.pp.carbon{--pp-dim:#c2c8cf;--scale:32px;--edge:calc(var(--pp-wing) + var(--pp-pad)*1.8)}
+.carbon .pp-shell{background:linear-gradient(#4c5156,#16191c 7%,#08090b 92%,#26282a);isolation:isolate}
+.carbon .pp-shell:before,.carbon .pp-shell:after{
+content:'';position:absolute;top:0;bottom:0;width:var(--edge);height:auto;opacity:1;z-index:-1;pointer-events:none;
+background:
+linear-gradient(0deg,#000b,transparent 9%,transparent 87%,#daeaff14 97%,#fcffff4a),
+linear-gradient(90deg,#020306cf,#05070c59 7%,#acbfce24 20%,#cad8ef08 45%,transparent 75%,#0006 96%,#e2ecff42 97%,#05070b 99%),
+linear-gradient(104deg,#0006 0%,#0002 14%,#d1e4ff34 24%,#ebf5ff4a 25%,#ffffff0f 25.6%,transparent 42%,#0004 75%),
+url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAAAXNSR0IArs4c6QAABPBJREFUeF7tndlOG0EQRWm2ByMc4wUTZYOwiCTK//+QLRaxCokHsHFULWrSHtsiCn0G3RGWRhmbqJP0dVXf7jpTCc1WZ7L0/Aoh+O3Ur6/5fDQaFWO9Zpz0L5SO4+OPx+OltbW1eNm9Xaurq/Gye/t9/t7u/f3Kykq8t8vu7Xp8fIyX3fuLGj90tz9GAYjJsXF9gqjx7+/v4xw9PT3FyfcJdwHss3TC7efl9zbZqQB2b58tLy8XAlDjFwJQUZBGACF0WQCf8P8VwATyCJgnQO7xw6cvu0UKIkQoC5BbhJubm6XJZFJEwEsTZD/3b7ynpDQCygJY5KLj7+0fTQmQO1XQEXB+fh6/N+UcbX+upyS7T9eENOd7SjIR7P5f14Bc44dvewfSEXBxcaEtwOeve9KL8PX19VwBZFyQpaDcaSe1jBaq5PiegiiX4v8WavxwdPxLWoDhcDhlQ19ahF+yoZW7oP3DY+mN2NnZGetSaBe0+/1wZhHOaRUtF8975UpLl5eX2ovwwdEPaRt6enqqLcDxz9/SKWgwGGi7oLpEAOVScBdUlzXABXh3QaWTVfo42vYB6FkN7YLU9wEnJyfai7D6Tvj9LKhk8sv+ni7I3N7earsg9dPQq6sr7YqYej3AU5CsC1KviN3d3Wm7IC/KE+XItChPjf/w8KDtgtSpCHkBquKCKK6G5nZSk5frBDcdB+eC1Lmd9fX1qAEx+XFceg1Q53ZcAGoNw7kgdW5nc3Nzpp6UMxoCvQ9Q53ba7faUADknP6YgeiesflbTarXYCKC5IHVux1NQ7m9+sabQp6Hq3I6lIGryYwqi6wHq3E6/32cFoLkgdW6n2+0WawARCYGuCatzO/MW4awbM5qKUOd20gjIOvHPj4MFmgtS53Z2dnbYFFRVBKhyO3gEVLUGqFas8DWAdkHq3E6n02FTEL0PUOd2er0euw+gd8J1OAsi/H9xFEGfBalzOxsbG2xBhj4NVed2ms0mexpK1wPUuZ2yC8qdjvCKmDq302g02Aiga8Lq2EjaLwI5iqC5oLoIkDv1FC7IuaB3budvppnXj4j49scxXQDVsxqa26Hx+hkB1J6xorkduttL+LDVnSg/Y0VzO3S/oyiA5SLVfjs0t1NJBCgLQHM7bxYBKv12aG4HX4Q9Bam6IJrbofsdFWuAasWK5nZwAVrtnrQLorkd+kn/YALUbRHOuWul+x3JC0BTC7gNXRQBKi6I5nYqS0GqLqg2EaDqgmhuB18Dtjrb0i6I5nbwFGQCKLsgmtvB9wHqAlgKoqpV9sV8MwFUXBDN7eBnQR4Bqi6I5nbw09CyAGoVMZrbwTdi7W5f2gXR3A4eASaAsguiuZ1KIqAOAlBOCF+Eq+KCcp5QVsntuAAUN4VzQercDt3vCOeC1Lkdut8RzgWpczt4vyOaC1Lnduh+RziYpc7t0M+4LRQg11mQOrdD9zuawVJy/2+k6twO3e8I54LUuR2631GkIkg6Wp3bwfsd0VyQes2W7neEc0Hq1ALd72ihALlckDq3Q/c7KgSgKmJ1iQBqfmYEyF0Rq8saQHFTgeaC1LkdvN8RjaWoczt0v6MYAWRFTJ3bwc+CFgmQywWpczt0v6MiAqhVXp3bofsdzQhAu6DcxXOaWqD7HQWaC1LndvB+RzQXpM7t0O12YgSQLsgFyJ16vLkMze3QAvwBIgFQMv/OsH0AAAAASUVORK5CYII=) 0 0/var(--scale) var(--scale);
+box-shadow:inset 2px 2px 2px #ffffff40,inset 0 -5px 7px #000c;
+border-radius:0 18px 18px 0}
+.carbon .pp-shell:before{left:0;width:calc(var(--edge) + env(safe-area-inset-left))}
+.carbon .pp-shell:after{left:auto;right:0;transform:scaleX(-1);width:calc(var(--edge) + env(safe-area-inset-right))}
+.carbon .pp-wing{text-shadow:0 1px 2px black}
+.carbon .pp-mark{padding-left:6px}
+.carbon .pp-mark b{color:#ffae52;background:none}
+.carbon .pp-well,.carbon .pp-track{box-shadow:inset 0 5px 10px #000,0 0 0 2px #070809,0 1px 0 3px #ffffff45,0 0 0 6px #080a0c85,0 6px 12px #0009}
+.carbon .pp-cap{background:radial-gradient(circle at 50% 30%,#494c52,#232528 68%,#101115 72%);box-shadow:inset 0 2px 2px #ffffff50,0 4px 0 #08090b,0 8px 10px #000d}
+.carbon .pp-sys button i{box-shadow:0 0 0 2px #050608,0 1px 0 3px #ffffff32,inset 0 1px 1px #fff6}
+.carbon .pp-bezel{box-shadow:0 0 0 1px #75797e,0 0 0 3px #050608,0 3px 7px black}
+@media(orientation:portrait){
+.pp.carbon{--edge:50%}
+.carbon .pp-shell:before,.carbon .pp-shell:after{top:calc(52% + 2px);border-radius:16px 12px 0 0;width:50%}
+}
+
 `;
 
 // system buttons: [[id, label], ...]; 'start' gets the orange cap
@@ -121,7 +166,7 @@ const sysHTML=list=>list.map(([id,label])=>`<button type="button"${id==='start'?
 function mount(opts){
   opts=opts||{};
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
-  const el=document.createElement('div');el.className='pp';el.setAttribute('aria-label','747 Heavy controller');
+  const el=document.createElement('div');el.className='pp carbon';el.setAttribute('aria-label','747 Heavy controller');
   el.innerHTML=`<div class="pp-shell">
     <div class="pp-wing pp-left">
       <div class="pp-mark"><span class="pp-flag" aria-hidden="true"></span><span>747 <b>HEAVY</b></span></div>
@@ -148,7 +193,7 @@ function mount(opts){
   const F={brake:P.brake.querySelector('.pp-fill'),gas:P.gas.querySelector('.pp-fill')};
   const K={brake:P.brake.querySelector('.pp-knob'),gas:P.gas.querySelector('.pp-knob')};
   const R={brake:P.brake.querySelector('b'),gas:P.gas.querySelector('b')};
-  const ptr=new Map();      // pointerId -> {type:'steer',ox} | {type:'pedal',kind,val,t}
+  const ptr=new Map();      // pointerId -> {type:'steer',ox,oy} | {type:'pedal',kind,val,t}
   const out={steer:0,steerActive:false,gas:0,brake:0,ebrake:false};
   const eb=q('.pp-eb'),ebIds=new Set();
   if(eb){
@@ -181,14 +226,15 @@ function mount(opts){
     let g=0,b=0,gt=-1,bt=-1,steer=null;
     for(const p of ptr.values()){
       if(p.type==='pedal'){if(p.kind==='gas'){g=Math.max(g,p.val);gt=Math.max(gt,p.t);}else{b=Math.max(b,p.val);bt=Math.max(bt,p.t);}}
-      else steer=p.v||0;
+      else steer=p;
     }
-    out.gas=g;out.brake=b;out.steer=steer===null?0:steer;out.steerActive=steer!==null;
+    out.gas=g;out.brake=b;out.steer=steer?steer.v:0;out.steerActive=steer!==null;
     P.gas.classList.toggle('on',gt>=0);P.brake.classList.toggle('on',bt>=0);
     if(gt>=0)K.gas.style.bottom=(gt*100).toFixed(1)+'%';
     if(bt>=0)K.brake.style.bottom=(bt*100).toFixed(1)+'%';
     el.classList.toggle('steering',out.steerActive);
-    if(!out.steerActive)cap.style.setProperty('--x','0px');
+    cap.style.setProperty('--x',steer && steer.x || '0px');
+    cap.style.setProperty('--y',steer && steer.y || '0px');
   }
 
   el.addEventListener('pointerdown',e=>{
@@ -197,7 +243,7 @@ function mount(opts){
     if(e.clientX>=pr.left-14&&e.clientX<=pr.right+14&&e.clientY>=pr.top-28&&e.clientY<=pr.bottom+28){
       const p={type:'pedal',kind:null,val:0,t:0};pedalSample(p,e.clientX,e.clientY);ptr.set(e.pointerId,p);buzz(p.kind==='brake'?12:6);
     }else if(e.clientX>=lr.left&&e.clientX<=lr.right&&e.clientY>=lr.top&&e.clientY<=lr.bottom){
-      ptr.set(e.pointerId,{type:'steer',ox:e.clientX,v:0});
+      ptr.set(e.pointerId,{type:'steer',ox:e.clientX,oy:e.clientY,v:0});
     }else return;
     try{el.setPointerCapture(e.pointerId);}catch(_){}
     opts.onTouch&&opts.onTouch();
@@ -210,7 +256,12 @@ function mount(opts){
       const reach=(opts.reach?opts.reach():100)*0.8;let dx=e.clientX-p.ox;
       if(Math.abs(dx)>reach){p.ox=e.clientX-Math.sign(dx)*reach;dx=Math.sign(dx)*reach;}   // origin follows, so reversing is instant
       const raw=dx/reach;p.v=Math.sign(raw)*Math.pow(Math.abs(raw),1.25);
-      cap.style.setProperty('--x',(raw*well.clientWidth*0.3).toFixed(1)+'px');
+      // Circular cap travel. Only horizontal displacement drives the car.
+      const dy=Math.max(-reach,Math.min(reach,e.clientY-p.oy));
+      p.oy=e.clientY-dy;
+      const scale=well.clientWidth*0.25/Math.max(reach,Math.hypot(dx,dy));
+      p.x=(dx*scale).toFixed(1)+'px';
+      p.y=(dy*scale).toFixed(1)+'px';
     }
     refresh();e.preventDefault();
   },{passive:false});
