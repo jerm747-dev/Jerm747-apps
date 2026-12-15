@@ -271,27 +271,29 @@
   #msg{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:4;text-align:center;color:#fff;font:600 14px 'Titillium Web',sans-serif;
     background:rgba(8,9,11,.72);border-top:3px solid var(--orange);padding:10px 16px;border-radius:8px;transition:opacity .8s;pointer-events:none}
   #msg big{display:block;font:900 26px 'Orbitron',sans-serif;color:var(--orange);letter-spacing:2px}
-  #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;color:#fff;background:#222;font-size:15px;padding:20px;text-align:center;z-index:9}
+  #err{position:fixed;inset:0;display:none;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#fff;background:#222;font-size:15px;padding:20px;text-align:center;z-index:40}
+  #err small{max-width:90vw;color:#aab;font:12px monospace;word-break:break-word}
+  #err button{font:700 14px 'Titillium Web',sans-serif;color:#111;background:var(--orange,#f29a1c);border:0;border-radius:6px;padding:10px 22px;letter-spacing:1px}
 </style>
-<link rel="stylesheet" href="ui/gp-ui.css?v=1128">
-<link rel="stylesheet" href="visuals/look.css">
-<script src="visuals/look.js"></script>
-<script src="visuals/race-render.js?v=1327"></script>
-<script src="visuals/sky.js?v=1328"></script>
-<script src="visuals/surface.js?v=140"></script>
-<script src="physics/chassis.js?v=2"></script>
-<script src="ui/pocket-deck.js?v=6"></script>
-<script src="visuals/track-patina.js?v=1327"></script>
-<script src="visuals/turf.js?v=1"></script>
-<script src="visuals/queen-city.js?v=1"></script>
-<script src="visuals/speedway-sign.js?v=1"></script>
-<script src="finish/rewards.js"></script>
-<script src="intro/session.js?v=1128"></script>
-<script src="dirt-tracks.js"></script>
-<script src="hazards/contact.js"></script>
-<script src="hazards/feedback.js"></script>
-<script src="hazards/classification.js"></script>
-<script src="ui/gp-ui.js?v=1128"></script>
+<link rel="stylesheet" href="ui/gp-ui.css?v=20261215">
+<link rel="stylesheet" href="visuals/look.css?v=20261215">
+<script src="visuals/look.js?v=20261215"></script>
+<script src="visuals/race-render.js?v=20261215"></script>
+<script src="visuals/sky.js?v=20261215"></script>
+<script src="visuals/surface.js?v=20261215"></script>
+<script src="physics/chassis.js?v=20261215"></script>
+<script src="ui/pocket-deck.js?v=20261215"></script>
+<script src="visuals/track-patina.js?v=20261215"></script>
+<script src="visuals/turf.js?v=20261215"></script>
+<script src="visuals/queen-city.js?v=20261215"></script>
+<script src="visuals/speedway-sign.js?v=20261215"></script>
+<script src="finish/rewards.js?v=20261215"></script>
+<script src="intro/session.js?v=20261215"></script>
+<script src="dirt-tracks.js?v=20261215"></script>
+<script src="hazards/contact.js?v=20261215"></script>
+<script src="hazards/feedback.js?v=20261215"></script>
+<script src="hazards/classification.js?v=20261215"></script>
+<script src="ui/gp-ui.js?v=20261215"></script>
 <style>
 /* ===== 1.2.17: shared button kit in the race ===== */
 .topBtn,#menuBtn{border-radius:0 !important;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));border:0 !important;
@@ -370,7 +372,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 @media (max-height:720px){#results .rwrap{gap:6px}.rHead big{font-size:56px}.rTable{max-height:24vh}.rRow{padding:3px 8px}#shareNote{display:none}.rKick{font-size:10px}.rRide{font-size:12px}.rBtns .gp-button{min-height:34px}}
 @media (max-height:520px){.rHead big{font-size:40px}.rTable{max-height:20vh}.rStat{padding:3px 8px}.rStat b{font-size:14px}.rLaps span{padding:2px 6px;font-size:11px}#results .rwrap{width:min(600px,60vw)}}
 </style>
-<link rel="stylesheet" href="ui/pro-touch.css">
+<link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
 </head>
 <body>
 <div id="gpLoad" class="gp-loader on"></div>
@@ -385,8 +387,8 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
   <header><b>BEST LAP</b><output></output></header>
   <ol></ol><footer><b>TOTAL</b><span></span></footer><strong role="status" hidden></strong>
 </aside>
-<link rel="stylesheet" href="ui/lap-clock.css?v=1">
-<script src="ui/lap-clock.js?v=1"></script>
+<link rel="stylesheet" href="ui/lap-clock.css?v=20261215">
+<script src="ui/lap-clock.js?v=20261215"></script>
 
 <div id="hud">
   <div id="rim"><svg id="wheelSvg" viewBox="0 0 340 132" aria-hidden="true">
@@ -413,7 +415,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div>
 <div id="corner"></div>
 <div id="msg"><big>747 GP</big>Top of a pedal = full · bottom = light</div>
-<div id="err">This needs WebGL. Try opening the page in Chrome or Safari.</div>
+<div id="err"><span id="errMsg">This needs WebGL. Try opening the page in Chrome or Safari.</span><small id="errWhy"></small><button type="button" id="errRetry">RELOAD RACE</button></div>
 
 <div id="strip" class="carbon">
   <div class="w-cc"><b>CLASS</b><span id="sCC" class="og">1800</span></div>
@@ -3812,7 +3814,14 @@ let last=performance.now(),renderFails=0,offT=0;
 function respawnAt(i){const p=T[i];Object.assign(st,{x:p.x,z:p.z,y:p.y,h:Math.atan2(p.tx,p.tz),vx:0,vz:0,vF:0,vR:0,lat:0,yawRate:0,roll:0,pitch:0,slip:0,swerve:0,unlock:0});camInit=false;}
 const glarePoint=new THREE.Vector3(),glare={x:0,y:0,amount:0,tint:[1,.94,.82]};
 const renderLook=window.GPVisuals?GPVisuals.createRenderer(THREE,renderer,scene,camera):()=>renderer.render(scene,camera);
+// A throw inside one frame used to end the requestAnimationFrame loop for good, leaving the
+// loading screen up forever. Catch it, keep looping, and show the reason if it keeps happening.
+let frameErrs=0;
 function frame(now){
+  try{frameBody(now);frameErrs=0;}
+  catch(err){console.error(err);if(++frameErrs===90)window.__gpBootFail&&window.__gpBootFail(err);if(frameErrs<90)requestAnimationFrame(frame);}
+}
+function frameBody(now){
   const elapsedGP=now-last;
   const dt=Math.min(0.033,(now-last)/1000);last=now;
   deckFrame();
@@ -3881,10 +3890,22 @@ requestAnimationFrame(frame);
 const ls=k=>{try{return localStorage.getItem(k);}catch(_){return null;}};
 const classic=()=>new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='vendor/three-r128.min.js';sc.onload=()=>res('classic');sc.onerror=rej;document.head.appendChild(sc);});
 let mode=null;
-try{ if(ls('heavy-gp747renderer')==='webgl') throw 'forced'; window.THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.webgpu.js'); mode='webgpu'; }
+// Any failure here used to leave the LOADING screen up forever (the error card sat underneath it).
+window.__gpBootFail=err=>{
+  try{window.GPL&&GPL.hide();}catch(_){}
+  const e=document.getElementById('err');if(!e)return;
+  document.getElementById('errMsg').textContent="The race didn't start.";
+  document.getElementById('errWhy').textContent=String(err&&err.message||err||'').slice(0,240);
+  document.getElementById('errRetry').onclick=()=>{try{localStorage.removeItem('heavy-gp747renderer');}catch(_){}location.reload();};
+  e.style.display='flex';
+};
+// a phone on a slow or blocked network can sit on the WebGPU download for ever: give it 8 s, then use the bundled WebGL build
+const webgpu=()=>Promise.race([import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.webgpu.js'),new Promise((_,rej)=>setTimeout(()=>rej(new Error('webgpu build timed out')),8000))]);
+try{ if(ls('heavy-gp747renderer')==='webgl') throw 'forced'; window.THREE=await webgpu(); mode='webgpu'; }
 catch(_){ try{ mode=await classic(); }catch(__){} }
-try{ await window.__startGame(mode); }
-catch(err){ console.error(err); if(mode==='webgpu'){ try{localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){} location.reload(); } else document.getElementById('err').style.display='flex'; }
+if(!mode) window.__gpBootFail(new Error('three.js could not load'));
+else try{ await window.__startGame(mode); }
+catch(err){ console.error(err); if(mode==='webgpu'){ try{localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){} location.reload(); } else window.__gpBootFail(err); }
 </script>
 </body>
 </html>
