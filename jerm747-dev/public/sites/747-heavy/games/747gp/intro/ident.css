@@ -1,4 +1,4 @@
-@font-face{font-family:Heavy;src:url(../../../fonts/747-Heavy-Display.ttf);font-display:swap}
+@font-face{font-family:Heavy;src:url(747-Heavy-Display.ttf);font-display:swap}
 #studio,#race-day{background:black;overflow:hidden;z-index:4;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #burnout,#race-day img{width:100%;height:100%;display:block;object-fit:contain}
 #race-day{animation:reveal .28s both}
@@ -14,3 +14,16 @@ html.art-in[data-screen=cover] .scenery{opacity:1}
 #race-day{animation-duration:.9s}
 #race-day button{font-size:13px}
 @media(prefers-reduced-motion:reduce){[data-screen=cover] .scenery{transition:none}#studio{animation:none}}
+
+
+#cover{display:flex;align-items:flex-end;padding:0 6vw max(9vh,calc(24px + env(safe-area-inset-bottom)));opacity:0}
+html.art-in #cover{opacity:1}
+.cover-mark{width:min(38vw,560px);filter:drop-shadow(0 3px 10px #0009)}
+@media(prefers-reduced-motion:no-preference){#cover{transition:opacity .85s .25s}}
+@media(orientation:portrait){
+  #cover{justify-content:center;padding-bottom:max(13vh,calc(24px + env(safe-area-inset-bottom)))}
+  .cover-mark{width:min(72vw,530px)}
+  /* Keep the badge and grandstand spectator in frame on tall phones. */
+  #race-day::before{content:"";position:absolute;inset:-32px;background:center/cover url(race-day.webp);filter:blur(24px) brightness(.48)}
+  #race-day img{position:relative;object-fit:cover;height:56.25vw;top:50%;transform:translateY(-50%);object-position:40% center;mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent)}
+}

@@ -36,16 +36,14 @@ button{font:inherit;color:inherit}
 #steerActual{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--ink);border-radius:6px;opacity:.85}
 #steerThumb{position:absolute;top:-6px;width:3px;height:20px;left:50%;margin-left:-1.5px;background:var(--accent);border-radius:2px}
 #steerHint{position:absolute;left:calc(18px + var(--sl));bottom:calc(36px + var(--sb));font:700 10px BarlowC,Arial;letter-spacing:.24em;color:#ffffff55}
-/* STICK steering (default, 2026-12-15): a fixed, wide slot low on the left. It never moves: thumb on the end = full lock. */
-#stick{position:fixed;left:calc(16px + var(--sl));bottom:calc(14px + var(--sb));height:84px;width:304px;border-radius:42px;display:none;pointer-events:none;
-  background:linear-gradient(#0b0c0e99,#1a1c2099);border:2px solid #ffffff2e;box-shadow:inset 0 2px 8px #000a}
-#stick::before{content:'';position:absolute;left:50%;top:14px;bottom:14px;width:2px;margin-left:-1px;background:#ffffff30}
-#stick .end{position:absolute;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:#ffffff40}
-#stick .end.l{left:14px}#stick .end.r{right:14px}
-#stick i{position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;
-  background:radial-gradient(circle at 40% 35%,#f4f4f2 0,#c9cbcf 45%,#8d9096 100%);box-shadow:0 3px 10px #000a,inset 0 -2px 4px #0006}
-#stick.on{border-color:#ffffff60}
-@media (orientation:portrait){#stick{right:calc(16px + var(--sr));width:auto!important;bottom:calc(14px + var(--sb) + var(--pedH) + 72px)}}
+/* Keep the saved "stick" preference for the fixed wheel. */
+#stick{position:fixed;left:calc(14px + var(--sl));bottom:calc(24px + var(--sb));display:none;
+  --room:calc(100vw - var(--sl) - var(--sr) - var(--gasW) - var(--brkW) - 60px);
+  width:min(280px,55vmin,var(--room));aspect-ratio:1;pointer-events:none;border-radius:50%;
+  background:radial-gradient(circle,transparent 49%,#0003 57%,#0007 65%,transparent 70%)}
+@media(orientation:landscape){#stick{width:min(280px,55vmin,calc(var(--room) - 88px))}}
+#stick svg{display:block;width:100%;height:100%;opacity:.79;transition:transform .14s ease-out;filter:drop-shadow(0 3px 3px #0008)}
+#stick.on svg{transition:none;opacity:1}
 body.stick #stick{display:block}body.stick #steerBar,body.stick #steerHint{display:none}
 body.pocket #stick,body.pad #stick{opacity:.25}body.pocket #stick{display:none}
 /* steering circle: its ring is the full-lock reach (sized in JS), the thumb dot travels to the ring */
@@ -181,7 +179,18 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 
 <div id="steerZone"><div id="steerHint">STEER · DRAG ANYWHERE LEFT</div><div id="steerBar"><i id="steerActual"></i><i id="steerThumb"></i></div></div>
 <div id="knob"><i></i></div>
-<div id="stick"><span class="end l"></span><span class="end r"></span><i></i></div>
+<div id="stick" aria-hidden="true">
+  <svg viewBox="0 0 200 200" fill="none">
+    <circle cx="100" cy="100" r="88" stroke="#121519" stroke-opacity=".68" stroke-width="20"/>
+    <circle cx="100" cy="100" r="97" stroke="#fff8" stroke-width="2"/>
+    <circle cx="100" cy="100" r="79" stroke="#fff5" stroke-width="2"/>
+    <path d="M20 85L100 95L180 85M100 100V181" stroke="#16181bc9" stroke-width="17"/>
+    <path d="M20 78L100 88L180 78M93 120V180" stroke="#fff7" stroke-width="2"/>
+    <circle cx="100" cy="100" r="25" fill="#101215cd" stroke="#fff8" stroke-width="2"/>
+    <path d="M90 107L97 93M97 107L104 93M104 107L111 93" stroke="#ffad4d" stroke-width="4"/>
+    <path d="M100 2V22" stroke="#ffad4d" stroke-width="8"/>
+  </svg>
+</div>
 <div id="pedals">
   <div class="pedal" id="pBrake"><div class="fill"></div><div class="ticks"></div><b>0</b><span>BRAKE</span></div>
   <div class="pedal" id="pGas"><div class="fill"></div><div class="ticks"></div><b>0</b><span>GAS</span></div>
@@ -200,7 +209,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
     <ul>
       <li><b>Gas and brake are sliders.</b> Higher on the pedal = more. Slide your thumb up and down, or across from gas to brake.</li>
       <li><b>Let go of both to coast.</b> The G bar turns blue so you can see the car gliding.</li>
-      <li><b>Steer</b> with the wide stick low on the left: it stays put, and either end is full lock. Prefer tap-anywhere? Pick it under STEER STYLE in the menu (the circle under your thumb is then your full lock). The tyres hold the road like a slot car, and if you keep the wheel turned into a corner, the car turns a little harder for you.</li>
+      <li><b>Steer</b> by sliding left or right across the wheel. Lift to straighten up. Prefer tap-anywhere? Pick it under STEER STYLE in the menu (the circle under your thumb is then your full lock). The tyres hold the road like a slot car, and if you keep the wheel turned into a corner, the car turns a little harder for you.</li>
       <li><b>E-BRAKE</b> (next to the brake, or E) bites far harder than the pedal: the rears lock and the nose dives on the springs. In a manual car, <b>– / +</b> shift down and up, right by the pedals.</li>
       <li>Buttons up top: <b>RESET</b> restarts the run, <b>VIEW</b> changes camera, <b>MENU</b> pauses. <b>DOORS</b> shows up while you're stopped and swings the Model E's doors open.</li>
       <li>Boards count down 300 / 200 / 100 m to each chicane, with a suggested corner speed up top.</li>
@@ -232,8 +241,8 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
       <div class="opt"><label>CORNER ASSIST</label><div class="seg" data-k="assist"><button data-v="off">OFF</button><button data-v="low">LOW</button><button data-v="med">MED</button><button data-v="high">HIGH</button><button data-v="auto">AUTO</button></div></div>
       <div class="note">How much the track holds you: slot-car pull through the bends, settling straight, keeping you off the walls, and extra turn when you hold the wheel into a corner. AUTO practically drives the bends for you; MED helps but lets you do the turning.</div>
       <div class="opt"><label>STEERING</label><div class="seg" data-k="steer"><button data-v="soft">SOFT</button><button data-v="normal">NORMAL</button><button data-v="sharp">SHARP</button></div></div>
-      <div class="opt"><label>STEER STYLE</label><div class="seg" data-k="stick"><button data-v="stick">STICK</button><button data-v="anywhere">TAP ANYWHERE</button></div></div>
-      <div class="note">STICK is a fixed, wide slot low on the left: it never moves, so going wide left or right is the same reach every time. TAP ANYWHERE puts a circle under your thumb wherever you touch on the left.</div>
+      <div class="opt"><label>STEER STYLE</label><div class="seg" data-k="stick"><button data-v="stick">WHEEL</button><button data-v="anywhere">TAP ANYWHERE</button></div></div>
+      <div class="note">WHEEL stays low on the left. Slide from the center toward either rim for full lock. TAP ANYWHERE puts a circle under your thumb wherever you touch on the left.</div>
       <div class="opt"><label>STEER REACH</label><div class="seg" data-k="reach"><button data-v="short">SHORT</button><button data-v="mid">MID</button><button data-v="long">LONG</button></div></div>
       <div class="note">How far your thumb travels for full lock.</div>
       <div class="opt"><label>GAS PEDAL</label><div class="seg" data-k="pedal"><button data-v="slide">SLIDER</button><button data-v="tap">TAP = FULL</button></div></div>
@@ -1239,12 +1248,15 @@ const pointers=new Map();
 const knob=$('knob'),pedalsEl=$('pedals'),pB=$('pBrake'),pG=$('pGas');
 function pedalAt(x){const rb=pB.getBoundingClientRect(),rg=pG.getBoundingClientRect(),mid=(rb.right+rg.left)/2;return x<mid?['brake',rb]:['gas',rg];}
 function pedalValue(kind,rect,y){const t=clamp(1-(y-rect.top)/rect.height,0,1);if(kind==='gas'&&SET.pedal==='tap')return 1;return 0.15+0.85*t;}
-const stickEl=$('stick'),stickKnob=stickEl.querySelector('i');
-function sizeStick(){const room=Math.min($('ebrake').getBoundingClientRect().left,pedalsEl.getBoundingClientRect().left)-stickEl.getBoundingClientRect().left-24;
-  const R=Math.max(50,Math.min(REACH[SET.reach]||130,(room-84)/2));stickEl.style.width=(2*R+84)+'px';   /* portrait: CSS spans it across the screen */ document.body.classList.toggle('stick',SET.stick!=='anywhere');}
-function stickSteer(x){const r=stickEl.getBoundingClientRect(),R=(r.width-84)/2,dx=clamp(x-(r.left+r.width/2),-R,R),raw=dx/R;
-  IN.touchSteer=Math.abs(raw)<0.03?0:Math.sign(raw)*Math.pow(Math.abs(raw),1.25);stickKnob.style.transform=`translateX(${dx.toFixed(1)}px)`;}
-addEventListener('resize',sizeStick);
+const stickEl=$('stick'),wheelFace=stickEl.querySelector('svg');
+function sizeStick(){document.body.classList.toggle('stick',SET.stick!=='anywhere');}
+function stickSteer(x){
+  const r=stickEl.getBoundingClientRect();
+  const reach=r.width*({short:.32,mid:.40,long:.46}[SET.reach]||.40);
+  const raw=clamp((x-r.left-r.width/2)/Math.max(1,reach),-1,1);
+  IN.touchSteer=Math.abs(raw)<0.03?0:Math.sign(raw)*Math.pow(Math.abs(raw),1.25);
+  wheelFace.style.transform='rotate('+(IN.touchSteer*110)+'deg)';
+}
 // Free-look orbit (back from the races, 2026-12-15): drag anywhere that isn't a control to swing the camera round the car,
 // up/down to raise it, mouse wheel to zoom, double-tap to snap back. It swings home on its own once you're rolling.
 const ORBIT={yaw:0,pitch:0,zoom:1,lastInput:-1e9,tapAt:0};
@@ -1263,9 +1275,9 @@ addEventListener('pointerdown',e=>{
     pointers.set(e.pointerId,{type:'pedal',kind,val});refreshPedals();
     try{navigator.vibrate&&navigator.vibrate(kind==='brake'?12:6);}catch(_){}
   }else if(SET.stick!=='anywhere'){
-    // STICK: only a touch on (or near) the slot steers; the centre never moves
     const sr=stickEl.getBoundingClientRect();
-    if(e.clientX<sr.left-40||e.clientX>sr.right+40||e.clientY<sr.top-70||e.clientY>sr.bottom+30){orbitStart(e);return;}   // off the stick: drag to orbit the camera
+    if(Math.hypot(e.clientX-sr.left-sr.width/2,e.clientY-sr.top-sr.height/2)>sr.width/2+10){orbitStart(e);return;}
+    if(IN.touchActive)return;
     pointers.set(e.pointerId,{type:'steer',fixed:true});IN.touchActive=true;stickSteer(e.clientX);stickEl.classList.add('on');
   }else if(e.clientX<innerWidth*0.6){
     pointers.set(e.pointerId,{type:'steer',ox:e.clientX,x:e.clientX});IN.touchActive=true;IN.touchSteer=0;
@@ -1293,7 +1305,7 @@ addEventListener('pointermove',e=>{
 },{passive:false});
 function endPointer(e){const p=pointers.get(e.pointerId);if(!p)return;pointers.delete(e.pointerId);
   if(p.type==='orbit'){const now=performance.now();if(now-ORBIT.tapAt<300&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<12)Object.assign(ORBIT,{yaw:0,pitch:0,zoom:1});ORBIT.tapAt=now;return;}
-  if(p.type==='steer'){if(![...pointers.values()].some(q=>q.type==='steer')){IN.touchActive=false;IN.touchSteer=0;knob.style.display='none';stickEl.classList.remove('on');stickKnob.style.transform='';}}else refreshPedals();}
+  if(p.type==='steer'){if(![...pointers.values()].some(q=>q.type==='steer')){IN.touchActive=false;IN.touchSteer=0;knob.style.display='none';stickEl.classList.remove('on');wheelFace.style.transform='';}}else refreshPedals();}
 addEventListener('pointerup',endPointer);addEventListener('pointercancel',endPointer);
 { // e-brake: held while the finger is down
   const eb=$('ebrake'),ids=new Set(),sync=()=>{IN.ebT=ids.size?1:0;eb.classList.toggle('on',!!ids.size);};

@@ -107,10 +107,10 @@ window.playHeavyIdent = function (canvas, still) {
       ctx.fillText(s,x+exit*790,y);
     }
     const heavy='Heavy, "Arial Black", sans-serif';
-    word('Jerm',385-165*(1-ease(.67,1.08))-120*morph,363,76,'Arial, sans-serif',ramp(.68,.97)*(1-morph),3);
-    word('747',644-219*morph-100*(1-ease(.86,1.18)),372,106,heavy,ramp(.86,1.06));
-    word('GAMES'.slice(0,Math.floor(5*ramp(1.03,1.31))),914-274*morph,359+75*morph,30,'Arial, sans-serif',1-ramp(2.04,2.29),7);
-    word('HEAVY',777+160*(1-morph),372,106,heavy,ramp(1.72,1.94));
+    word('Jerm',365-165*(1-ease(.67,1.08))-120*morph,363,76,heavy,ramp(.68,.97)*(1-morph),3);
+    word('747',644-239*morph-100*(1-ease(.86,1.18)),372,106,heavy,ramp(.86,1.06));
+    word('GAMES'.slice(0,Math.floor(5*ramp(1.03,1.31))),914-274*morph,359+75*morph,30,heavy,1-ramp(2.04,2.29),7);
+    word('HEAVY',778+160*(1-morph),372,106,heavy,ramp(1.72,1.94));
   }
   const loaded=document.fonts.load('106px Heavy').catch(()=>{});
   if(still){frame(2.4); loaded.then(()=>frame(2.4)); return}
