@@ -13,9 +13,12 @@
 <script defer src="intro/session.js?v=1128"></script>
 <script defer src="ui/gp-ui.js?v=1128"></script>
 <link rel="stylesheet" href="intro/ident.css?v=1">
-<script defer src="intro/ident.js?v=1"></script>
-<script defer src="intro/launch.js?v=raceday1"></script>
+<script defer src="sound/spatial.js"></script>
+<script defer src="intro/burnout-audio.js?v=1"></script>
+<script defer src="intro/ident.js?v=2"></script>
+<script defer src="intro/launch.js?v=raceday2"></script>
 <style>
+#hearIntro{position:absolute;right:max(4%,env(safe-area-inset-right));bottom:max(5%,env(safe-area-inset-bottom));background:#090909aa;border:1px solid #ffffff45;color:#eee;font:600 11px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.12em;padding:13px 15px;border-radius:3px}
 /* 1.2.17: menu plates on the intro */
 .title-block .gp-start{width:clamp(220px,25vw,360px);margin-top:clamp(18px,3.4vh,34px)}
 .title-block .gp-start:disabled{visibility:hidden;opacity:0}
@@ -43,6 +46,7 @@
 <main>
   <section id="studio" class="screen" aria-label="Jerm747 Games developer introduction">
     <canvas id="burnout" aria-label="Jerm 747 Games · 747 Heavy"></canvas>
+    <button hidden id="hearIntro" type="button">Play with sound</button>
   </section>
   <section id="race-day" class="screen" hidden aria-label="747 GP at Queen City Motor Speedway">
     <img src="intro/race-day.webp" alt="747 GP at Queen City Motor Speedway" fetchpriority="high">

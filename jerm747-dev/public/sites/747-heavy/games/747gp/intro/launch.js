@@ -119,7 +119,7 @@
 
   // title screen: Enter / Space / A / Start
   addEventListener('keydown', e => {
-    if (scene === 'setup' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target === byId('hearIntro') || scene === 'setup' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); advanceOpening(); }
   });
   watchMenuPad(a => {
@@ -137,7 +137,11 @@
 
   const photo = card.querySelector('img');
   const decoded = photo.decode?.().then(() => true, () => false) ?? Promise.resolve(true);
+  let stopAudio, studioTimer, stopAnimation;
   async function raceDay() {
+    clearTimeout(studioTimer);
+    stopAudio?.();
+    stopAudio = null;
     if (scene !== 'studio') return;
     const ok = await Promise.race([decoded, delay(1200).then(() => false)]);
     if (scene !== 'studio') return;
@@ -158,7 +162,13 @@
     show('setup');
   } else {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    delay(still ? 950 : 2950).then(raceDay);
-    window.playHeavyIdent?.(byId('burnout'), still);
+    function run() {
+      clearTimeout(studioTimer);
+      stopAnimation?.();
+      studioTimer = setTimeout(raceDay, still ? 950 : 2950);
+      stopAnimation = window.playHeavyIdent?.(byId('burnout'), still);
+    }
+    run();
+    if (!still) stopAudio = window.burnoutSound?.(byId('hearIntro'), run);
   }
 })();

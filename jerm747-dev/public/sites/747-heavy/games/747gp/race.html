@@ -381,6 +381,12 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </script>
 <div id="view"></div>
 <canvas id="mini"></canvas>
+<aside id="lapClock" hidden aria-label="Session best and recent lap times compared to the previous lap">
+  <header><b>BEST LAP</b><output></output></header>
+  <ol></ol><footer><b>TOTAL</b><span></span></footer><strong role="status" hidden></strong>
+</aside>
+<link rel="stylesheet" href="ui/lap-clock.css?v=1">
+<script src="ui/lap-clock.js?v=1"></script>
 
 <div id="hud">
   <div id="rim"><svg id="wheelSvg" viewBox="0 0 340 132" aria-hidden="true">
@@ -402,7 +408,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
   <div id="dash">
     <div class="col"><b>LAP</b><span id="lap">1</span><b>TIME</b><span id="time">0:00.00</span></div>
     <div class="mid"><span id="gear">N</span><span id="spd">0</span><small>MPH</small></div>
-    <div class="col r"><b>BEST</b><span id="best">--</span></div>
+    <div class="col r"><b>PB</b><span id="best">--</span></div>
   </div>
 </div>
 <div id="corner"></div>
@@ -415,7 +421,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
   <div class="w-mph"><b>MPH</b><span id="sSpd">0</span></div>
   <div class="w-lap"><b>LAP</b><span id="sLap">1</span></div>
   <div class="w-time"><b>TIME</b><span id="sTime">0:00.00</span></div>
-  <div class="w-best"><b>BEST</b><span id="sBest">--</span></div>
+  <div class="w-best"><b>PB</b><span id="sBest">--</span></div>
 </div>
 
 <button id="menuBtn" class="carbon" aria-label="Menu"><i></i><i></i><i></i></button>
@@ -2216,6 +2222,7 @@ function kick(body, spring, x, z, speed){
 let lapTimes=[],topSpeed=0;let NOWALL=false;
 let lap=1,lapTime=0,best=null,running=false,passedHalf=false,prevIdx=0;
 function reset(){
+  GPLapClock.reset();
   daySeconds=0;qc.pit=false;prevSample=-1;
   const i=S-20,p=T[i];
   Object.assign(st,{x:p.x,z:p.z,h:Math.atan2(p.tx,p.tz),vx:0,vz:0,y:p.y,pitch:0,steer:0,idx:i,vF:0,vR:0,lat:0,roll:0,gear:1,shiftCut:0,yawRate:0,prevSteer:0,swerve:0,unlock:0,slip:0,lastSide:0,sideT:9});
@@ -2457,7 +2464,8 @@ function step(dt){
   if(crossing!==null){
     const remainder=raceTime-crossing;
     lapTime-=remainder;lapTimes.push(lapTime);
-    if(best===null||lapTime<best){best=lapTime;bests[bestKey(CC,TRK.id)]=best;try{localStorage.setItem('heavy-gp747lapRecords',JSON.stringify(bests));}catch(_){}if(!(GAMEMODE==='arcade'&&lap>=ARCADE_LAPS)){showMsg('BEST LAP',fmt(best),1800);gsPlay('chime.best');}}
+    GPLapClock.crossed(lapTimes,crossing,best===null||lapTime<best);
+    if(best===null||lapTime<best){best=lapTime;bests[bestKey(CC,TRK.id)]=best;try{localStorage.setItem('heavy-gp747lapRecords',JSON.stringify(bests));}catch(_){}if(!(GAMEMODE==='arcade'&&lap>=ARCADE_LAPS)){gsPlay('chime.best');}}
     else if(running&&!(GAMEMODE==='arcade'&&lap>=ARCADE_LAPS))gsPlay('chime.good');
     lap++;lapTime=remainder;passedHalf=false;
     if(GAMEMODE==='arcade' && lap>ARCADE_LAPS && !finished){
@@ -2970,7 +2978,7 @@ function finishRace(){
   $('rOf').textContent=(arcade?(GRID_N>1?'of '+GRID_N+' · '+ARCADE_LAPS+' laps':ARCADE_LAPS+' laps solo'):lapTimes.length+' lap'+(lapTimes.length===1?'':'s'))+(earned?' · +'+earned+' GP':'');
   $('rRide').innerHTML='<b>'+VEH.name+'</b> · '+CC+'cc · '+(GEARBOX==='manual'?'manual':'automatic')+' · '+MODES[MODE].n.toLowerCase();
   $('rTotK').textContent=arcade?'TOTAL':'SESSION';$('rTot').textContent=fmtT(raceTime);$('rBest').textContent=fmtT(bestLap);$('rTop').textContent=Math.round(topSpeed*2.23694)+' mph';
-  $('rLaps').innerHTML=lapTimes.map((t,i)=>'<span'+(t===bestLap?' class="best"':'')+'>L'+(i+1)+' '+fmt(t)+'</span>').join('');
+  $('rLaps').innerHTML=lapTimes.map((t,i)=>'<span'+(t===bestLap?' class="best"':'')+'>L'+(i+1)+' '+fmt(t)+GPLapClock.delta(lapTimes,i)+'</span>').join('');
   $('tabOrder').textContent=arcade?'RACE ORDER':'LAPS';
   const order=tracksForRide(VEH.id),ni=order[(order.indexOf(TRK.id)+1)%order.length];RES.next=ni;
   $('rNextCap').innerHTML='Next race<small>'+TRACKS[ni].short+'</small>';
@@ -3059,7 +3067,7 @@ function rsStep(dt){
   return true;
 }
 let rewardRun=null;
-function rsGreen(){rewardRun=GAMEMODE==='arcade'&&window.GPFinish?GPFinish.newRun(null,[TRK.id,VEH.id,GEARBOX,MODE].join('|')):null;gsPlay('chime.confirm',{rate:1.5});RSS.phase='race';RSS.goT=RSS.t;running=true;lapTime=0;lap=1;raceTime=0;finished=false;lapTimes=[];topSpeed=0;aiStart();document.body.classList.remove('finished');passedHalf=false;prevIdx=st.idx;
+function rsGreen(){rewardRun=GAMEMODE==='arcade'&&window.GPFinish?GPFinish.newRun(null,[TRK.id,VEH.id,GEARBOX,MODE].join('|')):null;gsPlay('chime.confirm',{rate:1.5});RSS.phase='race';RSS.goT=RSS.t;running=true;lapTime=0;lap=1;raceTime=0;finished=false;lapTimes=[];GPLapClock.reset();topSpeed=0;aiStart();document.body.classList.remove('finished');passedHalf=false;prevIdx=st.idx;
   document.querySelectorAll('#rsLights i').forEach(e=>e.classList.remove('on'));rsSet('rs-lights',false);rsSet('rs-ready',false);rsSet('rs-go',true);
   RSS.kick=0.3;hideMsg();}
 // camera override: cinematic shots, then a ~0.9 s blend into the live chase cam
@@ -3121,7 +3129,7 @@ function updateAudio(rpm,gas){
 
 // ================= HUD / MINIMAP =================
 const $=id=>document.getElementById(id);
-const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2);};
+const fmt=GPLapClock.format;
 function gearInfo(v){if(st.vF<-0.3)return['R',0.3];const rpm=Math.max(0.1,Math.min(1,v/GTOP[st.gear-1]));if(v<0.5&&!(input.gas||input.kU))return['N',0.1];return[String(st.gear),rpm];}
 const mini=$('mini'),mctx=mini.getContext('2d');
 function sizeMini(){const r=mini.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);mini.width=r.width*d;mini.height=r.height*d;}
@@ -3156,6 +3164,7 @@ function hud(){
   renderPedal('gas',ga>0.01?ga:0);renderPedal('brake',ba>0.01?ba:0);
   pressFill.style.width=((useB?ba:ga)*100).toFixed(0)+'%';pressFill.classList.toggle('brk',useB);pLab.textContent=useB?'BRK':'GAS';
   if(++tick%3)return;
+  GPLapClock.update(raceTime);
   const kmh=Math.round(v*2.23694),tm=fmt(lapTime),bs=best===null?'--':fmt(best);
   $('spd').textContent=kmh;$('gear').textContent=g;$('lap').textContent=GAMEMODE==='arcade'?Math.min(lap,ARCADE_LAPS)+'/'+ARCADE_LAPS:lap;$('time').textContent=tm;$('best').textContent=bs;
   $('sSpd').textContent=kmh;$('sGear').textContent=g;if(GEARBOX==='manual'){const gn=$('gNow');if(gn.textContent!==g)gn.textContent=g;}$('sLap').textContent=GAMEMODE==='arcade'?Math.min(lap,ARCADE_LAPS)+'/'+ARCADE_LAPS:lap;$('sTime').textContent=tm;$('sBest').textContent=bs;
@@ -3703,7 +3712,7 @@ const DECK={d:null,stage:null,moved:[],on:false,
 function pocketDeck(){
   if(DECK.d)return DECK.d;if(!window.GPPocketDeck)return null;
   const stage=document.createElement('div');stage.id='stage';document.body.appendChild(stage);DECK.stage=stage;
-  for(const id of ['view','mini','hud','corner','msg','strip','posHud','qcPit','menuBtn','pauseBtn','muteBtn','fsBtn','volPop','mWheel','mCentre']){
+  for(const id of ['view','mini','hud','corner','msg','strip','posHud','lapClock','qcPit','menuBtn','pauseBtn','muteBtn','fsBtn','volPop','mWheel','mCentre']){
     const el=$(id);if(el)DECK.moved.push({el,parent:el.parentNode,next:el.nextSibling});}
   DECK.d=GPPocketDeck.mount({stage,title:'747 GP · '+((TRK&&TRACK_DB[TRK.id]&&TRACK_DB[TRK.id].game_name)||(TRK&&TRK.name)||'RACE').toUpperCase(),ebrake:true,
     reach:()=>100,pedalValue:(k,t)=>0.25+0.75*t,
