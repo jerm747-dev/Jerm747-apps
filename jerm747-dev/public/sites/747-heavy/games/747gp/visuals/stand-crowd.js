@@ -27,7 +27,10 @@ window.GPStandCrowd={
         }
       }
     });
-    map.repeat.x=.5;return map;
+    map.repeat.x=.5;
+    // Painted Queen City atlas (QC-C01, same layout: idle left, cheering right). The canvas stays as the fallback.
+    const img=new Image();img.onload=()=>{map.image=img;map.needsUpdate=true;};img.src='venues/charlotte/cards/crowd.webp?v=1';
+    return map;
   },
   place(G,group,canvasTex,kitMatrix,start){
     const map=this.texture(canvasTex);
