@@ -69,7 +69,7 @@ Update this table as each venue moves through the pipeline.
 | [Coquina](coquina.md) | done | | CQ01-05 built, CQ03 rejected | Monument, fan stage, tiki bars, four marshal towers; the dock stays a block (Meshy result too flat) |
 | [Crown Valley](crown-valley.md) | done | | CV01-05 built | Clubhouse, gatehouse, instructor tower, helipad, pavilion (`venues/monticello/props.js`) |
 | [Kasumi](kasumi.md) | done | | KC01-06 built | Ferris wheel and coaster by the main straight, control tower, vending rows, lantern garden, two farmhouses. Wheel doesn't turn yet |
-| [Duas Represas](duas-represas.md) | done | | DR01-06 built | Big screen, vendor carts, five hillside housing clusters, ring of seven apartment blocks, two radio masts. DR06 canopy not placed (needs the grandstand kit) |
+| [Duas Represas](duas-represas.md) | done | | DR01-06 built | Big screen, vendor carts, five hillside housing clusters, ring of seven apartment blocks, two radio masts, and five Queen City covered grandstand modules (venue colours) with the DR06 canopy on top |
 | [Morava Ring](morava-ring.md) | done | | MR01-05 built | Control tower, three transporters, two beer gardens, chapel, lookout tower |
 | [Burgwald Ring](burgwald-ring.md) | done | | BR01-06 built | Start building, castle ruin, six grill huts, eight high seats, two four-house villages, TV tower |
 | [Dirt tracks](dirt-tracks.md) | done | | DT01-02 built, DT03 rejected | Hay bale walls and a water truck on all three; the flag stand stays a block (Meshy made a lookout tower) |
