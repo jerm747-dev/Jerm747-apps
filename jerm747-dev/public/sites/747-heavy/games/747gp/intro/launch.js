@@ -1,7 +1,8 @@
 (() => {
   const byId = id => document.getElementById(id);
-  const sections = ['studio', 'title', 'setup'];
-  const art = byId('art');
+  const sections = ['studio', 'race-day', 'title', 'setup'];
+  const card = byId('race-day');
+  const skip = card.querySelector('button');
   const start = byId('start');
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   let warmed = false;
@@ -77,6 +78,7 @@
   nav.active = false;
 
   const wallet = GPUI.gpChip({where: 'tr'});
+  wallet.show(false);
   function show(next) {
     scene = next;
     wallet.show(next === 'setup');
@@ -117,27 +119,46 @@
 
   // title screen: Enter / Space / A / Start
   addEventListener('keydown', e => {
-    if (scene !== 'title' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); openSetup(); }
+    if (scene === 'setup' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); advanceOpening(); }
   });
   watchMenuPad(a => {
-    if (scene === 'studio') { if (a === 'confirm' || a === 'start') skipStudio(); return true; }
+    if (scene === 'studio' || scene === 'race-day') { if (a === 'confirm' || a === 'start') advanceOpening(); return true; }
     if (scene === 'title') { if (a === 'confirm' || a === 'start') openSetup(); return true; }
     // START on mode select = keep the current picks and go straight to the showroom
     if (scene === 'setup') { if (a === 'start') { if (!advancing && performance.now() - setupAt > 600) { advancing = true; byId('continue').click(); } return true; } nav.act(a); }
     return true;
   });
-  // tap / click / any key skips the studio card
-  const skipStudio = () => { if (scene === 'studio') { readyToStart = true; show('title'); } };
-  byId('studio').addEventListener('pointerdown', skipStudio);
+  function advanceOpening() {
+    if (scene === 'studio') return raceDay();
+    if (scene === 'race-day' && !skip.disabled) show('setup');
+    else openSetup();
+  }
+
+  const photo = card.querySelector('img');
+  const decoded = photo.decode?.().then(() => true, () => false) ?? Promise.resolve(true);
+  async function raceDay() {
+    if (scene !== 'studio') return;
+    const ok = await Promise.race([decoded, delay(1200).then(() => false)]);
+    if (scene !== 'studio') return;
+    readyToStart = true;
+    if (!ok) return show('title');
+    show('race-day');
+    warmShowroom();
+    await delay(900);
+    skip.disabled = false;
+    await delay(4100);
+    if (scene === 'race-day') show('setup');
+  }
+  byId('studio').addEventListener('click', advanceOpening);
+  card.addEventListener('click', advanceOpening);
 
   if (location.hash === '#setup' || location.hash === '#mode') {
     readyToStart = true;
     show('setup');
   } else {
-    // Decode the selected orientation while the studio credit is on screen.
-    // A stalled image request must not trap the player at the developer logo.
-    Promise.all([delay(2050), Promise.race([art.decode().catch(() => {}), delay(6500)])])
-      .then(() => { if (scene === 'studio') show('title'); });
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    delay(still ? 950 : 2950).then(raceDay);
+    window.playHeavyIdent?.(byId('burnout'), still);
   }
 })();
