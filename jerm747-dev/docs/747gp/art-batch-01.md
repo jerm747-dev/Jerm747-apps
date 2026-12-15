@@ -8,6 +8,8 @@ One checklist of all the 2D art the per-track spec asks for: skies, skylines, cr
 
 [Meshy Studio PR #6](https://github.com/jerm747-dev/meshy-studio/pull/6) adds 38 PNG masters across 14 more items. [Browse the illustrated index](https://github.com/jerm747-dev/meshy-studio/blob/431a7aab06f0700f861e8c3fe9e5981a8b735135/C_Venues/747GP_Venue_Art_02.jpg) to prioritize signs, flags, runway paint and ground textures. These 2D assets can be converted directly for the game without a Meshy generation job.
 
+[Meshy Studio PR #7](https://github.com/jerm747-dev/meshy-studio/pull/7) adds the six sky and landscape masters for Test Circuit and Piedmont Run. [Compare both venues and four shared plant variants](https://github.com/jerm747-dev/meshy-studio/blob/2cd1c46f67b8a14e90a8fbab0c3b6acaa799dc48/C_Venues/747GP_Venue_Art_03.jpg). The alternate loblolly pine, white oak, wax myrtle and broomsedge cards supplement existing vegetation and do not add checklist entries.
+
 ## How to deliver
 
 - Save each master as a PNG at the **Save master as** path in the `jerm747-dev/meshy-studio` repo (create the folders). Queen City uses its existing `B_Queen_City` folder; every other venue uses `C_Venues/<CODE>_<Name>/`.
@@ -77,9 +79,9 @@ Source folder: `meshy-studio/C_Venues/TC_747_Test_Circuit/` · Game folder: `747
 | ☑ | TC-C01 | 747 brand billboard set (three) | 1024 x 384 | `C_Venues/TC_747_Test_Circuit/03_Cards/TC-C01_747_Billboard_<1-3>.png` | `venues/test/cards/billboard-<1-3>.webp` | Start straight, hairpin, back straight |
 | ☑ | TC-C02 | Runway markings and hazard chevrons | 1024 x 1024 tile, alpha | `C_Venues/TC_747_Test_Circuit/03_Cards/TC-C02_Runway_Marks.png` | `venues/test/cards/runway-marks.webp` | Painted on the disused runway beside the back straight |
 | ☑ | TC-C03 | Crowd atlas | 1024 x 256, two frames, 747 orange and white shirts, team staff in graphite | `C_Venues/TC_747_Test_Circuit/03_Cards/TC-C03_Crowd_Atlas.png` | `venues/test/cards/crowd.webp` | `qcFans()` |
-| ☐ | TC-S01 | Sky dome, day | Clear high sky with a few contrails | `C_Venues/TC_747_Test_Circuit/04_Sky/TC-S01_Dome_Day.png` | `venues/test/sky/dome-day.webp` | GPSky cloud layer |
-| ☐ | TC-S02 | Airfield skyline (near) | Hangars, a water tower and treeline in one arc, pine woods elsewhere | `C_Venues/TC_747_Test_Circuit/04_Sky/TC-S02_Skyline_Near.png` | `venues/test/bg/skyline-near.webp` | `buildRidges()` near |
-| ☐ | TC-S03 | Hills (far) | Low blue Piedmont ridges | `C_Venues/TC_747_Test_Circuit/04_Sky/TC-S03_Hills_Far.png` | `venues/test/bg/skyline-far.webp` | `buildRidges()` far |
+| ☑ | TC-S01 | Sky dome, day | Clear high sky with a few contrails | `C_Venues/TC_747_Test_Circuit/04_Sky/TC-S01_Dome_Day.png` | `venues/test/sky/dome-day.webp` | GPSky cloud layer |
+| ☑ | TC-S02 | Airfield skyline (near) | Hangars, a water tower and treeline in one arc, pine woods elsewhere | `C_Venues/TC_747_Test_Circuit/04_Sky/TC-S02_Skyline_Near.png` | `venues/test/bg/skyline-near.webp` | `buildRidges()` near |
+| ☑ | TC-S03 | Hills (far) | Low blue Piedmont ridges | `C_Venues/TC_747_Test_Circuit/04_Sky/TC-S03_Hills_Far.png` | `venues/test/bg/skyline-far.webp` | `buildRidges()` far |
 | ☑ | TC-G01 | Weathered runway concrete | 1024 seamless, expansion joints, tyre marks | `C_Venues/TC_747_Test_Circuit/05_Ground/TC-G01_Runway_Concrete.png` | `venues/test/ground/runway-concrete.jpg` | Runway strip and paddock |
 
 ## Piedmont Run (`vir`) · 6 items
@@ -90,9 +92,9 @@ Source folder: `meshy-studio/C_Venues/PR_Piedmont_Run/` · Game folder: `747gp/v
 |---|---|---|---|---|---|---|
 | ☑ | PR-C01 | Country billboard set (two: feed store, BBQ) | 1024 x 384, fictional | `C_Venues/PR_Piedmont_Run/03_Cards/PR-C01_Billboard_<1-2>.png` | `venues/vir/cards/billboard-<1-2>.webp` | Start straight and the long back straight |
 | ☑ | PR-C02 | Crowd atlas | Casual: caps, plaid, sundresses | `C_Venues/PR_Piedmont_Run/03_Cards/PR-C02_Crowd_Atlas.png` | `venues/vir/cards/crowd.webp` | `qcFans()` at the small stands |
-| ☐ | PR-S01 | Sky dome, late afternoon | Warm, soft cumulus, golden haze | `C_Venues/PR_Piedmont_Run/04_Sky/PR-S01_Dome_Afternoon.png` | `venues/vir/sky/dome-day.webp` | GPSky |
-| ☐ | PR-S02 | Farmland panorama (near) | Pasture, tree lines, a far farmhouse and silo, no city | `C_Venues/PR_Piedmont_Run/04_Sky/PR-S02_Farmland_Near.png` | `venues/vir/bg/skyline-near.webp` | `buildRidges()` near |
-| ☐ | PR-S03 | Hills (far) | Gentle blue ridges | `C_Venues/PR_Piedmont_Run/04_Sky/PR-S03_Hills_Far.png` | `venues/vir/bg/skyline-far.webp` | `buildRidges()` far |
+| ☑ | PR-S01 | Sky dome, late afternoon | Warm, soft cumulus, golden haze | `C_Venues/PR_Piedmont_Run/04_Sky/PR-S01_Dome_Afternoon.png` | `venues/vir/sky/dome-day.webp` | GPSky |
+| ☑ | PR-S02 | Farmland panorama (near) | Pasture, tree lines, a far farmhouse and silo, no city | `C_Venues/PR_Piedmont_Run/04_Sky/PR-S02_Farmland_Near.png` | `venues/vir/bg/skyline-near.webp` | `buildRidges()` near |
+| ☑ | PR-S03 | Hills (far) | Gentle blue ridges | `C_Venues/PR_Piedmont_Run/04_Sky/PR-S03_Hills_Far.png` | `venues/vir/bg/skyline-far.webp` | `buildRidges()` far |
 | ☑ | PR-G01 | Red clay bank | 1024 seamless | `C_Venues/PR_Piedmont_Run/05_Ground/PR-G01_Red_Clay.png` | `venues/vir/ground/red-clay.jpg` | Cut banks and farm tracks; shared with Piedmont Red Clay |
 
 ## Peachline Speedway (`atlanta`) · 6 items
