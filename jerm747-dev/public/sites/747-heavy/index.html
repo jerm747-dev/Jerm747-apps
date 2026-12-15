@@ -219,11 +219,15 @@ function home() {
 }
 
 function game(g) {
+  const publicGP = g.id === "gp" && ["747heavy.com", "www.747heavy.com"].includes(location.hostname);
+  const launch = publicGP
+    ? '<a class="btn on" href="https://747gp.com/">Play 747 GP ↗</a>'
+    : g.build ? `<a class="btn on" href="${E(g.build.path)}" data-local hidden>Play v${E(g.build.version)}</a>` : "";
   return top(g.img, `${crumbs([[g.name]])}<h1>${E(g.name)}</h1><p class="kick">${E(g.line)}</p>`) +
   `<section class="halves">
     <div class="half"><div class="plate"><p class="tag">Overview</p><h2>${E(g.genre)}</h2><p>${E(g.about || g.line)}</p>
-      <dl><div><dt>Build</dt><dd>${E(g.status)}</dd></div><div><dt>Plays on</dt><dd>${E(g.platforms)}</dd></div>${g.controls ? `<div><dt>Controls</dt><dd>${E(g.controls)}</dd></div>` : ""}</dl>
-      <div class="btns">${g.build ? `<a class="btn on" href="${E(g.build.path)}" data-local hidden>Play v${E(g.build.version)}</a>` : ""}<a class="btn" href="${E(g.play)}">Play on jerm747.games ↗</a></div></div></div>
+      <dl><div><dt>Build</dt><dd>${publicGP ? "Playable at 747gp.com" : E(g.status)}</dd></div><div><dt>Plays on</dt><dd>${E(g.platforms)}</dd></div>${g.controls ? `<div><dt>Controls</dt><dd>${E(g.controls)}</dd></div>` : ""}</dl>
+      <div class="btns">${launch}<a class="btn" href="${E(g.play)}">Play on jerm747.games ↗</a></div></div></div>
     <div class="half"><div class="plate"><p class="tag">Library</p><h2>Collections</h2>
       <div>${g.collections.map((c) => `<a class="row" href="#${g.id}-${c.id}"><b>${E(c.name)}</b><span>${c.items.length} entries${c.attributes.length ? ` · ${c.attributes.length} stats` : ""}</span></a>`).join("")}</div></div></div>
   </section>
