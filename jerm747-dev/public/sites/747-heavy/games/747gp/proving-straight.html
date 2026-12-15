@@ -1270,8 +1270,8 @@ function frame(now){
   updateCamera(dt,p,h);
   hud(dt);audioUpdate();
   if(DBG.cam){camera.position.set(...DBG.cam.slice(0,3));camera.lookAt(...DBG.cam.slice(3,6));}
-  if(SKYS)SKYS.update(camera);
   turf?.update(camera,run.paused?0:dt);
+  if(SKYS)SKYS.update(camera);
   renderLook(run.paused?0:clamp(st.v/VTOP,0,1));
 }
 requestAnimationFrame(frame);
