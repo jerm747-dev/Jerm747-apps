@@ -106,6 +106,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 }
 </style>
 <link rel="stylesheet" href="ui/hud.css?v=2">
+<link rel="stylesheet" href="ui/pause.css?v=1">
 </head>
 <body>
 <div id="stage">
@@ -149,7 +150,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <button id="ebrake" aria-label="E-brake">E-BRAKE</button>
 <div id="msg"></div>
 </div>
-<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.6.1</div>
+<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.7.0</div>
 
 <div id="startP" class="panel">
   <div class="card">
@@ -171,41 +172,62 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
   </div>
 </div>
 
-<div id="menuP" class="panel" hidden>
-  <div class="card">
-    <h1>Settings</h1>
-    <h2>TUNE IT WHILE YOU TEST</h2>
-    <div class="opt"><label>CORNER ASSIST</label><div class="seg" data-k="assist"><button data-v="off">OFF</button><button data-v="low">LOW</button><button data-v="med">MED</button><button data-v="high">HIGH</button></div></div>
-    <div class="note">How much the track holds you: slot-car grip, settling straight, keeping you off the walls, and extra turn when you hold the wheel into a corner.</div>
-    <div class="opt"><label>STEERING</label><div class="seg" data-k="steer"><button data-v="soft">SOFT</button><button data-v="normal">NORMAL</button><button data-v="sharp">SHARP</button></div></div>
-    <div class="opt"><label>STEER REACH</label><div class="seg" data-k="reach"><button data-v="short">SHORT</button><button data-v="mid">MID</button><button data-v="long">LONG</button></div></div>
-    <div class="note">How far your thumb travels for full lock.</div>
-    <div class="opt"><label>SUSPENSION</label><div class="seg" data-k="susp"><button data-v="soft">SOFT</button><button data-v="medium">MEDIUM</button><button data-v="hard">HARD</button></div></div>
-    <div class="opt"><label>FRONT SPRINGS</label><div><input type="range" class="tune" data-t="fs" min="0" max="100"><output data-o="fs"></output></div></div>
-    <div class="opt"><label>REAR SPRINGS</label><div><input type="range" class="tune" data-t="rs" min="0" max="100"><output data-o="rs"></output></div></div>
-    <div class="opt"><label>FRONT DAMPERS</label><div><input type="range" class="tune" data-t="fd" min="0" max="100"><output data-o="fd"></output></div></div>
-    <div class="opt"><label>REAR DAMPERS</label><div><input type="range" class="tune" data-t="rd" min="0" max="100"><output data-o="rd"></output></div></div>
-    <div class="note">Springs (F = −kx) and dampers per axle, soft on the left to hard on the right. Softer = more pitch, roll and bounce. The axle with the stiffer springs takes more of the cornering load and gives up grip first: stiffer front = push, stiffer rear = looser tail. Model E carries 58% of its weight on the rear (mid engine), so the lighter front moves more.</div>
-    <div class="opt"><label>CONTROLS</label><div class="seg" data-k="ctl"><button data-v="touch">TOUCH</button><button data-v="pocket">POCKET PLAYER</button></div></div>
-    <div class="note">POCKET PLAYER wraps the track in the 747 GP handheld: thumb pad steers, and gas and brake are equal sliders side by side, so one thumb slides or rocks between them.</div>
-    <div class="opt"><label>GAS PEDAL</label><div class="seg" data-k="pedal"><button data-v="slide">SLIDER</button><button data-v="tap">TAP = FULL</button></div></div>
-    <div class="opt"><label>UNITS</label><div class="seg" data-k="units"><button data-v="mph">MPH</button><button data-v="kmh">KM/H</button></div></div>
-    <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button><button data-v="3">COCKPIT</button></div></div>
-    <div class="opt"><label>HUD LAYOUT</label><div class="seg" data-k="hud"><button data-v="corners">CORNERS</button><button data-v="sim">SIM CENTER</button></div></div>
-    <div class="note">CORNERS keeps the middle of the screen clear. SIM CENTER puts the shift lights near your eye line and speed and gear straight down, like a sim racing overlay.</div>
-    <div class="opt"><label>TELEMETRY</label><div class="seg" data-k="tele"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
-    <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="e">MODEL E</button><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
-    <div class="note">MODEL E · CABIN 0.3.1 — opening doors, molded panels and working controls. In COCKPIT, hold V or hold the camera button while stopped to look down. HIGH / LOW are the original Wyvern and the rival LOD.</div>
-    <div class="opt"><label>SKY</label><div class="seg" data-k="sky"><button data-v="morning">MORNING</button><button data-v="midday">MIDDAY</button><button data-v="golden">GOLDEN HOUR</button></div></div>
-    <div class="opt"><label>SHADOWS</label><div class="seg" data-k="shadows"><button data-v="on">SUN</button><button data-v="off">CONTACT ONLY</button></div></div>
-    <div class="opt"><label>QUEEN CITY</label><div class="seg" data-k="venue"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
-    <div class="note">Grandstand, suites, pit road, garages, walls and fence from the Queen City V4 kit.</div>
-    <div class="opt"><label>SOUND</label><div class="seg" data-k="sound"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
-    <button class="big" id="resume">RESUME</button>
-    <button class="big alt" id="mFull">RESTART · FULL 7 MILES</button>
-    <button class="big alt" id="mChi">RESTART · CHICANES ONLY</button>
-    <button class="big alt" id="mExit">BACK TO 747 GP</button>
-  </div>
+<div id="menuP" class="panel gp-pause" hidden>
+ <div class="pz">
+  <header class="pz-head">
+    <div class="pz-title"><span class="pz-l">747 GP · Proving Straight</span><b>Paused</b></div>
+    <div class="pz-stats"></div>
+  </header>
+  <nav class="pz-side">
+    <button class="pz-btn pri" id="resume">Resume</button>
+    <button class="pz-btn" id="mFull">Restart · full 7 mi</button>
+    <button class="pz-btn" id="mChi">Restart · chicanes</button>
+    <button class="pz-btn quiet" id="mExit">Back to 747 GP</button>
+    <div class="pz-keys pz-l">Esc · P · Start&nbsp;&nbsp;resume<br>Q / E · LB / RB&nbsp;&nbsp;tabs</div>
+  </nav>
+  <section class="pz-body">
+    <div class="pz-tabs"></div>
+    <div class="pz-page" data-tab="drive" data-title="Drive">
+      <div class="opt"><label>CORNER ASSIST</label><div class="seg" data-k="assist"><button data-v="off">OFF</button><button data-v="low">LOW</button><button data-v="med">MED</button><button data-v="high">HIGH</button></div></div>
+      <div class="note">How much the track holds you: slot-car grip, settling straight, keeping you off the walls, and extra turn when you hold the wheel into a corner.</div>
+      <div class="opt"><label>STEERING</label><div class="seg" data-k="steer"><button data-v="soft">SOFT</button><button data-v="normal">NORMAL</button><button data-v="sharp">SHARP</button></div></div>
+      <div class="opt"><label>STEER REACH</label><div class="seg" data-k="reach"><button data-v="short">SHORT</button><button data-v="mid">MID</button><button data-v="long">LONG</button></div></div>
+      <div class="note">How far your thumb travels for full lock.</div>
+      <div class="opt"><label>GAS PEDAL</label><div class="seg" data-k="pedal"><button data-v="slide">SLIDER</button><button data-v="tap">TAP = FULL</button></div></div>
+      <div class="opt"><label>CONTROLS</label><div class="seg" data-k="ctl"><button data-v="touch">TOUCH</button><button data-v="pocket">POCKET PLAYER</button></div></div>
+      <div class="note">POCKET PLAYER wraps the track in the 747 GP handheld: thumb pad steers, and gas and brake are equal sliders side by side, so one thumb slides or rocks between them.</div>
+      <div class="opt"><label>UNITS</label><div class="seg" data-k="units"><button data-v="mph">MPH</button><button data-v="kmh">KM/H</button></div></div>
+    </div>
+    <div class="pz-page" data-tab="car" data-title="Car">
+      <div class="opt"><label>SUSPENSION</label><div class="seg" data-k="susp"><button data-v="soft">SOFT</button><button data-v="medium">MEDIUM</button><button data-v="hard">HARD</button></div></div>
+      <div class="opt"><label>FRONT SPRINGS</label><div><input type="range" class="tune" data-t="fs" min="0" max="100"><output data-o="fs"></output></div></div>
+      <div class="opt"><label>REAR SPRINGS</label><div><input type="range" class="tune" data-t="rs" min="0" max="100"><output data-o="rs"></output></div></div>
+      <div class="opt"><label>FRONT DAMPERS</label><div><input type="range" class="tune" data-t="fd" min="0" max="100"><output data-o="fd"></output></div></div>
+      <div class="opt"><label>REAR DAMPERS</label><div><input type="range" class="tune" data-t="rd" min="0" max="100"><output data-o="rd"></output></div></div>
+      <div class="note">Springs (F = −kx) and dampers per axle, soft on the left to hard on the right. Softer = more pitch, roll and bounce. The axle with the stiffer springs takes more of the cornering load and gives up grip first: stiffer front = push, stiffer rear = looser tail. Model E carries 58% of its weight on the rear (mid engine), so the lighter front moves more.</div>
+      <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="e">MODEL E</button><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
+      <div class="note">MODEL E · CABIN 0.3.1 — opening doors, molded panels and working controls. In COCKPIT, hold V or hold the camera button while stopped to look down. HIGH / LOW are the original Wyvern and the rival LOD.</div>
+    </div>
+    <div class="pz-page" data-tab="view" data-title="View">
+      <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button><button data-v="3">COCKPIT</button></div></div>
+      <div class="opt"><label>HUD LAYOUT</label><div class="seg" data-k="hud"><button data-v="corners">CORNERS</button><button data-v="sim">SIM CENTER</button></div></div>
+      <div class="note">CORNERS keeps the middle of the screen clear. SIM CENTER puts the shift lights near your eye line and speed and gear straight down, like a sim racing overlay.</div>
+      <div class="opt"><label>TELEMETRY</label><div class="seg" data-k="tele"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
+      <div class="opt"><label>SKY</label><div class="seg" data-k="sky"><button data-v="morning">MORNING</button><button data-v="midday">MIDDAY</button><button data-v="golden">GOLDEN HOUR</button></div></div>
+      <div class="opt"><label>SHADOWS</label><div class="seg" data-k="shadows"><button data-v="on">SUN</button><button data-v="off">CONTACT ONLY</button></div></div>
+      <div class="opt"><label>QUEEN CITY</label><div class="seg" data-k="venue"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
+      <div class="note">Grandstand, suites, pit road, garages, walls and fence from the Queen City V4 kit.</div>
+    </div>
+    <div class="pz-page" data-tab="sound" data-title="Sound">
+      <div class="opt"><label>SOUND</label><div class="seg" data-k="sound"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
+      <div class="opt"><label>SOUND STAGE</label><div class="seg" data-k="stage"><button data-v="auto">AUTO</button><button data-v="speakers">SPEAKERS</button><button data-v="headphones">HEADPHONES</button><button data-v="mono">MONO</button></div></div>
+      <div class="note live" id="stageNote"></div>
+      <div class="note">Sounds sit where they are: the wall on your right is in your right ear, posts and boards sweep past either side, tyres squeal from the corner that's working. HEADPHONES adds front / back cues. SPEAKERS widens a laptop or landscape-phone pair. MONO folds it all to the middle so a single speaker loses nothing. AUTO goes narrow in portrait (the phone's speakers are top and bottom), full stereo in landscape, and switches as you turn the device. Shared with the races.</div>
+      <div class="opt"><label>LOW END</label><div class="seg" data-k="bass"><button data-v="tight">TIGHT</button><button data-v="full">FULL</button><button data-v="deep">DEEP</button></div></div>
+      <div class="note">Weight under the engine, kept tight: a sub layer locked to the crank plus a low shelf, with the boxy 280 Hz range trimmed. On phone and laptop speakers the low end is rebuilt from its harmonics so you still hear it. Shared with the races.</div>
+    </div>
+  </section>
+ </div>
 </div>
 
 <div id="resP" class="panel" hidden>
@@ -231,6 +253,8 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <script src="visuals/render.js"></script>
 <script src="visuals/sky.js"></script>
 <script src="ui/pocket-deck.js?v=3"></script>
+<script src="sound/spatial.js?v=1"></script>
+<script src="ui/pause.js?v=1"></script>
 <script src="physics/chassis.js?v=1"></script>
 <script>
 (function(){
@@ -1207,36 +1231,108 @@ function readInput(){
 }
 
 // ======================= SOUND =======================
-const AU={ctx:null};
+// 747GP Sound Kit (sound/gp-audio.js): the synthesized Cinder Wyvern V8 (car1200_v8, Model E tweak: more body + sub),
+// placed in the engine bay and heard from the camera through the spatial stage (sound/spatial.js). World sounds are
+// emitters too: air at each side of the camera (louder on the side with a wall close by), tyre squeal at the working
+// corner, brake hiss at the front axle, wall hits on the side you hit, and a pass-by for every post and board.
+// SOUND STAGE and LOW END live in the shared key heavy-gp747audio, so the races pick up the same choice.
+// If the kit can't load (file://, old browser) the old oscillator engine plays through the same stage.
+const APREF='heavy-gp747audio';
+{const p=(()=>{try{return JSON.parse(localStorage.getItem(APREF)||'{}');}catch(_){return {};}})();SET.stage=p.stage||'auto';SET.bass=p.lowEnd||'full';}
+function saveAudioPref(){try{const p=JSON.parse(localStorage.getItem(APREF)||'{}');p.stage=SET.stage;p.lowEnd=SET.bass;localStorage.setItem(APREF,JSON.stringify(p));}catch(_){}}
+const MODEL_E_SOUND={body:0.75,bodyHz:72,sub:0.42};
+const AU={ctx:null,kit:null,eng:null,stage:null,fx:null,prevGear:1,cutT:0,live:false};
+const _v3=new THREE.Vector3();
+function carPoint(x,y,z){CAR.body.updateWorldMatrix(true,false);return _v3.set(x,y,z).applyMatrix4(CAR.body.matrixWorld);}
 function audioInit(){
   if(AU.ctx){if(AU.ctx.state!=='running')AU.ctx.resume();return;}
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   try{
-    const ctx=new C(),master=ctx.createGain();master.gain.value=SET.sound==='on'?0.7:0;master.connect(ctx.destination);
-    const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;lp.Q.value=3;
-    const eg=ctx.createGain();eg.gain.value=0;lp.connect(eg);eg.connect(master);
-    const o1=ctx.createOscillator();o1.type='sawtooth';const o2=ctx.createOscillator();o2.type='square';const g2=ctx.createGain();g2.gain.value=0.45;
-    o1.connect(lp);o2.connect(g2);g2.connect(lp);o1.start();o2.start();
-    const nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),dd=nb.getChannelData(0);for(let i=0;i<dd.length;i++)dd[i]=Math.random()*2-1;
-    const noise=(type,f,q)=>{const s=ctx.createBufferSource();s.buffer=nb;s.loop=true;const bf=ctx.createBiquadFilter();bf.type=type;bf.frequency.value=f;bf.Q.value=q;
-      const g=ctx.createGain();g.gain.value=0;s.connect(bf);bf.connect(g);g.connect(master);s.start();return g;};
-    Object.assign(AU,{ctx,master,lp,eg,o1,o2,wind:noise('lowpass',650,0.7),squeal:noise('bandpass',1900,9),hiss:noise('bandpass',3400,1.4),nb});
+    const ctx=new C({latencyHint:'interactive'});AU.ctx=ctx;
+    const nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),dd=nb.getChannelData(0);for(let i=0;i<dd.length;i++)dd[i]=Math.random()*2-1;AU.nb=nb;
+    import('./sound/gp-audio.js?v=2').then(m=>m.GPAudio.create({ctx,volume:0.9,engineVolume:0.85,uiVolume:0.55,stage:SET.stage,lowEnd:SET.bass})).then(a=>{
+      AU.kit=a;AU.stage=a.stage;AU.eng=a.engine('car1200_v8',undefined,MODEL_E_SOUND).start();worldSounds(a.fxBus);
+    }).catch(e=>{console.warn('747GP sound kit unavailable, basic engine',e);basicEngine(ctx);});
   }catch(e){console.warn('audio',e);}
 }
-function thud(v){if(!AU.ctx||SET.sound!=='on')return;const c=AU.ctx,s=c.createBufferSource();s.buffer=AU.nb;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=260;
-  const g=c.createGain();g.gain.setValueAtTime(Math.min(0.9,0.2+v*0.01),c.currentTime);g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.35);s.connect(f);f.connect(g);g.connect(AU.master);s.start();s.stop(c.currentTime+0.4);}
+// fallback: the original two-oscillator engine, still through the spatial stage when it loaded
+function basicEngine(ctx){
+  const master=ctx.createGain();master.gain.value=0;
+  AU.stage=window.GPSpatial?GPSpatial.create(ctx,{mode:SET.stage}):null;
+  if(AU.stage){master.connect(AU.stage.input);AU.stage.output.connect(ctx.destination);}else master.connect(ctx.destination);
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=600;lp.Q.value=3;
+  const eg=ctx.createGain();eg.gain.value=0;lp.connect(eg);
+  const em=AU.stage?AU.stage.emitter({ref:6,roll:0.9}):null;if(em){eg.connect(em);em.connect(master);}else eg.connect(master);
+  const o1=ctx.createOscillator();o1.type='sawtooth';const o2=ctx.createOscillator();o2.type='square';const g2=ctx.createGain();g2.gain.value=0.45;
+  o1.connect(lp);o2.connect(g2);g2.connect(lp);o1.start();o2.start();
+  AU.basic={master,lp,eg,o1,o2,em};worldSounds(master);
+}
+function emit(o){return AU.stage?AU.stage.emitter(o):null;}
+function loopNoise(bus,type,f,q,em){const c=AU.ctx,s=c.createBufferSource();s.buffer=AU.nb;s.loop=true;s.loopStart=Math.random();const bf=c.createBiquadFilter();bf.type=type;bf.frequency.value=f;bf.Q.value=q;
+  const g=c.createGain();g.gain.value=0;s.connect(bf);bf.connect(g);if(em){g.connect(em);em.connect(bus);}else g.connect(bus);s.start();return {g,bf,em};}
+function worldSounds(bus){
+  AU.fx={bus,
+    windL:loopNoise(bus,'lowpass',650,0.7,emit({ref:2,roll:0})),windR:loopNoise(bus,'lowpass',650,0.7,emit({ref:2,roll:0})),
+    squeal:loopNoise(bus,'bandpass',1900,9,emit({ref:3})),hiss:loopNoise(bus,'bandpass',3400,1.4,emit({ref:3})),
+    road:loopNoise(bus,'lowpass',140,0.9,emit({ref:4}))};
+  AU.nextPost={'-1':0,'1':0};AU.live=true;
+}
+// one-shot noise burst at a world point: wall hits, pass-bys
+function burst(x,y,z,{f=260,type='lowpass',q=0.8,gain=0.5,len=0.35,ref=3}={}){
+  if(!AU.fx||SET.sound!=='on'||run.paused)return;const c=AU.ctx,t=c.currentTime,s=c.createBufferSource();s.buffer=AU.nb;
+  const bf=c.createBiquadFilter();bf.type=type;bf.frequency.value=f;bf.Q.value=q;const g=c.createGain();
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(0.001,gain),t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+  s.connect(bf);bf.connect(g);const em=emit({ref,roll:1.3});if(em){em.at(x,y,z);g.connect(em);em.connect(AU.fx.bus);}else g.connect(AU.fx.bus);
+  s.start(t,Math.random());s.stop(t+len+0.05);s.onended=()=>{if(em)em.release();};}
+function thud(v){const side=Math.sign(st.d)||1,p=world(st.s,side*WALL);burst(p.x,0.5,p.z,{f:260,gain:Math.min(0.9,0.2+v*0.01),len:0.4,ref:3});}
+const POSTS=25;
+function passBys(){
+  // a post (or board) every 25 m on each wall, minus the Queen City walls; fire as the car's nose reaches it
+  if(st.v<12)return;const k=Math.pow(st.v/VTOP,1.4);
+  for(const side of [-1,1]){
+    let n=AU.nextPost[side];if(n<st.s-POSTS||n>st.s+POSTS*2)n=Math.ceil(st.s/POSTS)*POSTS;
+    if(st.s+2>=n){if(!inQC(n,side)){const dist=Math.max(1.5,WALL-side*st.d),p=world(n,side*(WALL+0.25));
+        burst(p.x,0.9,p.z,{type:'bandpass',f:700+st.v*9,q:0.9,gain:0.32*k*Math.min(1,4/dist),len:0.16+0.4/Math.max(10,st.v),ref:2});}
+      n+=POSTS;}
+    AU.nextPost[side]=n;
+  }
+}
 function audioUpdate(){
   if(!AU.ctx)return;const t=AU.ctx.currentTime,v=st.v,g=st.gear;
   const lo=g>1?GEARS[g-2]*0.72:0,rpm=clamp(0.16+0.84*(v-lo)/(GEARS[g-1]-lo),0.16,1);
-  const f=48+rpm*360;
-  AU.o1.frequency.setTargetAtTime(f,t,0.03);AU.o2.frequency.setTargetAtTime(f*0.5,t,0.03);
-  AU.lp.frequency.setTargetAtTime(260+rpm*1500+st.gas*1400,t,0.05);
-  const on=SET.sound==='on'&&!run.paused&&!document.hidden;
-  AU.master.gain.setTargetAtTime(on?0.7:0,t,0.08);
-  AU.eg.gain.setTargetAtTime(0.045+0.085*st.gas+0.03*rpm,t,0.05);
-  AU.wind.gain.setTargetAtTime(Math.pow(v/VTOP,2)*0.32,t,0.1);
-  AU.squeal.gain.setTargetAtTime(v>8&&st.latUse>0.92?Math.min(0.16,(st.latUse-0.92)*0.5):0,t,0.05);
-  AU.hiss.gain.setTargetAtTime(st.brake*Math.min(1,v/30)*0.035,t,0.05);
+  const menu=!$('menuP').hidden,on=SET.sound==='on'&&!document.hidden&&(!run.paused||menu);
+  camera.updateMatrixWorld();if(AU.stage)AU.stage.listenTo(camera);
+  const eng=carPoint(0,0.55,-0.9);
+  if(AU.kit&&AU.eng){
+    if(g>AU.prevGear)AU.cutT=0.11;AU.prevGear=g;AU.cutT-=1/60;
+    const P=AU.eng.preset,r=(rpm-0.16)/0.84;
+    AU.eng.set(P.idle+r*(P.redline-P.idle),run.paused?0:st.gas,AU.cutT>0?1:0);
+    AU.eng.place(eng.x,eng.y,eng.z);
+    AU.kit.setVolume({master:on?0.9:0});
+    if(menu&&!AU.kit.paused)AU.kit.pause();else if(!menu&&AU.kit.paused)AU.kit.resume();
+  }else if(AU.basic){const B=AU.basic,f=48+rpm*360;
+    B.o1.frequency.setTargetAtTime(f,t,0.03);B.o2.frequency.setTargetAtTime(f*0.5,t,0.03);
+    B.lp.frequency.setTargetAtTime(260+rpm*1500+st.gas*1400,t,0.05);
+    B.master.gain.setTargetAtTime(on&&!run.paused?0.7:0,t,0.08);
+    B.eg.gain.setTargetAtTime(0.045+0.085*st.gas+0.03*rpm,t,0.05);if(B.em)B.em.at(eng.x,eng.y,eng.z);}
+  if(!AU.fx)return;const F=AU.fx,live=!run.paused;
+  // air: two sources either side of the camera; a wall close on one side reflects more air into that ear
+  const e=camera.matrixWorld.elements,rx=e[0],rz=e[2],cx=e[12],cy=e[13],cz=e[14];
+  F.windL.em&&F.windL.em.at(cx-rx*2,cy,cz-rz*2);F.windR.em&&F.windR.em.at(cx+rx*2,cy,cz+rz*2);
+  const air=live?Math.pow(v/VTOP,2)*0.24:0,near=dw=>1+2.2/Math.max(1.2,dw);
+  const wl=inQC(st.s,-1)?1.3:near(WALL+st.d),wr=inQC(st.s,1)?1.3:near(WALL-st.d);   // d > 0 = right of centre
+  const yawAir=clamp(st.slide*3,-0.5,0.5);
+  F.windL.g.gain.setTargetAtTime(air*wl*(1-yawAir),t,0.1);F.windR.g.gain.setTargetAtTime(air*wr*(1+yawAir),t,0.1);
+  // tyres: squeal from the most loaded corner (locked corners first), brake hiss at the front axle, road roar under the car
+  let best=null;for(const c of CH.corners){const w=(c.lock?1e6:0)+c.Fz;if(!best||w>best.w)best={c,w};}
+  const bc=best.c,sq=carPoint(-bc.side*0.82,0.3,bc.front?1.35:-1.3);F.squeal.em&&F.squeal.em.at(sq.x,sq.y,sq.z);
+  const lock=CH.corners.some(c=>c.lock)&&v>4;
+  F.squeal.g.gain.setTargetAtTime(live&&v>8&&(st.latUse>0.92||lock)?Math.min(0.18,lock?0.12:(st.latUse-0.92)*0.5):0,t,0.05);
+  const fa=carPoint(0,0.3,1.3);F.hiss.em&&F.hiss.em.at(fa.x,fa.y,fa.z);
+  F.hiss.g.gain.setTargetAtTime(live?st.brake*Math.min(1,v/30)*0.035:0,t,0.05);
+  const ca=carPoint(0,0.1,0);F.road.em&&F.road.em.at(ca.x,ca.y,ca.z);
+  F.road.g.gain.setTargetAtTime(live?Math.min(1,v/40)*0.09:0,t,0.1);
+  if(live)passBys();
 }
 
 // ======================= CAMERA =======================
@@ -1378,7 +1474,15 @@ function syncTune(){const D=CH.describe(),T=CH.tune;
   const o=k=>document.querySelector(`output[data-o=${k}]`);
   o('fs').textContent=sp('front');o('rs').textContent=sp('rear');o('fd').textContent=dm('front');o('rd').textContent=dm('rear');}
 document.querySelectorAll('input.tune').forEach(r=>r.addEventListener('input',()=>{setTune({[r.dataset.t]:r.value/100});SET.susp='custom';saveSet();syncMenu();}));
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl')applyCtl();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);syncTune();}));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl')applyCtl();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();syncTune();}));
+function applyAudioPref(){saveAudioPref();if(AU.kit){AU.kit.setStage(SET.stage);AU.kit.setLowEnd(SET.bass);}else if(AU.stage)AU.stage.setMode(SET.stage);syncStage();}
+const STAGE_TXT={'mono-out':'one speaker','phone-portrait':'phone, upright: narrow stereo','phone-landscape':'phone, sideways: full stereo',desk:'laptop / desktop speakers: wide stereo',speakers:'speakers: wide stereo',headphones:'headphones: 3D (HRTF)',mono:'folded to mono'};
+function syncStage(){const i=AU.stage&&AU.stage.info,el=$('stageNote');if(!el)return;
+  el.textContent=i?'NOW: '+(STAGE_TXT[i.kind]||i.kind)+(AU.kit?'':' · basic engine (sound kit did not load)'):'Starts with your first tap or key press.';}
+const PAUSE=window.GPPause?GPPause.mount($('menuP'),{id:'proving',onTab:t=>{if(t==='sound')syncStage();},onOpen:()=>{
+  const u=SET.units==='kmh'?'KM/H':'MPH',sec=SECTIONS.find(x=>st.s>=x.from&&st.s<x.to);
+  PAUSE&&PAUSE.stats([['Run',$('time').textContent],['Best',$('bestT').textContent],['Speed',String(spdTxt(st.v)),u],
+    ['Dist',$('dist').textContent],['Where',sec?sec.name:st.s>FIN?'Finish':'The straight']]);syncStage();}}):null;
 $('goFull').onclick=()=>{restart('full');tryFullscreen();};
 $('goChi').onclick=()=>{restart('chi');tryFullscreen();};
 $('resume').onclick=()=>toggleMenu();
@@ -1429,7 +1533,7 @@ function frame(now){
   renderLook(run.paused?0:clamp(st.v/VTOP,0,1));
 }
 requestAnimationFrame(frame);
-window.__proving={st,run,SECTIONS,STRAIGHT,FIN,END,IN,restart,step,trk,SET,CH};
+window.__proving={st,run,SECTIONS,STRAIGHT,FIN,END,IN,restart,step,trk,SET,CH,AU};
 if(DBG_ON)Object.assign(window.__proving,{QC,showPlayerModel,setDoors,look:(s1,d1,y1,s2,d2,y2)=>{const a=world(s1,d1),b=world(s2,d2);DBG.cam=[a.x,y1,a.z,b.x,y2,b.z];},free:()=>{DBG.cam=null;}});
 })();
 </script>

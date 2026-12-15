@@ -12,23 +12,31 @@
 //
 //   audio.play('click.up'); audio.play('chime.good');
 //   audio.pause();  audio.resume();             // ducks engines + plays the sounds
+//
+// Spatial + low end (sound/spatial.js):
+//   eng.place(x, y, z);  audio.listenTo(camera); // engine sits in the world, heard from the camera
+//   const em = audio.emitter({ ref: 3 });         // any other sound: src → em.input, em.connect(audio.fxBus)
+//   audio.setStage('auto' | 'speakers' | 'headphones' | 'mono');
+//   audio.setLowEnd('tight' | 'full' | 'deep');  // bus EQ under every engine (default full)
+//   GPAudio.create({ ctx }) reuses a context you already unlocked from a tap.
 // ------------------------------------------------------------------
 import { buildPreset, engineFor } from './engine-presets.js';
 import { renderUISound, UI_SOUND_NAMES } from './ui-sounds.js';
 import { SoundGearbox } from './gearbox.js';
 
 export class GPAudio {
-  static async create({ workletUrl, volume = 0.9, engineVolume = 0.8, uiVolume = 0.7 } = {}) {
+  static async create({ ctx, workletUrl, volume = 0.9, engineVolume = 0.8, uiVolume = 0.7, stage, lowEnd } = {}) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new Ctx({ latencyHint: 'interactive' });
+    ctx = ctx || new Ctx({ latencyHint: 'interactive' });
     const url = workletUrl || new URL('./engine-worklet.js', import.meta.url);
+    if (!globalThis.GPSpatial) await import(new URL('./spatial.js', import.meta.url).href);
     await ctx.audioWorklet.addModule(url);
-    const a = new GPAudio(ctx);
+    const a = new GPAudio(ctx, { stage, lowEnd });
     a.setVolume({ master: volume, engines: engineVolume, ui: uiVolume });
     return a;
   }
 
-  constructor(ctx) {
+  constructor(ctx, { stage = readStage(), lowEnd = readLowEnd() } = {}) {
     this.ctx = ctx;
     this.master = ctx.createGain();
     // gentle bus compressor so 3+ engines never clip
@@ -37,9 +45,19 @@ export class GPAudio {
     this.engineBus = ctx.createGain();
     this.engineDuck = ctx.createGain();   // used by pause/resume
     this.uiBus = ctx.createGain();
-    this.engineBus.connect(this.engineDuck).connect(this.comp);
+    this.fxBus = ctx.createGain();        // world sounds (wind, tyres, hits): ducked with the engines on pause
+    // low end under every engine: a shelf for weight, a small dip in the 250-300 Hz "mud" so it stays tight
+    this.lowShelf = ctx.createBiquadFilter(); this.lowShelf.type = 'lowshelf'; this.lowShelf.frequency.value = 110;
+    this.mudCut = ctx.createBiquadFilter(); this.mudCut.type = 'peaking'; this.mudCut.frequency.value = 280; this.mudCut.Q.value = 1.1;
+    this.engineBus.connect(this.lowShelf).connect(this.mudCut).connect(this.engineDuck).connect(this.comp);
+    this.fxBus.connect(this.engineDuck);
     this.uiBus.connect(this.comp);
-    this.comp.connect(this.master).connect(ctx.destination);
+    const S = globalThis.GPSpatial;
+    this.stage = S ? S.create(ctx, { mode: stage }) : null;
+    this.comp.connect(this.master);
+    if (this.stage) this.master.connect(this.stage.input), this.stage.output.connect(ctx.destination);
+    else this.master.connect(ctx.destination);
+    this.setLowEnd(lowEnd);
 
     this.buffers = {};
     for (const name of UI_SOUND_NAMES) {
@@ -61,6 +79,19 @@ export class GPAudio {
     if (engines !== undefined) this.engineBus.gain.setTargetAtTime(engines, t, 0.03);
     if (ui !== undefined) this.uiBus.gain.setTargetAtTime(ui, t, 0.03);
   }
+
+  // tight | full | deep — weight under the engines (all pages)
+  setLowEnd(level = 'full') {
+    const L = { tight: [1.5, -1.5], full: [4, -2.5], deep: [7, -3.5] }[level] || [4, -2.5];
+    const t = this.ctx.currentTime;
+    this.lowShelf.gain.setTargetAtTime(L[0], t, 0.05); this.mudCut.gain.setTargetAtTime(L[1], t, 0.05);
+    this.lowEnd = level;
+  }
+
+  // auto | speakers | headphones | mono (see spatial.js)
+  setStage(mode) { return this.stage ? this.stage.setMode(mode) : null; }
+  emitter(opts) { return this.stage ? this.stage.emitter(opts) : null; }
+  listenTo(obj) { if (this.stage) this.stage.listenTo(obj); }
 
   // UI one-shots. opts: { gain, rate, pan }
   play(name, { gain = 1, rate = 1, pan = 0 } = {}) {
@@ -136,12 +167,32 @@ class EngineVoice {
     return g;   // { rpm, throttle, gear, cut } — handy for a tach / gear readout
   }
 
+  // put this engine in the world (metres, three.js axes); the stage pans it from the listener
+  place(x, y, z, opts) {
+    if (!this.panner) {
+      const em = this.audio.emitter(Object.assign({ ref: 6, roll: 0.9 }, opts));
+      if (!em) return this;
+      this.panner = em;
+      this.out.disconnect(); this.out.connect(em); em.connect(this.audio.engineBus);
+    }
+    this.panner.at(x, y, z);
+    return this;
+  }
+
   // distance-based volume for AI cars (1 = right next to you)
   setLevel(level) { this.out.gain.setTargetAtTime(level, this.audio.ctx.currentTime, 0.05); }
 
   destroy() {
     this.stop();
-    setTimeout(() => { this.node.port.postMessage({ kill: true }); this.node.disconnect(); this.out.disconnect(); }, 400);
+    setTimeout(() => { this.node.port.postMessage({ kill: true }); this.node.disconnect(); this.out.disconnect(); if (this.panner) this.panner.release(); }, 400);
     this.audio.voices.delete(this);
   }
 }
+
+// Shared listening preferences, so a choice made in the proving straight carries into every race.
+const PREF = 'heavy-gp747audio';
+function readPref() { try { return JSON.parse(localStorage.getItem(PREF) || '{}'); } catch { return {}; } }
+function readStage() { return readPref().stage || 'auto'; }
+function readLowEnd() { return readPref().lowEnd || 'full'; }
+export function saveAudioPrefs(p) { try { localStorage.setItem(PREF, JSON.stringify(Object.assign(readPref(), p))); } catch {} }
+export { readPref as audioPrefs };
