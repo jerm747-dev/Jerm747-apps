@@ -9,6 +9,8 @@ The pipeline is the one Queen City went through:
 3. **3D.** Meshy runs the props marked 3D (cloud queue or Meshy Studio).
 4. **Props in the game.** Packed and placed by the venue loader in `747gp/venues/<trackId>/`.
 
+For one checklist of every 2D drawing across all venues, see [../art-batch-01.md](../art-batch-01.md).
+
 Start with [pipeline.md](pipeline.md) (folders, file names, formats, sizes, and the code each asset plugs into), then [shared-kit.md](shared-kit.md) (what every track can reuse, and the few new shared props), then the track file.
 
 ## Tracks and priority
