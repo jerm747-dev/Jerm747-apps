@@ -1,12 +1,12 @@
 (() => {
   const byId = id => document.getElementById(id);
-  const sections = ['studio', 'race-day', 'title', 'setup'];
+  const sections = ['cover', 'studio', 'race-day', 'title', 'setup'];
   const card = byId('race-day');
   const skip = card.querySelector('button');
   const start = byId('start');
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   let warmed = false;
-  let scene = 'studio';
+  let scene = 'cover';
   let readyToStart = false;
   let titleVisit = 0;
   let setupAt = 0;   // START on mode select waits a beat, so one press never skips the whole screen
@@ -131,13 +131,14 @@
     if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); advanceOpening(); }
   });
   watchMenuPad(a => {
-    if (scene === 'studio' || scene === 'race-day') { if (a === 'confirm' || a === 'start') advanceOpening(); return true; }
+    if (scene === 'cover' || scene === 'studio' || scene === 'race-day') { if (a === 'confirm' || a === 'start') advanceOpening(); return true; }
     if (scene === 'title') { if (a === 'confirm' || a === 'start') openSetup(); return true; }
     // START on the menu = the same as A on the row you are on
     if (scene === 'setup') { if (a === 'start') { if (performance.now() - setupAt > 600) nav.act('confirm'); return true; } nav.act(a); }
     return true;
   });
   function advanceOpening() {
+    if (scene === 'cover') return ident();
     if (scene === 'studio') return raceDay();
     if (scene === 'race-day' && !skip.disabled) show('setup');
     else openSetup();
@@ -157,11 +158,14 @@
     if (!ok) return show('title');
     show('race-day');
     warmShowroom();
-    await delay(900);
+    // 2026-12-15: the stadium shot holds. Continue (or a tap anywhere) after a few seconds; on its own after ~9 s.
+    await delay(2600);
+    if (scene !== 'race-day') return;
     skip.disabled = false;
-    await delay(4100);
+    await delay(6400);
     if (scene === 'race-day') show('setup');
   }
+  byId('cover').addEventListener('click', advanceOpening);
   byId('studio').addEventListener('click', advanceOpening);
   card.addEventListener('click', advanceOpening);
 
@@ -169,14 +173,31 @@
     readyToStart = true;
     show('setup');
   } else {
+    // 2026-12-15 opening, slow enough to take in: 1 the Cinder Wyvern key art fades up and holds,
+    // 2 the wheel spins up into Jerm 747 Games / 747 Heavy, 3 the Queen City stadium shot holds,
+    // then Continue (or tap anywhere) opens the menu. A tap skips ahead one step at a time.
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     function run() {
       clearTimeout(studioTimer);
       stopAnimation?.();
-      studioTimer = setTimeout(raceDay, still ? 950 : 2950);
+      studioTimer = setTimeout(raceDay, still ? 1400 : 3700);   // the ident ends at 2.9 s; let the last frame sit
       stopAnimation = window.playHeavyIdent?.(byId('burnout'), still);
     }
-    run();
-    if (!still) stopAudio = window.burnoutSound?.(byId('hearIntro'), run);
+    let identStarted = false, coverTimer;
+    function ident() {
+      if (identStarted || scene !== 'cover') return;
+      identStarted = true;
+      clearTimeout(coverTimer);
+      show('studio');
+      run();
+      if (!still) stopAudio = window.burnoutSound?.(byId('hearIntro'), run);
+    }
+    show('cover');
+    const art = byId('art');
+    const artReady = art.complete ? Promise.resolve() : (art.decode?.() ?? Promise.resolve()).catch(() => {});
+    Promise.race([artReady, delay(1500)]).then(() => {
+      document.documentElement.classList.add('art-in');
+      coverTimer = setTimeout(ident, still ? 1600 : 3000);
+    });
   }
 })();
