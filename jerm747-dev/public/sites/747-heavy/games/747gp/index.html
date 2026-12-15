@@ -12,10 +12,11 @@
 <script src="visuals/look.js"></script>
 <script defer src="intro/session.js?v=1128"></script>
 <script defer src="ui/gp-ui.js?v=1128"></script>
-<link rel="stylesheet" href="intro/ident.css?v=2">
+<link rel="preload" href="intro/747-Heavy-Display.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="intro/ident.css?v=3">
 <script defer src="sound/spatial.js"></script>
 <script defer src="intro/burnout-audio.js?v=1"></script>
-<script defer src="intro/ident.js?v=2"></script>
+<script defer src="intro/ident.js?v=3"></script>
 <script defer src="intro/launch.js?v=open5"></script>
 <style>
 #hearIntro{position:absolute;right:max(4%,env(safe-area-inset-right));bottom:max(5%,env(safe-area-inset-bottom));background:#090909aa;border:1px solid #ffffff45;color:#eee;font:600 11px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.12em;padding:13px 15px;border-radius:3px}
@@ -47,7 +48,9 @@ html:not(.pad-nav) #setup .gp-button.is-focused:not(.tapped){background-image:ur
 </div>
 
 <main>
-  <section id="cover" class="screen" aria-label="747 GP · Cinder Wyvern"></section>
+  <section id="cover" class="screen" aria-label="747 GP · Cinder Wyvern">
+    <img class="cover-mark" src="intro/747-gp-mark.png" alt="">
+  </section>
   <section id="studio" class="screen" hidden aria-label="Jerm747 Games developer introduction">
     <canvas id="burnout" aria-label="Jerm 747 Games · 747 Heavy"></canvas>
     <button hidden id="hearIntro" type="button">Play with sound</button>
