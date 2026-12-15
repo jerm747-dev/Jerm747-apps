@@ -105,9 +105,25 @@ function site_access(array $s, string $token, bool $admin): ?string {
     return null;
 }
 
+// When the site was last changed: the newest of the site record (comments, doc, settings), the last
+// repo change to its folder, from sites/<folder>/data/deployed.json (written by the GitHub deploy workflows,
+// .github/scripts/stamp-deploy.sh). So a deploy from the repo moves "Updated" without touching api/data/.
+function site_updated(array $s): string {
+    $best = strtotime($s['updated'] ?? '') ?: 0;
+    $dir = site_build_dir(site_folder($s));
+    $stamp = $dir . '/data/deployed.json';
+    if (is_file($stamp)) {
+        $d = json_decode((string)file_get_contents($stamp), true);
+        $t = is_array($d) ? (strtotime((string)($d['changed_at'] ?? $d['deployed_at'] ?? '')) ?: 0) : 0;
+        $best = max($best, $t);
+    }
+    return $best ? gmdate('c', $best) : ($s['updated'] ?? '');
+}
+
 // What a browser gets. Review token only for people who already have it.
 function site_view(array $s, string $access): array {
     $out = $s;
+    $out['updated'] = site_updated($s);
     unset($out['revisions']);
     if ($access !== 'admin') {
         unset($out['token'], $out['project_key'], $out['notes']);
@@ -135,7 +151,7 @@ function site_view(array $s, string $access): array {
 function site_summary(array $s, bool $admin): array {
     $out = [
         'slug' => $s['slug'], 'title' => $s['title'], 'client' => $s['client'], 'summary' => $s['summary'],
-        'status' => $s['status'], 'public' => !empty($s['public']), 'updated' => $s['updated'],
+        'status' => $s['status'], 'public' => !empty($s['public']), 'updated' => site_updated($s),
         'comments' => count(array_filter($s['comments'], fn($c) => empty($c['hidden']))),
         'preview_url' => $s['preview_url'] ?: site_default_preview($s),
         'has_build' => site_has_build($s),

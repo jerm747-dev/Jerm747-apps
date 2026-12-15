@@ -68,9 +68,19 @@ jobs:
           npm ci --no-audit --no-fund
           npm run build
 
-      - name: Stamp the deploy date (jerm747.dev sites)
+      # Every site under jerm747.dev/sites/ gets data/deployed.json with the date its folder last changed
+      # in the repo, so each site's "Updated" follows the repo.
+      - name: Stamp the update dates (jerm747.dev sites)
         if: steps.pick.outputs.run == 'true' && matrix.key == 'dev'
-        run: .github/scripts/stamp-deploy.sh "${{ matrix.dir }}/dist/sites/747-heavy"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          args=()
+          for d in "${{ matrix.dir }}"/dist/sites/*/; do
+            n="$(basename "$d")"
+            [[ -f "$d/index.html" ]] && args+=("${d%/}=${{ matrix.dir }}/public/sites/$n")
+          done
+          [[ ${#args[@]} -eq 0 ]] || .github/scripts/stamp-deploy.sh "${args[@]}"
 
       - name: Install lftp
         if: steps.pick.outputs.run == 'true'

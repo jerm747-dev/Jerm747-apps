@@ -46,6 +46,8 @@ jobs:
         run: test -f "jerm747-dev/public/sites/${{ inputs.site }}/index.html" || { echo "::error::jerm747-dev/public/sites/${{ inputs.site }}/index.html is missing"; exit 1; }
 
       - name: Stamp the deploy date
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: .github/scripts/stamp-deploy.sh "jerm747-dev/public/sites/${{ inputs.site }}"
 
       - name: Install lftp
