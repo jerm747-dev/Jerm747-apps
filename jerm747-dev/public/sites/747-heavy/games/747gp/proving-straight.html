@@ -253,6 +253,8 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
     </div>
     <div class="pz-page" data-tab="view" data-title="View">
       <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button><button data-v="3">DRIVER</button></div></div>
+      <div class="opt"><label>SPEED FX</label><div class="seg" data-k="speedfx"><button data-v="off">OFF</button><button data-v="low">LOW</button><button data-v="high">HIGH</button></div></div>
+      <div class="note">How the car tells you it's near the limit: wind streaks rush past, the screen edges blur, the camera buzzes and gets a little looser (but stays on the car) and the view widens. Quiet at cruising speed, strongest at top speed. Shared with the races.</div>
       <div class="opt"><label>HUD LAYOUT</label><div class="seg" data-k="hud"><button data-v="corners">CORNERS</button><button data-v="sim">SIM CENTER</button></div></div>
       <div class="note">CORNERS keeps the middle of the screen clear. SIM CENTER puts the shift lights near your eye line and speed and gear straight down, like a sim racing overlay.</div>
       <div class="opt"><label>TELEMETRY</label><div class="seg" data-k="tele"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
@@ -298,7 +300,8 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 
 <script src="vendor/three-r128.min.js"></script>
 <script src="visuals/look.js"></script>
-<script src="visuals/render.js"></script>
+<script src="visuals/render.js?v=2"></script>
+<script src="visuals/speed-feel.js?v=1"></script>
 <script src="visuals/stand-crowd.js?v=1331"></script>
 <script src="visuals/sky.js"></script>
 <script src="ui/pocket-deck.js?v=6"></script>
@@ -393,6 +396,8 @@ const sun=new THREE.DirectionalLight(0xfff1d6,1.0);sun.position.set(-300,500,200
 // tone mapping. It never touches shadow settings; shadow code aims from SKYS.sunDir (and SKYS.onChange for time of day).
 const SKY_AT={morning:'morning',midday:'midday',golden:'golden'};
 const SKYS=window.GPSky?GPSky.create(THREE,renderer,scene,{sun,hemi,preset:SKY_AT[SET.sky]||'morning',sunIntensity:1.95,hemiIntensity:0.5}):null;
+// visuals/speed-feel.js: wind streaks, edge blur boost, top-speed buzz, looser chase cam, extra FOV (SPEED FX in View)
+const SFX=window.GPSpeedFeel?GPSpeedFeel.create(THREE,scene):null;if(SFX)SET.speedfx=SFX.level;
 const renderLook=window.GPVisuals?GPVisuals.createRenderer(THREE,renderer,scene,camera):()=>renderer.render(scene,camera);
 // Sun shadows, set up the same way as race.html (PR 44): a 56 m box that follows the car, aimed from SKYS.sunDir.
 // Casters: the car and anything standing up beside the track (walls, gantry, props). Receivers: track, ground and Queen City.
@@ -1486,9 +1491,10 @@ function updateCamera(dt,pos,h){
   if(!c.hood&&shake>0.01){camera.position.x+=(Math.random()-.5)*shake*0.5;camera.position.y+=(Math.random()-.5)*shake*0.5;shake*=0.88;}
   if(c.hood)shake*=.88;
   // speed feel: FOV opens with speed, and a hint of a push-back on hard acceleration
-  const target=c.fov+(c.hood?5:15)*Math.pow(st.v/VTOP,1.3)+clamp(st.aLong*0.25,-3,2.5);
+  const target=c.fov+(c.hood?5:15)*Math.pow(st.v/VTOP,1.3)+clamp(st.aLong*0.25,-3,2.5)+(SFX?SFX.fov(c.hood):0);
   camera.fov+=(target-camera.fov)*Math.min(1,dt*5);camera.updateProjectionMatrix();
   camera.lookAt(camLook);
+  if(SFX){SFX.update(dt,st.v/VTOP,{paused:run.paused,speed:st.v});SFX.apply(camera,camLook,{hood:c.hood});}
 }
 
 // ======================= HUD =======================
@@ -1586,7 +1592,7 @@ function syncTune(){const D=CH.describe(),T=CH.tune;
   const o=k=>document.querySelector(`output[data-o=${k}]`);
   o('fs').textContent=sp('front');o('rs').textContent=sp('rear');o('fd').textContent=dm('front');o('rd').textContent=dm('rear');}
 document.querySelectorAll('input.tune').forEach(r=>r.addEventListener('input',()=>{setTune({[r.dataset.t]:r.value/100});SET.susp='custom';saveSet();syncMenu();}));
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl')applyCtl();if(k==='stick'||k==='reach')sizeStick();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();syncTune();}));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl')applyCtl();if(k==='stick'||k==='reach')sizeStick();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();if(k==='speedfx'&&SFX)SFX.setLevel(SET.speedfx);syncTune();}));
 function applyAudioPref(){saveAudioPref();if(AU.kit){AU.kit.setStage(SET.stage);AU.kit.setLowEnd(SET.bass);}else if(AU.stage)AU.stage.setMode(SET.stage);syncStage();}
 const STAGE_TXT={'mono-out':'one speaker','phone-portrait':'phone, upright: narrow stereo','phone-landscape':'phone, sideways: full stereo',desk:'laptop / desktop speakers: wide stereo',speakers:'speakers: wide stereo',headphones:'headphones: 3D (HRTF)',mono:'folded to mono'};
 function syncStage(){const i=AU.stage&&AU.stage.info,el=$('stageNote');if(!el)return;
