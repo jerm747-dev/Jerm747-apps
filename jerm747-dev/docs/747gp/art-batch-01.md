@@ -16,6 +16,8 @@ One checklist of all the 2D art the per-track spec asks for: skies, skylines, cr
 
 [Meshy Studio PR #12](https://github.com/jerm747-dev/meshy-studio/pull/12) adds Coquina, Crown Valley and Kasumi plus six shared plant cards. [Compare the three venues and 29 PNG masters](https://github.com/jerm747-dev/meshy-studio/blob/a3bc794e237f74eb66dbe49d2a3a374af78e7560/C_Venues/747GP_Venue_Art_06.jpg).
 
+[Meshy Studio PR #13](https://github.com/jerm747-dev/meshy-studio/pull/13) provides the [final 34 entries](https://github.com/jerm747-dev/meshy-studio/blob/4a0f4b0210519c00d4ccfc5f99ffe222ab008613/C_Venues/747GP_Venue_Art_07.jpg) including Duas Represas, Morava, Burgwald, the dirt kit and eight plants. [Browse all 118 entries](https://github.com/jerm747-dev/meshy-studio/blob/4a0f4b0210519c00d4ccfc5f99ffe222ab008613/C_Venues/747GP_Art_Index.md) across 163 PNG masters and four optional variants. All artwork is prepared for review. Conversion, placement and testing remain separate.
+
 ## How to deliver
 
 - Save each master as a PNG at the **Save master as** path in the `jerm747-dev/meshy-studio` repo (create the folders). Queen City uses its existing `B_Queen_City` folder; every other venue uses `C_Venues/<CODE>_<Name>/`.
@@ -190,13 +192,13 @@ Source folder: `meshy-studio/C_Venues/DR_Duas_Represas/` · Game folder: `747gp/
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | DR-C01 | Billboard set (two) | 1024 x 384, fictional brands | `C_Venues/DR_Duas_Represas/03_Cards/DR-C01_Billboard_<1-2>.png` | `venues/interlagos/cards/billboard-<1-2>.webp` | Main straight, the first-corner complex |
-| ☐ | DR-C02 | Crowd atlas | Dense, flags in both frames, football-style shirts in generic colours | `C_Venues/DR_Duas_Represas/03_Cards/DR-C02_Crowd_Atlas.png` | `venues/interlagos/cards/crowd.webp` | `qcFans()` on stands and banks |
-| ☐ | DR-C03 | Big waving flags | 1024 x 256, two frames | `C_Venues/DR_Duas_Represas/03_Cards/DR-C03_Waving_Flags.png` | `venues/interlagos/cards/flags.webp` | Over the crowd on the banks (two-frame like the crowd) |
-| ☐ | DR-S01 | Sky dome, tropical afternoon | Big building cumulus, bright gaps | `C_Venues/DR_Duas_Represas/04_Sky/DR-S01_Dome_Day.png` | `venues/interlagos/sky/dome-day.webp` | GPSky |
-| ☐ | DR-S02 | Sky dome, storm | Dark anvil over the city | `C_Venues/DR_Duas_Represas/04_Sky/DR-S02_Dome_Storm.png` | `venues/interlagos/sky/dome-storm.webp` | GPSky, for wet races when the chassis wet hooks are used |
-| ☐ | DR-S03 | City skyline (near) | High-rises across 270 degrees, hillside housing below them, masts on ridges | `C_Venues/DR_Duas_Represas/04_Sky/DR-S03_City_Near.png` | `venues/interlagos/bg/skyline-near.webp` | `buildRidges()` near |
-| ☐ | DR-S04 | Reservoir and hills (far) | Water glints in two gaps, green hills, far towers in haze | `C_Venues/DR_Duas_Represas/04_Sky/DR-S04_Reservoir_Far.png` | `venues/interlagos/bg/skyline-far.webp` | `buildRidges()` far |
+| ☑ | DR-C01 | Billboard set (two) | 1024 x 384, fictional brands | `C_Venues/DR_Duas_Represas/03_Cards/DR-C01_Billboard_<1-2>.png` | `venues/interlagos/cards/billboard-<1-2>.webp` | Main straight, the first-corner complex |
+| ☑ | DR-C02 | Crowd atlas | Dense, flags in both frames, football-style shirts in generic colours | `C_Venues/DR_Duas_Represas/03_Cards/DR-C02_Crowd_Atlas.png` | `venues/interlagos/cards/crowd.webp` | `qcFans()` on stands and banks |
+| ☑ | DR-C03 | Big waving flags | 1024 x 256, two frames | `C_Venues/DR_Duas_Represas/03_Cards/DR-C03_Waving_Flags.png` | `venues/interlagos/cards/flags.webp` | Over the crowd on the banks (two-frame like the crowd) |
+| ☑ | DR-S01 | Sky dome, tropical afternoon | Big building cumulus, bright gaps | `C_Venues/DR_Duas_Represas/04_Sky/DR-S01_Dome_Day.png` | `venues/interlagos/sky/dome-day.webp` | GPSky |
+| ☑ | DR-S02 | Sky dome, storm | Dark anvil over the city | `C_Venues/DR_Duas_Represas/04_Sky/DR-S02_Dome_Storm.png` | `venues/interlagos/sky/dome-storm.webp` | GPSky, for wet races when the chassis wet hooks are used |
+| ☑ | DR-S03 | City skyline (near) | High-rises across 270 degrees, hillside housing below them, masts on ridges | `C_Venues/DR_Duas_Represas/04_Sky/DR-S03_City_Near.png` | `venues/interlagos/bg/skyline-near.webp` | `buildRidges()` near |
+| ☑ | DR-S04 | Reservoir and hills (far) | Water glints in two gaps, green hills, far towers in haze | `C_Venues/DR_Duas_Represas/04_Sky/DR-S04_Reservoir_Far.png` | `venues/interlagos/bg/skyline-far.webp` | `buildRidges()` far |
 
 ## Morava Ring (`brno`) · 6 items
 
@@ -204,12 +206,12 @@ Source folder: `meshy-studio/C_Venues/MR_Morava_Ring/` · Game folder: `747gp/ve
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | MR-C01 | Billboard set (two) | 1024 x 384, fictional | `C_Venues/MR_Morava_Ring/03_Cards/MR-C01_Billboard_<1-2>.png` | `venues/brno/cards/billboard-<1-2>.webp` | Start straight, stadium section |
-| ☐ | MR-C02 | Grandstand crowd atlas | Biker jackets, team colours, flares of smoke | `C_Venues/MR_Morava_Ring/03_Cards/MR-C02_Crowd_Atlas.png` | `venues/brno/cards/crowd.webp` | `qcFans()` |
-| ☐ | MR-C03 | Grass-bank crowd blanket | 1024 x 512 alpha, people seen from the track sitting and standing on grass, two frames | `C_Venues/MR_Morava_Ring/03_Cards/MR-C03_Bank_Crowd.png` | `venues/brno/cards/bank-crowd.webp` | Laid on the amphitheatre slope, tiled |
-| ☐ | MR-S01 | Sky dome, summer | Continental summer cumulus | `C_Venues/MR_Morava_Ring/04_Sky/MR-S01_Dome_Day.png` | `venues/brno/sky/dome-day.webp` | GPSky |
-| ☐ | MR-S02 | Forest hills and village (near) | Forest, fields, red roofs, a spire | `C_Venues/MR_Morava_Ring/04_Sky/MR-S02_Hills_Near.png` | `venues/brno/bg/skyline-near.webp` | `buildRidges()` near |
-| ☐ | MR-S03 | City on the horizon (far) | Faint castle hill and two cathedral spires in one 20 degree arc to the east | `C_Venues/MR_Morava_Ring/04_Sky/MR-S03_City_Far.png` | `venues/brno/bg/skyline-far.webp` | `buildRidges()` far |
+| ☑ | MR-C01 | Billboard set (two) | 1024 x 384, fictional | `C_Venues/MR_Morava_Ring/03_Cards/MR-C01_Billboard_<1-2>.png` | `venues/brno/cards/billboard-<1-2>.webp` | Start straight, stadium section |
+| ☑ | MR-C02 | Grandstand crowd atlas | Biker jackets, team colours, flares of smoke | `C_Venues/MR_Morava_Ring/03_Cards/MR-C02_Crowd_Atlas.png` | `venues/brno/cards/crowd.webp` | `qcFans()` |
+| ☑ | MR-C03 | Grass-bank crowd blanket | 1024 x 512 alpha, people seen from the track sitting and standing on grass, two frames | `C_Venues/MR_Morava_Ring/03_Cards/MR-C03_Bank_Crowd.png` | `venues/brno/cards/bank-crowd.webp` | Laid on the amphitheatre slope, tiled |
+| ☑ | MR-S01 | Sky dome, summer | Continental summer cumulus | `C_Venues/MR_Morava_Ring/04_Sky/MR-S01_Dome_Day.png` | `venues/brno/sky/dome-day.webp` | GPSky |
+| ☑ | MR-S02 | Forest hills and village (near) | Forest, fields, red roofs, a spire | `C_Venues/MR_Morava_Ring/04_Sky/MR-S02_Hills_Near.png` | `venues/brno/bg/skyline-near.webp` | `buildRidges()` near |
+| ☑ | MR-S03 | City on the horizon (far) | Faint castle hill and two cathedral spires in one 20 degree arc to the east | `C_Venues/MR_Morava_Ring/04_Sky/MR-S03_City_Far.png` | `venues/brno/bg/skyline-far.webp` | `buildRidges()` far |
 
 ## Burgwald Ring (`nordschleife`) · 9 items
 
@@ -217,15 +219,15 @@ Source folder: `meshy-studio/C_Venues/BR_Burgwald_Ring/` · Game folder: `747gp/
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | BR-C01 | Road graffiti decal atlas | 2048 x 2048, 16 tiles of fan names and drawings, all fictional, worn | `C_Venues/BR_Burgwald_Ring/03_Cards/BR-C01_Road_Graffiti.png` | `venues/nordschleife/cards/road-graffiti.webp` | Painted on the road surface; add as an extra decal sheet next to `visuals/surface.js` wear decals |
-| ☐ | BR-C02 | Billboard set (two) | 1024 x 384, fictional | `C_Venues/BR_Burgwald_Ring/03_Cards/BR-C02_Billboard_<1-2>.png` | `venues/nordschleife/cards/billboard-<1-2>.webp` | Start area only |
-| ☐ | BR-C03 | Crowd atlas | Rain jackets, umbrellas | `C_Venues/BR_Burgwald_Ring/03_Cards/BR-C03_Crowd_Atlas.png` | `venues/nordschleife/cards/crowd.webp` | Start-area stand |
-| ☐ | BR-C04 | Standing fans behind the fence | 1024 x 256, two frames | `C_Venues/BR_Burgwald_Ring/03_Cards/BR-C04_Fence_Fans.png` | `venues/nordschleife/cards/fence-fans.webp` | Spectator spots, behind SH-K04 |
-| ☐ | BR-C05 | Castle ruin far card | 1024 x 512 alpha | `C_Venues/BR_Burgwald_Ring/03_Cards/BR-C05_Castle_Far.png` | `venues/nordschleife/cards/castle-far.webp` | Far LOD of BR01 |
-| ☐ | BR-S01 | Sky dome, overcast | Low grey deck with brighter breaks | `C_Venues/BR_Burgwald_Ring/04_Sky/BR-S01_Dome_Overcast.png` | `venues/nordschleife/sky/dome-day.webp` | GPSky (fog density already 0.0006) |
-| ☐ | BR-S02 | Sky dome, sunny breaks | Showers clearing, big cumulus | `C_Venues/BR_Burgwald_Ring/04_Sky/BR-S02_Dome_Sunny.png` | `venues/nordschleife/sky/dome-sunny.webp` | GPSky alternate |
-| ☐ | BR-S03 | Eifel hills and villages (near) | Forested hills, patches of fields, a village roofline | `C_Venues/BR_Burgwald_Ring/04_Sky/BR-S03_Eifel_Near.png` | `venues/nordschleife/bg/skyline-near.webp` | `buildRidges()` near |
-| ☐ | BR-S04 | Volcanic hills (far) | Rounded volcanic cones in haze | `C_Venues/BR_Burgwald_Ring/04_Sky/BR-S04_Volcanic_Far.png` | `venues/nordschleife/bg/skyline-far.webp` | `buildRidges()` far |
+| ☑ | BR-C01 | Road graffiti decal atlas | 2048 x 2048, 16 tiles of fan names and drawings, all fictional, worn | `C_Venues/BR_Burgwald_Ring/03_Cards/BR-C01_Road_Graffiti.png` | `venues/nordschleife/cards/road-graffiti.webp` | Painted on the road surface; add as an extra decal sheet next to `visuals/surface.js` wear decals |
+| ☑ | BR-C02 | Billboard set (two) | 1024 x 384, fictional | `C_Venues/BR_Burgwald_Ring/03_Cards/BR-C02_Billboard_<1-2>.png` | `venues/nordschleife/cards/billboard-<1-2>.webp` | Start area only |
+| ☑ | BR-C03 | Crowd atlas | Rain jackets, umbrellas | `C_Venues/BR_Burgwald_Ring/03_Cards/BR-C03_Crowd_Atlas.png` | `venues/nordschleife/cards/crowd.webp` | Start-area stand |
+| ☑ | BR-C04 | Standing fans behind the fence | 1024 x 256, two frames | `C_Venues/BR_Burgwald_Ring/03_Cards/BR-C04_Fence_Fans.png` | `venues/nordschleife/cards/fence-fans.webp` | Spectator spots, behind SH-K04 |
+| ☑ | BR-C05 | Castle ruin far card | 1024 x 512 alpha | `C_Venues/BR_Burgwald_Ring/03_Cards/BR-C05_Castle_Far.png` | `venues/nordschleife/cards/castle-far.webp` | Far LOD of BR01 |
+| ☑ | BR-S01 | Sky dome, overcast | Low grey deck with brighter breaks | `C_Venues/BR_Burgwald_Ring/04_Sky/BR-S01_Dome_Overcast.png` | `venues/nordschleife/sky/dome-day.webp` | GPSky (fog density already 0.0006) |
+| ☑ | BR-S02 | Sky dome, sunny breaks | Showers clearing, big cumulus | `C_Venues/BR_Burgwald_Ring/04_Sky/BR-S02_Dome_Sunny.png` | `venues/nordschleife/sky/dome-sunny.webp` | GPSky alternate |
+| ☑ | BR-S03 | Eifel hills and villages (near) | Forested hills, patches of fields, a village roofline | `C_Venues/BR_Burgwald_Ring/04_Sky/BR-S03_Eifel_Near.png` | `venues/nordschleife/bg/skyline-near.webp` | `buildRidges()` near |
+| ☑ | BR-S04 | Volcanic hills (far) | Rounded volcanic cones in haze | `C_Venues/BR_Burgwald_Ring/04_Sky/BR-S04_Volcanic_Far.png` | `venues/nordschleife/bg/skyline-far.webp` | `buildRidges()` far |
 
 ## Dirt tracks (all three) (`_dirt`) · 4 items
 
@@ -233,10 +235,10 @@ Source folder: `meshy-studio/C_Venues/DT_Dirt/` · Game folder: `747gp/venues/_d
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | DT-C01 | Fence banner set (three) | 1024 x 128 each, fictional local sponsors (tyre shop, diner, feed store) | `C_Venues/DT_Dirt/03_Cards/DT-C01_Fence_Banners.png` | `venues/_dirt/cards/banners.webp` | Zip-tied to the paddock and start fence |
-| ☐ | DT-C02 | Tailgate crowd | 1024 x 256 alpha, two frames, people standing in and around pickup beds | `C_Venues/DT_Dirt/03_Cards/DT-C02_Tailgate_Crowd.png` | `venues/_dirt/cards/tailgate-crowd.webp` | Row of pickups along the main straight |
-| ☐ | DT-C03 | Paddock pickup and trailer field | 2048 x 256 strip | `C_Venues/DT_Dirt/03_Cards/DT-C03_Paddock_Field.png` | `venues/_dirt/cards/paddock.webp` | Beyond 80 m on the paddock side |
-| ☐ | DT-G01 | Dry packed clay verge | 1024 seamless, dry, tyre tracks, no puddles | `C_Venues/DT_Dirt/05_Ground/DT-G01_Packed_Clay.png` | `venues/_dirt/ground/packed-clay.jpg` | Paddock and verges (tinted per track colour) |
+| ☑ | DT-C01 | Fence banner set (three) | 1024 x 128 each, fictional local sponsors (tyre shop, diner, feed store) | `C_Venues/DT_Dirt/03_Cards/DT-C01_Fence_Banners_<1-3>.png` | `venues/_dirt/cards/banners.webp` | Zip-tied to the paddock and start fence |
+| ☑ | DT-C02 | Tailgate crowd | 1024 x 256 alpha, two frames, people standing in and around pickup beds | `C_Venues/DT_Dirt/03_Cards/DT-C02_Tailgate_Crowd.png` | `venues/_dirt/cards/tailgate-crowd.webp` | Row of pickups along the main straight |
+| ☑ | DT-C03 | Paddock pickup and trailer field | 2048 x 256 strip | `C_Venues/DT_Dirt/03_Cards/DT-C03_Paddock_Field.png` | `venues/_dirt/cards/paddock.webp` | Beyond 80 m on the paddock side |
+| ☑ | DT-G01 | Dry packed clay verge | 1024 seamless, dry, tyre tracks, no puddles | `C_Venues/DT_Dirt/05_Ground/DT-G01_Packed_Clay.png` | `venues/_dirt/ground/packed-clay.jpg` | Paddock and verges (tinted per track colour) |
 
 ## Vegetation cards (shared by all venues) · 20 items
 
@@ -249,18 +251,18 @@ Source folder: `meshy-studio/C_Venues/SH_Shared/07_Vegetation/` · Game folder: 
 | ☑ | tree-live-oak-moss | Live oak with Spanish moss | 10 to 15 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-live-oak-moss.png` | `veg/tree-live-oak-moss.webp` | Coquina first |
 | ☑ | tree-sugar-maple-fall | Sugar maple (autumn colour) | 15 to 22 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-sugar-maple-fall.png` | `veg/tree-sugar-maple-fall.webp` | Glenhaven first |
 | ☑ | tree-eastern-hemlock | Eastern hemlock | 15 to 25 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-eastern-hemlock.png` | `veg/tree-eastern-hemlock.webp` | Glenhaven first |
-| ☐ | tree-norway-spruce | Norway spruce | 20 to 35 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-norway-spruce.png` | `veg/tree-norway-spruce.webp` | Burgwald first |
-| ☐ | tree-european-beech | European beech | 20 to 30 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-european-beech.png` | `veg/tree-european-beech.webp` | Burgwald first |
-| ☐ | tree-scots-pine | Scots pine | 15 to 25 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-scots-pine.png` | `veg/tree-scots-pine.webp` | Morava first |
+| ☑ | tree-norway-spruce | Norway spruce | 20 to 35 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-norway-spruce.png` | `veg/tree-norway-spruce.webp` | Burgwald first |
+| ☑ | tree-european-beech | European beech | 20 to 30 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-european-beech.png` | `veg/tree-european-beech.webp` | Burgwald first |
+| ☑ | tree-scots-pine | Scots pine | 15 to 25 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-scots-pine.png` | `veg/tree-scots-pine.webp` | Morava first |
 | ☑ | tree-japanese-cedar | Japanese cedar (sugi) | 20 to 35 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-japanese-cedar.png` | `veg/tree-japanese-cedar.webp` | Kasumi first |
 | ☑ | tree-cherry-blossom | Cherry in blossom (optional spring variant) | 6 to 10 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-cherry-blossom.png` | `veg/tree-cherry-blossom.webp` | Kasumi first |
 | ☑ | tree-japanese-black-pine | Japanese black pine | 6 to 15 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-japanese-black-pine.png` | `veg/tree-japanese-black-pine.webp` | Kasumi first |
-| ☐ | tree-jacaranda | Jacaranda | 8 to 14 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-jacaranda.png` | `veg/tree-jacaranda.webp` | Duas Represas first |
-| ☐ | tree-eucalyptus | Eucalyptus | 20 to 35 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-eucalyptus.png` | `veg/tree-eucalyptus.webp` | Duas Represas first |
-| ☐ | tree-araucaria | Paraná pine (araucaria) | 15 to 30 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-araucaria.png` | `veg/tree-araucaria.webp` | Duas Represas first |
+| ☑ | tree-jacaranda | Jacaranda | 8 to 14 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-jacaranda.png` | `veg/tree-jacaranda.webp` | Duas Represas first |
+| ☑ | tree-eucalyptus | Eucalyptus | 20 to 35 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-eucalyptus.png` | `veg/tree-eucalyptus.webp` | Duas Represas first |
+| ☑ | tree-araucaria | Paraná pine (araucaria) | 15 to 30 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-araucaria.png` | `veg/tree-araucaria.webp` | Duas Represas first |
 | ☑ | tree-ahuehuete | Montezuma cypress | 15 to 25 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-ahuehuete.png` | `veg/tree-ahuehuete.webp` | Coatl Canyon first |
 | ☑ | shrub-agave | Agave, prickly pear | 1 to 2.5 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-agave.png` | `veg/shrub-agave.webp` | Coatl Canyon first |
 | ☑ | shrub-nopal | Agave, prickly pear | 1 to 2.5 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-nopal.png` | `veg/shrub-nopal.webp` | Coatl Canyon first |
 | ☑ | shrub-saw-palmetto | Saw palmetto | 1 to 2 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-saw-palmetto.png` | `veg/shrub-saw-palmetto.webp` | Coquina first |
-| ☐ | shrub-hedge-row | Field hedge (hawthorn/hazel) | 2 to 4 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-hedge-row.png` | `veg/shrub-hedge-row.webp` | Burgwald first |
-| ☐ | grass-pampas | Pampas-style plume grass | 1.5 to 3 m tall in game | `C_Venues/SH_Shared/07_Vegetation/grass-pampas.png` | `veg/grass-pampas.webp` | Duas Represas first |
+| ☑ | shrub-hedge-row | Field hedge (hawthorn/hazel) | 2 to 4 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-hedge-row.png` | `veg/shrub-hedge-row.webp` | Burgwald first |
+| ☑ | grass-pampas | Pampas-style plume grass | 1.5 to 3 m tall in game | `C_Venues/SH_Shared/07_Vegetation/grass-pampas.png` | `veg/grass-pampas.webp` | Duas Represas first |
