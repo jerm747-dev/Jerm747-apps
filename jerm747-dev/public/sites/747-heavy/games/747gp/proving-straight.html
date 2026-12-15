@@ -136,6 +136,14 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 </style>
 <link rel="stylesheet" href="ui/hud.css?v=3">
 <link rel="stylesheet" href="ui/pause.css?v=1">
+<style>
+/* end-of-run results: pause-screen look, stats as big slanted chips */
+.gp-result .rz-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*1.2);align-content:start}
+.gp-result .pz-chip{align-items:flex-start;min-width:0;padding:calc(var(--u)*1.2) calc(var(--u)*1.8)}
+.gp-result .pz-n{font-size:clamp(20px,5vmin,44px)}
+.gp-result #rTitle.best{color:var(--pa)}
+@media (orientation:portrait){.gp-result .rz-stats{grid-template-columns:1fr 1fr}}
+</style>
 </head>
 <body>
 <div id="stage">
@@ -265,22 +273,27 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
  </div>
 </div>
 
-<div id="resP" class="panel" hidden>
-  <div class="card">
-    <h1 id="rTitle">Finished</h1>
-    <h2 id="rSub">FULL 7 MILES</h2>
-    <div class="stats">
-      <div><small>TIME</small><b id="rTime">--</b></div>
-      <div><small>BEST</small><b id="rBest">--</b></div>
-      <div><small>TOP SPEED</small><b id="rTop">--</b></div>
-      <div><small>AVERAGE</small><b id="rAvg">--</b></div>
-      <div><small>CHICANE TIME</small><b id="rChi">--</b></div>
-      <div><small>WALL HITS</small><b id="rHits">0</b></div>
-    </div>
-    <button class="big" id="rFull">RUN THE FULL 7 MILES</button>
-    <button class="big alt" id="rChiB">CHICANES ONLY</button>
-    <button class="big alt" id="rKeep">KEEP DRIVING</button>
-  </div>
+<!-- end of the run (2026-12-15): the road ends here, so no "keep driving". Same look as the pause screen. -->
+<div id="resP" class="panel gp-pause gp-result" hidden>
+ <div class="pz">
+  <header class="pz-head">
+    <div class="pz-title"><span class="pz-l" id="rSub">747 GP · Proving Straight · Full 7 miles</span><b id="rTitle">Finished</b></div>
+  </header>
+  <nav class="pz-side">
+    <button class="pz-btn pri" id="rAgain">Run again</button>
+    <button class="pz-btn" id="rOther">Chicanes only</button>
+    <button class="pz-btn" id="rMenu">747 GP menu</button>
+    <button class="pz-btn quiet" id="rTitleBtn">Title screen</button>
+  </nav>
+  <section class="pz-body rz-stats">
+    <div class="pz-chip"><span class="pz-l">Time</span><b class="pz-n" id="rTime">--</b></div>
+    <div class="pz-chip"><span class="pz-l">Best</span><b class="pz-n" id="rBest">--</b></div>
+    <div class="pz-chip"><span class="pz-l">Top speed</span><b class="pz-n" id="rTop">--</b></div>
+    <div class="pz-chip"><span class="pz-l">Average</span><b class="pz-n" id="rAvg">--</b></div>
+    <div class="pz-chip"><span class="pz-l">Chicane time</span><b class="pz-n" id="rChi">--</b></div>
+    <div class="pz-chip"><span class="pz-l">Wall hits</span><b class="pz-n" id="rHits">0</b></div>
+  </section>
+ </div>
 </div>
 
 <script src="vendor/three-r128.min.js"></script>
@@ -1547,8 +1560,9 @@ function finishRun(){
   run.done=true;const t=run.t,key=run.mode;
   const prev=BEST[key];if(prev==null||t<prev){BEST[key]=t;saveBest();}
   const dist=FIN-run.startS;
-  $('rTitle').textContent=prev==null||t<prev?'New best':'Finished';
-  $('rSub').textContent=run.mode==='chi'?'CHICANES ONLY':'FULL 7 MILES';
+  $('rTitle').textContent=prev==null||t<prev?'New best':'Finished';$('rTitle').classList.toggle('best',prev==null||t<prev);
+  $('rSub').textContent='747 GP · Proving Straight · '+(run.mode==='chi'?'Chicanes only':'Full 7 miles');
+  $('rOther').textContent=run.mode==='chi'?'Full 7 miles':'Chicanes only';
   $('rTime').textContent=fmt(t);$('rBest').textContent=fmt(BEST[key]);
   const u=SET.units==='kmh'?' KM/H':' MPH';
   $('rTop').textContent=spdTxt(run.top)+u;$('rAvg').textContent=spdTxt(dist/Math.max(t,0.01))+u;
@@ -1579,7 +1593,8 @@ $('goFull').onclick=()=>{restart('full');tryFullscreen();};
 $('goChi').onclick=()=>{restart('chi');tryFullscreen();};
 $('resume').onclick=()=>toggleMenu();
 $('mFull').onclick=()=>restart('full');$('mChi').onclick=()=>restart('chi');$('mExit').onclick=()=>{location.href='index.html#setup';};
-$('rFull').onclick=()=>restart('full');$('rChiB').onclick=()=>restart('chi');$('rKeep').onclick=()=>{$('resP').hidden=true;run.paused=false;last=performance.now();};
+$('rAgain').onclick=()=>restart(run.mode);$('rOther').onclick=()=>restart(run.mode==='chi'?'full':'chi');
+$('rMenu').onclick=()=>{location.href='index.html#setup';};$('rTitleBtn').onclick=()=>{location.href='index.html#title';};
 $('restartBtn').onclick=()=>restart(run.mode);$('menuBtn').onclick=()=>toggleMenu();$('camBtn').onclick=()=>{if(!suppressCycle)cycleCam();suppressCycle=false;};$('doorBtn').onclick=()=>{if(DOORS.L)setDoors(!DOORS.want);};
 function tryFullscreen(){const el=document.documentElement;try{if(!document.fullscreenElement&&el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menuP').hidden&&$('startP').hidden&&$('resP').hidden)toggleMenu();});
