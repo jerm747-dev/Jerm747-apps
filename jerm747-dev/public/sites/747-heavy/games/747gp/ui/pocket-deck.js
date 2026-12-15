@@ -2,6 +2,7 @@
 // A handheld shell drawn around the game: a thin glass bezel holds the 3D view, a thumb pad steers on the left and two
 // equal gas / brake sliders sit side by side on the right, so one thumb can slide or rock across from gas to brake.
 // Built after the jerm747.games Pocket Player and its 747 GP finish (gunmetal shell, chequered flag, "747 Pocket PLAYER").
+// opts.title, opts.sysLeft / opts.sysRight ([[id,label],...]) relabel it for other pages (race.html uses it too).
 // opts.ebrake adds a hold-to-slam E-BRAKE rocker above the pedals; input().ebrake reports it.
 // The page reads input() every frame and calls render() with the car's pedal levels; nothing here touches the sim.
 (function(){
@@ -115,6 +116,8 @@ const CSS=`
 }
 `;
 
+// system buttons: [[id, label], ...]; 'start' gets the orange cap
+const sysHTML=list=>list.map(([id,label])=>`<button type="button"${id==='start'?' class="start"':''} data-b="${id}"><i></i>${label}</button>`).join('');
 function mount(opts){
   opts=opts||{};
   const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st);
@@ -122,9 +125,9 @@ function mount(opts){
   el.innerHTML=`<div class="pp-shell">
     <div class="pp-wing pp-left">
       <div class="pp-mark"><span class="pp-flag" aria-hidden="true"></span><span>747 <b>HEAVY</b></span></div>
-      <div class="pp-gp">747 GP · PROVING STRAIGHT</div>
+      <div class="pp-gp">${opts.title||'747 GP · PROVING STRAIGHT'}</div>
       <div class="pp-steer"><div class="pp-well"><i class="pp-cap"></i><div class="pp-cap-label">STEER</div></div></div>
-      <div class="pp-sys"><button type="button" data-b="reset"><i></i>RESET</button><button type="button" data-b="view"><i></i>VIEW</button></div>
+      <div class="pp-sys">${sysHTML(opts.sysLeft||[['reset','RESET'],['view','VIEW']])}</div>
     </div>
     <div class="pp-screen-wrap"><div class="pp-bezel"><i class="pp-led" aria-hidden="true"></i><div class="pp-screen"></div></div></div>
     <div class="pp-wing pp-right">
@@ -134,7 +137,7 @@ function mount(opts){
         <div class="pp-seam" aria-hidden="true"></div>
         <div class="pp-pedal" data-p="gas"><b>0</b><div class="pp-track"><i class="pp-fill"></i><i class="pp-knob"></i></div><span>GAS</span></div>
       </div>
-      <div class="pp-sys"><button type="button" data-b="doors"><i></i>DOORS</button><button type="button" class="start" data-b="start"><i></i>START</button></div>
+      <div class="pp-sys">${sysHTML(opts.sysRight||[['doors','DOORS'],['start','START']])}</div>
     </div>
   </div>`;
   document.body.appendChild(el);
@@ -231,6 +234,8 @@ function mount(opts){
     get on(){return on;},
     setOn(v){on=!!v;el.classList.toggle('on',on);if(!on){ptr.clear();ebIds.clear();out.ebrake=false;eb&&eb.classList.remove('on');refresh();}place();},
     input(){return out;},
+    // show or hide one system button (e.g. the gear buttons only with a manual gearbox)
+    showButton(id,v){const b=el.querySelector(`.pp-sys [data-b="${id}"]`);if(b)b.style.display=v?'':'none';},
     // the car's actual (smoothed) pedal levels, 0..1
     render(gas,brake){
       if(!on)return;
