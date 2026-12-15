@@ -8,6 +8,7 @@
 <script src="visuals/turf.js?v=1"></script>
 <script src="visuals/flyby.js?v=1"></script>
 <script src="visuals/queen-city.js?v=1"></script>
+<script src="visuals/speedway-sign.js?v=1"></script>
 <script src="visuals/surface.js?v=140"></script><!-- reads THREE when called, so it can load before three -->
 <link rel="icon" href="intro/gsx-core.png">
 <style>
@@ -594,7 +595,29 @@ function pitExitCantilever(s){
     const l2=l.clone();l2.position.x+=Math.sin(p.th)*0.42;l2.position.z+=Math.cos(p.th)*0.42;l2.rotation.y=p.th;qcG.add(l2);}
   QC.cantilever=true;
 }
+// Keep both faces outside the rail, between distance markers. Share the art,
+// frame and feet. Parenting to qcG follows the venue switch.
+function speedwayBoards(){
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(14,3.5),
+    new THREE.MeshBasicMaterial({map:canvasTex(2048,512,GPSpeedwaySign.draw),
+      polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+  const steel=new THREE.MeshLambertMaterial({color:0x27303d});
+  const board=new THREE.Group();
+  const back=new THREE.Mesh(new THREE.BoxGeometry(14.22,3.72,.36),steel);
+  back.position.y=face.position.y=4.7;face.position.z=.23;
+  board.add(back,face);
+  for(const x of [-4.8,4.8]){
+    const leg=new THREE.Mesh(new THREE.BoxGeometry(.36,3,.38),steel);
+    leg.position.set(x,1.45,0);board.add(leg);
+  }
+  for(const [s,side] of [[1080,1],[4330,-1]]){
+    const sign=placeFacing(board.clone(),s,side*(WALL+8.5));
+    sign.rotation.y-=side*.42;
+    qcG.add(sign);
+  }
+}
 function buildQueenCity(){
+  speedwayBoards();
   const K=[];
   // outside: steel-faced (SAFER-style) concrete wall with catch fence on top, through the frontstretch and the run to the finish
   const sw=WALL+0.37;

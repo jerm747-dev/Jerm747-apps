@@ -270,6 +270,7 @@
 <script src="visuals/track-patina.js?v=1327"></script>
 <script src="visuals/turf.js?v=1"></script>
 <script src="visuals/queen-city.js?v=1"></script>
+<script src="visuals/speedway-sign.js?v=1"></script>
 <script src="finish/rewards.js"></script>
 <script src="intro/session.js?v=1128"></script>
 <script src="dirt-tracks.js"></script>
@@ -1312,6 +1313,24 @@ function signGP(group,caption,w,h,x,y,z,accent){
 function qcBox(group,mat,x,y,z,w,h,l){
   const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),mat);o.position.set(x,y,z);group.add(o);return o;
 }
+// Follow the actual bank and wall vertices through the frontstretch.
+// U increases along the driver's right when looking at the outside wall.
+function speedwayWall(off){
+  const pos=[],uv=[],idx=[],half=Math.round(8.5/DS),side=Math.sign(off);
+  for(let j=-half;j<=half;j++){
+    const p=T[(S+Math.round(86/DS)+j)%S],d=off-side*.035,k=pos.length/3;
+    for(const v of [0,1]){
+      pos.push(p.x+p.nx*d,hOff(p,off)+.04+v*1.12,p.z+p.nz*d);
+      uv.push(.5-side*j/(2*half),v);
+    }
+    if(k)idx.push(k-2,k-1,k,k,k-1,k+1);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);
+  const map=canvasTex(2048,128,GPSpeedwaySign.draw);
+  trackGroup.add(new THREE.Mesh(geo,qcMaterial({map,side:DS2,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})));
+}
 function qcGantry(g){
   const steel=qcMaterial({color:0x202935}),gold=qcMaterial({color:0xffb723});
   for(const s of [-1,1]){
@@ -1320,7 +1339,9 @@ function qcGantry(g){
     for(let j=0;j<5;j++)qcBox(g,gold,x,1+j*1.45,0,.26,.16,1.93).rotation.x=(j%2?1:-1)*.76;
   }
   qcBox(g,steel,0,8,0,RW+5,2.35,1.8);
-  signGP(g,'QUEEN CITY   /   747 GP',RW+5,2.34,0,8,-.92,'#ffb723');
+  const map=canvasTex(2048,256,GPSpeedwaySign.draw);
+  const fascia=new THREE.Mesh(new THREE.PlaneGeometry(RW+5,2.34),qcMaterial({map,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));
+  fascia.rotation.y=Math.PI;fascia.position.set(0,8,-.92);g.add(fascia);
   qcBox(g,steel,0,6.36,0,5.7,1,.7);
   for(let j=-2;j<=2;j++){
     const lamp=new THREE.Mesh(new THREE.CircleGeometry(.36,16),qcMaterial({color:0x441012,side:THREE.DoubleSide}));
@@ -1476,6 +1497,7 @@ function buildTrackMeshes(){
     ribbon(o*RW/2,OUT+o*2,0.0,-0.03,apronMat,10);grassBand(OUT+o*2,OUT+o*9,-0.03,{base:-2.6},'rough');
     ribbon(-o*RW/2,-o*(RW/2+APRON),0.0,0.0,TRK.id==='charlotte'?queenCityApronMat:apronMat,10);grassBand(-o*(RW/2+APRON),IN-o*2,0.0,-0.03);grassBand(IN-o*2,IN-o*9,-0.03,{base:-2.6},'rough');
     wall(OUT,1.2,saferMat);wall(IN,1.0,railMat);
+    if(TRK.id==='charlotte')speedwayWall(OUT);
     const pos=[],uv=[],idx=[];
     for(let i=0;i<=S;i++){const p=T[i%S];const x=p.x+p.nx*OUT,z=p.z+p.nz*OUT,yb=hOff(p,OUT)+1.2;pos.push(x,yb,z,x,yb+6.4,z);const v=i*DS/3;uv.push(v,2.1,v,0);if(i<S){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);
