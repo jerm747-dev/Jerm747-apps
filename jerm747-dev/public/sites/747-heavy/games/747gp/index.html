@@ -12,7 +12,9 @@
 <script src="visuals/look.js"></script>
 <script defer src="intro/session.js?v=1128"></script>
 <script defer src="ui/gp-ui.js?v=1128"></script>
-<script defer src="intro/launch.js?v=1128"></script>
+<link rel="stylesheet" href="intro/ident.css?v=1">
+<script defer src="intro/ident.js?v=1"></script>
+<script defer src="intro/launch.js?v=raceday1"></script>
 <style>
 /* 1.2.17: menu plates on the intro */
 .title-block .gp-start{width:clamp(220px,25vw,360px);margin-top:clamp(18px,3.4vh,34px)}
@@ -40,11 +42,11 @@
 
 <main>
   <section id="studio" class="screen" aria-label="Jerm747 Games developer introduction">
-    <div class="studio-lockup">
-      <img class="crest" src="intro/gsx-core.png" alt="">
-      <h1>Jerm747 <span>Games</span></h1>
-      <p>Powered by GSX Core</p>
-    </div>
+    <canvas id="burnout" aria-label="Jerm 747 Games · 747 Heavy"></canvas>
+  </section>
+  <section id="race-day" class="screen" hidden aria-label="747 GP at Queen City Motor Speedway">
+    <img src="intro/race-day.webp" alt="747 GP at Queen City Motor Speedway" fetchpriority="high">
+    <button type="button" disabled>Skip ▸</button>
   </section>
 
   <section id="title" class="screen" aria-label="747 GP title screen" hidden>
