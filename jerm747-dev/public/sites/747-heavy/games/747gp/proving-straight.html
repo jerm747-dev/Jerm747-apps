@@ -23,42 +23,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);
 button{font:inherit;color:inherit}
 .c{font-family:BarlowC,'Arial Narrow',Arial,sans-serif;letter-spacing:.06em}
 
-/* ---------- HUD ---------- */
-#hud{position:absolute;inset:0;pointer-events:none}
-#hud::before{content:'';position:absolute;left:0;right:0;top:0;height:calc(150px + var(--st));background:linear-gradient(#000a,#0000)}
-#unit,#dist,#bestT{color:#c9ccc6}
-#spdBox{position:absolute;left:calc(14px + var(--sl));top:calc(10px + var(--st));display:flex;align-items:baseline;gap:8px;
-  text-shadow:0 2px 8px #000a}
-#spd{font:400 clamp(44px,9vmin,76px)/0.9 Heavy,BarlowC,Arial,sans-serif;min-width:2.4ch;text-align:right}
-#unit{font:700 13px BarlowC,Arial;letter-spacing:.2em;color:var(--dim)}
-#gear{font:400 clamp(22px,4.6vmin,34px)/1 Heavy,BarlowC,Arial;color:var(--accent);margin-left:6px;font-style:normal}
-#where{position:absolute;left:calc(16px + var(--sl));top:calc(10px + var(--st) + clamp(50px,10vmin,82px));display:flex;flex-direction:column;gap:2px;
-  text-shadow:0 1px 6px #000c}
-#sec{font:700 14px BarlowC,Arial;letter-spacing:.22em}
-#dist{font:600 12px Barlow,Arial;color:var(--dim);letter-spacing:.08em}
-#next{font:700 12px BarlowC,Arial;letter-spacing:.14em;color:var(--accent)}
-#timeBox{position:absolute;right:calc(14px + var(--sr));top:calc(10px + var(--st));text-align:right;text-shadow:0 2px 8px #000a}
-#time{display:block;font:400 clamp(22px,4.4vmin,32px)/1 Heavy,BarlowC,Arial}
-#bestT{font:700 11px BarlowC,Arial;letter-spacing:.2em;color:var(--dim)}
-#btns{position:absolute;right:calc(12px + var(--sr));top:calc(56px + var(--st));display:flex;gap:8px;pointer-events:auto}
-#btns button{width:42px;height:38px;border:1px solid #fff3;background:var(--panel);border-radius:8px;font-size:18px;display:grid;place-items:center}
-#btns button:active{background:#fff2}
-#btns button.on{background:#ff9f1c66}
-
-#tele{position:absolute;left:50%;transform:translateX(-50%);top:calc(8px + var(--st));width:min(300px,46vw);background:var(--panel);
-  border:1px solid #ffffff1c;border-radius:10px;padding:7px 9px 6px;display:flex;flex-direction:column;gap:5px}
-#tele.off{display:none}
-.row{display:grid;grid-template-columns:34px 1fr 58px;align-items:center;gap:6px}
-.row label{font:700 10px BarlowC,Arial;letter-spacing:.18em;color:var(--dim)}
-.row span{font:700 11px BarlowC,Arial;letter-spacing:.1em;text-align:right}
-.gbar,.bar{position:relative;height:9px;background:#ffffff14;border-radius:5px;overflow:hidden}
-.gbar em{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#fff8}
-#gFill{position:absolute;top:0;bottom:0;left:50%;width:0;background:var(--accent)}
-#gripFill{position:absolute;left:0;top:0;bottom:0;width:0;background:#8fe08a}
-#assistTag{color:#5d625b;transition:color .15s}
-#assistTag.on{color:#8fe0ff}
-#trace{width:100%;height:46px;display:block;border-radius:5px;background:#ffffff08}
-
 /* ---------- touch controls ---------- */
 #steerZone{position:fixed;left:0;bottom:0;width:52%;height:62%;pointer-events:none}
 #steerBar{position:absolute;left:calc(18px + var(--sl));bottom:calc(18px + var(--sb));width:min(260px,40vw);height:10px;background:#ffffff1a;border-radius:6px;
@@ -82,8 +46,6 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint{opacity:.25}
 /* Pocket Player controls (ui/pocket-deck.js): the deck draws the shell and pedals; the game sits in its screen */
 body.pocket #steerZone,body.pocket #knob,body.pocket #pedals,body.pocket #ver,body.pocket #btns{display:none}
 body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
-body.pocket #tele{left:auto;right:10px;transform:none;top:64px;width:min(220px,38%)}
-body.pocket #hud::before{height:110px}
 
 #msg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s;
   text-shadow:0 2px 12px #000}
@@ -119,29 +81,41 @@ body.pocket #hud::before{height:110px}
 @media (max-height:520px){.card{padding:12px 14px}.card p{font-size:12.5px;margin-bottom:8px}.card ul{font-size:12px;line-height:1.35;margin-bottom:8px}.card h2{margin-bottom:8px}}
 #load{font:700 12px BarlowC,Arial;letter-spacing:.2em;color:var(--dim);margin-top:10px;text-align:center}
 @media (orientation:portrait){
-  #tele{top:calc(var(--st) + 128px);left:auto;right:calc(14px + var(--sr));transform:none;width:min(240px,52vw)}
-  #where{max-width:46vw}
   #steerZone{width:58%;height:55%}
   .opt{grid-template-columns:96px 1fr}.note{margin-left:104px}
 }
-@media (orientation:landscape) and (max-height:500px){
-  #tele{width:min(260px,36vw);padding:5px 8px 4px;gap:3px}#trace{height:34px}
-}
 </style>
+<link rel="stylesheet" href="ui/hud.css?v=2">
 </head>
 <body>
 <div id="stage">
 <div id="view"></div>
 
 <div id="hud">
-  <div id="spdBox"><b id="spd">0</b><span id="unit">MPH</span><i id="gear">N</i></div>
-  <div id="where"><span id="sec">THE STRAIGHT</span><span id="dist">0.00 MI</span><span id="next"></span></div>
-  <div id="tele">
-    <div class="row"><label>G</label><div class="gbar"><i id="gFill"></i><em></em></div><span id="gTxt">COAST</span></div>
-    <div class="row"><label>GRIP</label><div class="bar"><i id="gripFill"></i></div><span id="assistTag">ASSIST</span></div>
+  <div id="lcol">
+    <div id="timeBox" class="hp">
+      <div class="hr"><span class="hl">Run</span><b id="time" class="hn">0:00<small>.00</small></b></div>
+      <div class="hr"><span class="hl">Best</span><span id="bestT" class="hn">--</span></div>
+      <div class="hr"><span class="hl">Dist</span><span id="dist" class="hn">0.00<small> mi</small></span></div>
+    </div>
+    <div id="where" class="hp"><span id="sec" class="hl">The straight</span><span id="next"></span><span id="togo"></span></div>
+  </div>
+  <div id="rpmBar" class="hp"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div id="spdBox" class="hp">
+    <div class="sv"><b id="spd" class="hn">0</b><i id="gear">N</i></div>
+    <div class="sl"><span id="unit" class="hl">MPH</span><span class="hl">Gear</span></div>
+  </div>
+  <div id="tele" class="hp">
+    <span id="gTxt">COAST 0.00</span>
+    <div class="bars">
+      <div class="vb"><div><i id="gFill"></i><em></em></div><span class="hl">G</span></div>
+      <div class="vb"><div><i id="gripFill"></i></div><span class="hl">Grip</span></div>
+      <div class="vb"><div><i id="tFill"></i></div><span class="hl">T</span></div>
+      <div class="vb"><div><i id="bFill"></i></div><span class="hl">B</span></div>
+    </div>
+    <span id="assistTag" class="hl">Assist</span>
     <canvas id="trace"></canvas>
   </div>
-  <div id="timeBox"><b id="time">0:00.00</b><small id="bestT">BEST --</small></div>
   <div id="btns"><button id="restartBtn" aria-label="Restart">↺</button><button id="camBtn" aria-label="Camera">◎</button><button id="doorBtn" aria-label="Doors">🚪</button><button id="menuBtn" aria-label="Settings">☰</button></div>
 </div>
 
@@ -153,7 +127,7 @@ body.pocket #hud::before{height:110px}
 </div>
 <div id="msg"></div>
 </div>
-<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.4.0</div>
+<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.5.0</div>
 
 <div id="startP" class="panel">
   <div class="card">
@@ -188,6 +162,8 @@ body.pocket #hud::before{height:110px}
     <div class="opt"><label>GAS PEDAL</label><div class="seg" data-k="pedal"><button data-v="slide">SLIDER</button><button data-v="tap">TAP = FULL</button></div></div>
     <div class="opt"><label>UNITS</label><div class="seg" data-k="units"><button data-v="mph">MPH</button><button data-v="kmh">KM/H</button></div></div>
     <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button><button data-v="3">COCKPIT</button></div></div>
+    <div class="opt"><label>HUD LAYOUT</label><div class="seg" data-k="hud"><button data-v="corners">CORNERS</button><button data-v="sim">SIM CENTER</button></div></div>
+    <div class="note">CORNERS keeps the middle of the screen clear. SIM CENTER puts the shift lights near your eye line and speed and gear straight down, like a sim racing overlay.</div>
     <div class="opt"><label>TELEMETRY</label><div class="seg" data-k="tele"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
     <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="e">MODEL E</button><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
     <div class="note">MODEL E · CABIN 0.3.1 — opening doors, molded panels and working controls. In COCKPIT, hold V or hold the camera button while stopped to look down. HIGH / LOW are the original Wyvern and the rival LOD.</div>
@@ -235,7 +211,7 @@ const MI=1609.344, MPH=2.236936, KMH=3.6;
 
 // ======================= SETTINGS =======================
 const SKEY='heavy-gp747proving';
-const SET=Object.assign({ctl:'touch',assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on',sky:'morning',shadows:'on'},
+const SET=Object.assign({ctl:'touch',assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on',sky:'morning',shadows:'on',hud:'corners'},
   (()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}');}catch(_){return {};}})());
 const BEST=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+'-best')||'{}');}catch(_){return {};}})();
 function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET));}catch(_){}}
@@ -1199,7 +1175,9 @@ function drawTrace(){
 }
 const fmt=t=>{if(t==null)return'--';const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(2);};
 const spdTxt=v=>Math.round(v*(SET.units==='kmh'?KMH:MPH));
-let hudTick=0;
+let hudTick=0,rpmLit=-1,rpmFl=false;
+const rpmBar=$('rpmBar'),rpmSegs=[...rpmBar.children];
+const timeHTML=t=>{const f=fmt(t),i=f.lastIndexOf('.');return i<0?f:f.slice(0,i)+'<small>'+f.slice(i)+'</small>';};
 function hud(dt){
   // pedals + steering bar every frame (they are your hands)
   const gv=st.gas,bv=st.brake;
@@ -1210,10 +1188,16 @@ function hud(dt){
   $('steerThumb').style.left=(50+clamp(IN.touchActive&&!(POCKET&&POCKET.on)?IN.touchSteer:readInputCache.steer,-1,1)*50)+'%';
   // longitudinal G: right = accelerating, left = slowing
   const gG=st.aLong/9.81,gf=$('gFill');const w=clamp(Math.abs(gG)/3.5,0,1)*50;
-  gf.style.left=(gG<0?50-w:50)+'%';gf.style.width=w+'%';
+  gf.style.bottom=(gG<0?50-w:50)+'%';gf.style.height=w+'%';
   const mode=bv>0.02?'brake':gv>0.02?'gas':'coast';
   gf.style.background=mode==='brake'?'var(--brake)':mode==='gas'?'var(--accent)':'var(--coast)';
-  const gr=$('gripFill');gr.style.width=(clamp(st.latUse,0,1.2)/1.2*100).toFixed(0)+'%';gr.style.background=st.latUse>1?'#ff4b3e':st.latUse>0.85?'#ffd84a':'#8fe08a';
+  const gr=$('gripFill');gr.style.height=(clamp(st.latUse,0,1.2)/1.2*100).toFixed(0)+'%';gr.style.background=st.latUse>1?'#ff4b3e':st.latUse>0.85?'#ffd84a':'#8fe08a';
+  $('tFill').style.height=(gv*100).toFixed(1)+'%';$('bFill').style.height=(bv*100).toFixed(1)+'%';
+  // shift lights: same rpm curve the engine sound uses
+  {const g=st.gear,lo=g>1?GEARS[g-2]*0.72:0,r=clamp((clamp(0.16+0.84*(st.v-lo)/(GEARS[g-1]-lo),0.16,1)-0.16)/0.84,0,1);
+   const lit=st.v<0.5&&gv<0.02?0:Math.round(r*10),fl=r>0.96&&g<GEARS.length;
+   if(lit!==rpmLit||fl!==rpmFl){rpmLit=lit;rpmFl=fl;rpmBar.classList.toggle('flash',fl);
+     rpmSegs.forEach((e,i)=>{e.className=i>=lit?'':i<6?'g':i<8?'a':'r';});}}
   traceT+=dt;if(traceT>0.08&&run.started&&!run.paused){traceT=0;trace.push({v:st.v,g:gv,b:bv});if(trace.length>150)trace.shift();}
   if(++hudTick%3)return;
   $('spd').textContent=spdTxt(st.v);$('unit').textContent=SET.units==='kmh'?'KM/H':'MPH';
@@ -1223,13 +1207,14 @@ function hud(dt){
   $('assistTag').classList.toggle('on',st.assistAmt>0.15&&(ASSIST[SET.assist]||0)>0);
   $('assistTag').textContent=SET.assist==='off'?'NO ASSIST':'ASSIST';
   pG.querySelector('b').textContent=Math.round(gv*100);pB.querySelector('b').textContent=Math.round(bv*100);
-  $('time').textContent=fmt(run.t);$('bestT').textContent='BEST '+fmt(BEST[run.mode]);
+  $('time').innerHTML=timeHTML(run.t);$('bestT').innerHTML=timeHTML(BEST[run.mode]);
   drawTrace();
   // where am I / what's next
   const s=st.s,sec=SECTIONS.find(x=>s>=x.from&&s<x.to);
   let name=sec?sec.name:s<STRAIGHT?'THE STRAIGHT':s>=FIN?'RUN-OFF':'BETWEEN BENDS';
   $('sec').textContent=name;
-  $('dist').textContent=(s/MI).toFixed(2)+' MI'+(s<STRAIGHT?' · CHICANES IN '+((STRAIGHT-s)/MI).toFixed(2):s<FIN?' · FINISH IN '+((FIN-s)/MI).toFixed(2):'');
+  $('dist').innerHTML=(s/MI).toFixed(2)+'<small> mi</small>';
+  $('togo').textContent=s<STRAIGHT?'Chicanes in '+((STRAIGHT-s)/MI).toFixed(2)+' mi':s<FIN?'Finish in '+((FIN-s)/MI).toFixed(2)+' mi':'';
   const nxt=SECTIONS.find(x=>x.from>s-5);
   if(nxt&&nxt.from-s<1400){const u=SET.units==='kmh'?'KM/H':'MPH';$('next').textContent=`NEXT ${nxt.name} · ${Math.round(nxt.from-s)} M · ~${spdTxt(advised(nxt.R))} ${u}`;}
   else if(sec)$('next').textContent=`SUGGESTED ~${spdTxt(advised(sec.R))} ${SET.units==='kmh'?'KM/H':'MPH'}`;
@@ -1257,7 +1242,7 @@ function finishRun(){
 function restart(mode){['startP','menuP','resP'].forEach(id=>$(id).hidden=true);run.paused=false;resetRun(mode);audioInit();last=performance.now();}
 function toggleMenu(){if(!$('startP').hidden)return;const open=$('menuP').hidden;$('menuP').hidden=!open;run.paused=open||!$('resP').hidden;if(!open)last=performance.now();}
 function syncMenu(){document.querySelectorAll('.seg').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(SET[k])===b.dataset.v));});
-  $('tele').classList.toggle('off',SET.tele==='off');camIdx=+SET.cam||0;}
+  $('tele').classList.toggle('off',SET.tele==='off');document.body.classList.toggle('hud-sim',SET.hud==='sim');camIdx=+SET.cam||0;}
 document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl')applyCtl();}));
 $('goFull').onclick=()=>{restart('full');tryFullscreen();};
 $('goChi').onclick=()=>{restart('chi');tryFullscreen();};
