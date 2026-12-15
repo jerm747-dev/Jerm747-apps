@@ -12,6 +12,8 @@ One checklist of all the 2D art the per-track spec asks for: skies, skylines, cr
 
 [Meshy Studio PR #8](https://github.com/jerm747-dev/meshy-studio/pull/8) adds the six Peachline entries, a shared orchard tree, the parked-car strip and the three fallback sky domes. [Review the 12 PNG masters together](https://github.com/jerm747-dev/meshy-studio/blob/13d10eaecfaf0209cb58fbdf2b2fbd80e81062e1/C_Venues/747GP_Venue_Art_04.jpg). The three fallback domes count as one checklist item.
 
+[Meshy Studio PR #11](https://github.com/jerm747-dev/meshy-studio/pull/11) adds seven entries each for Coatl Canyon and Glenhaven plus five shared vegetation cards. [Compare the two venues and 21 PNG masters](https://github.com/jerm747-dev/meshy-studio/blob/734ec0f1717f5a2d49322cd9c197e70a37af836b/C_Venues/747GP_Venue_Art_05.jpg).
+
 ## How to deliver
 
 - Save each master as a PNG at the **Save master as** path in the `jerm747-dev/meshy-studio` repo (create the folders). Queen City uses its existing `B_Queen_City` folder; every other venue uses `C_Venues/<CODE>_<Name>/`.
@@ -118,13 +120,13 @@ Source folder: `meshy-studio/C_Venues/CC_Coatl_Canyon/` · Game folder: `747gp/v
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | CC-C01 | Papel picado banner strings | 1024 x 256 alpha, bright paper flags, generic cut patterns | `C_Venues/CC_Coatl_Canyon/03_Cards/CC-C01_Papel_Picado.png` | `venues/coatl_canyon/cards/papel-picado.webp` | Strung over the paddock and pit exit |
-| ☐ | CC-C02 | Talavera tile billboard set (two) | 1024 x 384, fictional brands framed in blue and white tile | `C_Venues/CC_Coatl_Canyon/03_Cards/CC-C02_Billboard_<1-2>.png` | `venues/coatl_canyon/cards/billboard-<1-2>.webp` | Start straight, Tollan Hairpin |
-| ☐ | CC-C03 | Crowd atlas | Sun hats, bright shirts, flags | `C_Venues/CC_Coatl_Canyon/03_Cards/CC-C03_Crowd_Atlas.png` | `venues/coatl_canyon/cards/crowd.webp` | `qcFans()` |
-| ☐ | CC-S01 | Sky dome, afternoon | Deep dry blue, few clouds | `C_Venues/CC_Coatl_Canyon/04_Sky/CC-S01_Dome_Afternoon.png` | `venues/coatl_canyon/sky/dome-day.webp` | GPSky (sun at elev 34, az 235 in `TRACK_DB`) |
-| ☐ | CC-S02 | Canyon walls (near) | Ochre cliffs and mesas, pine on the rim, aqueduct line in one arc | `C_Venues/CC_Coatl_Canyon/04_Sky/CC-S02_Canyon_Near.png` | `venues/coatl_canyon/bg/skyline-near.webp` | `buildRidges()` near |
-| ☐ | CC-S03 | Volcano and ranges (far) | Hazy ranges with one distant snow-capped volcano cone | `C_Venues/CC_Coatl_Canyon/04_Sky/CC-S03_Ranges_Far.png` | `venues/coatl_canyon/bg/skyline-far.webp` | `buildRidges()` far |
-| ☐ | CC-G01 | Canyon sandstone | 1024 seamless | `C_Venues/CC_Coatl_Canyon/05_Ground/CC-G01_Sandstone.png` | `venues/coatl_canyon/ground/sandstone.jpg` | Cut slopes and rocky verges |
+| ☑ | CC-C01 | Papel picado banner strings | 1024 x 256 alpha, bright paper flags, generic cut patterns | `C_Venues/CC_Coatl_Canyon/03_Cards/CC-C01_Papel_Picado.png` | `venues/coatl_canyon/cards/papel-picado.webp` | Strung over the paddock and pit exit |
+| ☑ | CC-C02 | Talavera tile billboard set (two) | 1024 x 384, fictional brands framed in blue and white tile | `C_Venues/CC_Coatl_Canyon/03_Cards/CC-C02_Billboard_<1-2>.png` | `venues/coatl_canyon/cards/billboard-<1-2>.webp` | Start straight, Tollan Hairpin |
+| ☑ | CC-C03 | Crowd atlas | Sun hats, bright shirts, flags | `C_Venues/CC_Coatl_Canyon/03_Cards/CC-C03_Crowd_Atlas.png` | `venues/coatl_canyon/cards/crowd.webp` | `qcFans()` |
+| ☑ | CC-S01 | Sky dome, afternoon | Deep dry blue, few clouds | `C_Venues/CC_Coatl_Canyon/04_Sky/CC-S01_Dome_Afternoon.png` | `venues/coatl_canyon/sky/dome-day.webp` | GPSky (sun at elev 34, az 235 in `TRACK_DB`) |
+| ☑ | CC-S02 | Canyon walls (near) | Ochre cliffs and mesas, pine on the rim, aqueduct line in one arc | `C_Venues/CC_Coatl_Canyon/04_Sky/CC-S02_Canyon_Near.png` | `venues/coatl_canyon/bg/skyline-near.webp` | `buildRidges()` near |
+| ☑ | CC-S03 | Volcano and ranges (far) | Hazy ranges with one distant snow-capped volcano cone | `C_Venues/CC_Coatl_Canyon/04_Sky/CC-S03_Ranges_Far.png` | `venues/coatl_canyon/bg/skyline-far.webp` | `buildRidges()` far |
+| ☑ | CC-G01 | Canyon sandstone | 1024 seamless | `C_Venues/CC_Coatl_Canyon/05_Ground/CC-G01_Sandstone.png` | `venues/coatl_canyon/ground/sandstone.jpg` | Cut slopes and rocky verges |
 
 ## Glenhaven Circuit (`watkins_glen`) · 7 items
 
@@ -132,13 +134,13 @@ Source folder: `meshy-studio/C_Venues/GH_Glenhaven/` · Game folder: `747gp/venu
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | GH-C01 | Billboard set (two: winery, maple syrup) | 1024 x 384, fictional | `C_Venues/GH_Glenhaven/03_Cards/GH-C01_Billboard_<1-2>.png` | `venues/watkins_glen/cards/billboard-<1-2>.webp` | Start straight, back straight |
-| ☐ | GH-C02 | Crowd atlas | Jackets, flannel, beanies | `C_Venues/GH_Glenhaven/03_Cards/GH-C02_Crowd_Atlas.png` | `venues/watkins_glen/cards/crowd.webp` | `qcFans()` |
-| ☐ | GH-C03 | Vineyard rows | 2048 x 256 strip, alpha, autumn vines | `C_Venues/GH_Glenhaven/03_Cards/GH-C03_Vineyard_Rows.png` | `venues/watkins_glen/cards/vineyard.webp` | Hillside below the descent, beyond 150 m |
-| ☐ | GH-C04 | Timing tower clock face | 512 x 512 | `C_Venues/GH_Glenhaven/03_Cards/GH-C04_Clock_Face.png` | `venues/watkins_glen/cards/clock.webp` | On GH01 |
-| ☐ | GH-S01 | Sky dome, autumn | Crisp high blue with broken stratocumulus | `C_Venues/GH_Glenhaven/04_Sky/GH-S01_Dome_Autumn.png` | `venues/watkins_glen/sky/dome-day.webp` | GPSky |
-| ☐ | GH-S02 | Lake and vineyard panorama (near) | Autumn woods, a long lake in one 60 degree arc, a village steeple at the lake head | `C_Venues/GH_Glenhaven/04_Sky/GH-S02_Lake_Near.png` | `venues/watkins_glen/bg/skyline-near.webp` | `buildRidges()` near |
-| ☐ | GH-S03 | Hills (far) | Long rounded glacial ridges | `C_Venues/GH_Glenhaven/04_Sky/GH-S03_Hills_Far.png` | `venues/watkins_glen/bg/skyline-far.webp` | `buildRidges()` far |
+| ☑ | GH-C01 | Billboard set (two: winery, maple syrup) | 1024 x 384, fictional | `C_Venues/GH_Glenhaven/03_Cards/GH-C01_Billboard_<1-2>.png` | `venues/watkins_glen/cards/billboard-<1-2>.webp` | Start straight, back straight |
+| ☑ | GH-C02 | Crowd atlas | Jackets, flannel, beanies | `C_Venues/GH_Glenhaven/03_Cards/GH-C02_Crowd_Atlas.png` | `venues/watkins_glen/cards/crowd.webp` | `qcFans()` |
+| ☑ | GH-C03 | Vineyard rows | 2048 x 256 strip, alpha, autumn vines | `C_Venues/GH_Glenhaven/03_Cards/GH-C03_Vineyard_Rows.png` | `venues/watkins_glen/cards/vineyard.webp` | Hillside below the descent, beyond 150 m |
+| ☑ | GH-C04 | Timing tower clock face | 512 x 512 | `C_Venues/GH_Glenhaven/03_Cards/GH-C04_Clock_Face.png` | `venues/watkins_glen/cards/clock.webp` | On GH01 |
+| ☑ | GH-S01 | Sky dome, autumn | Crisp high blue with broken stratocumulus | `C_Venues/GH_Glenhaven/04_Sky/GH-S01_Dome_Autumn.png` | `venues/watkins_glen/sky/dome-day.webp` | GPSky |
+| ☑ | GH-S02 | Lake and vineyard panorama (near) | Autumn woods, a long lake in one 60 degree arc, a village steeple at the lake head | `C_Venues/GH_Glenhaven/04_Sky/GH-S02_Lake_Near.png` | `venues/watkins_glen/bg/skyline-near.webp` | `buildRidges()` near |
+| ☑ | GH-S03 | Hills (far) | Long rounded glacial ridges | `C_Venues/GH_Glenhaven/04_Sky/GH-S03_Hills_Far.png` | `venues/watkins_glen/bg/skyline-far.webp` | `buildRidges()` far |
 
 ## Coquina Speedway (`daytona`) · 7 items
 
@@ -243,8 +245,8 @@ Source folder: `meshy-studio/C_Venues/SH_Shared/07_Vegetation/` · Game folder: 
 | ☑ | tree-peach-orchard | Peach tree (orchard rows) | 3 to 5 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-peach-orchard.png` | `veg/tree-peach-orchard.webp` | Peachline first |
 | ☐ | tree-sabal-palm | Sabal (cabbage) palm | 8 to 15 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-sabal-palm.png` | `veg/tree-sabal-palm.webp` | Coquina first |
 | ☐ | tree-live-oak-moss | Live oak with Spanish moss | 10 to 15 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-live-oak-moss.png` | `veg/tree-live-oak-moss.webp` | Coquina first |
-| ☐ | tree-sugar-maple-fall | Sugar maple (autumn colour) | 15 to 22 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-sugar-maple-fall.png` | `veg/tree-sugar-maple-fall.webp` | Glenhaven first |
-| ☐ | tree-eastern-hemlock | Eastern hemlock | 15 to 25 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-eastern-hemlock.png` | `veg/tree-eastern-hemlock.webp` | Glenhaven first |
+| ☑ | tree-sugar-maple-fall | Sugar maple (autumn colour) | 15 to 22 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-sugar-maple-fall.png` | `veg/tree-sugar-maple-fall.webp` | Glenhaven first |
+| ☑ | tree-eastern-hemlock | Eastern hemlock | 15 to 25 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-eastern-hemlock.png` | `veg/tree-eastern-hemlock.webp` | Glenhaven first |
 | ☐ | tree-norway-spruce | Norway spruce | 20 to 35 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-norway-spruce.png` | `veg/tree-norway-spruce.webp` | Burgwald first |
 | ☐ | tree-european-beech | European beech | 20 to 30 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-european-beech.png` | `veg/tree-european-beech.webp` | Burgwald first |
 | ☐ | tree-scots-pine | Scots pine | 15 to 25 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-scots-pine.png` | `veg/tree-scots-pine.webp` | Morava first |
@@ -254,9 +256,9 @@ Source folder: `meshy-studio/C_Venues/SH_Shared/07_Vegetation/` · Game folder: 
 | ☐ | tree-jacaranda | Jacaranda | 8 to 14 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-jacaranda.png` | `veg/tree-jacaranda.webp` | Duas Represas first |
 | ☐ | tree-eucalyptus | Eucalyptus | 20 to 35 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-eucalyptus.png` | `veg/tree-eucalyptus.webp` | Duas Represas first |
 | ☐ | tree-araucaria | Paraná pine (araucaria) | 15 to 30 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-araucaria.png` | `veg/tree-araucaria.webp` | Duas Represas first |
-| ☐ | tree-ahuehuete | Montezuma cypress | 15 to 25 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-ahuehuete.png` | `veg/tree-ahuehuete.webp` | Coatl Canyon first |
-| ☐ | shrub-agave | Agave, prickly pear | 1 to 2.5 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-agave.png` | `veg/shrub-agave.webp` | Coatl Canyon first |
-| ☐ | shrub-nopal | Agave, prickly pear | 1 to 2.5 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-nopal.png` | `veg/shrub-nopal.webp` | Coatl Canyon first |
+| ☑ | tree-ahuehuete | Montezuma cypress | 15 to 25 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-ahuehuete.png` | `veg/tree-ahuehuete.webp` | Coatl Canyon first |
+| ☑ | shrub-agave | Agave, prickly pear | 1 to 2.5 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-agave.png` | `veg/shrub-agave.webp` | Coatl Canyon first |
+| ☑ | shrub-nopal | Agave, prickly pear | 1 to 2.5 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-nopal.png` | `veg/shrub-nopal.webp` | Coatl Canyon first |
 | ☐ | shrub-saw-palmetto | Saw palmetto | 1 to 2 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-saw-palmetto.png` | `veg/shrub-saw-palmetto.webp` | Coquina first |
 | ☐ | shrub-hedge-row | Field hedge (hawthorn/hazel) | 2 to 4 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-hedge-row.png` | `veg/shrub-hedge-row.webp` | Burgwald first |
 | ☐ | grass-pampas | Pampas-style plume grass | 1.5 to 3 m tall in game | `C_Venues/SH_Shared/07_Vegetation/grass-pampas.png` | `veg/grass-pampas.webp` | Duas Represas first |
