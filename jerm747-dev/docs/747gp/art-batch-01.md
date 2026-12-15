@@ -10,6 +10,8 @@ One checklist of all the 2D art the per-track spec asks for: skies, skylines, cr
 
 [Meshy Studio PR #7](https://github.com/jerm747-dev/meshy-studio/pull/7) adds the six sky and landscape masters for Test Circuit and Piedmont Run. [Compare both venues and four shared plant variants](https://github.com/jerm747-dev/meshy-studio/blob/2cd1c46f67b8a14e90a8fbab0c3b6acaa799dc48/C_Venues/747GP_Venue_Art_03.jpg). The alternate loblolly pine, white oak, wax myrtle and broomsedge cards supplement existing vegetation and do not add checklist entries.
 
+[Meshy Studio PR #8](https://github.com/jerm747-dev/meshy-studio/pull/8) adds the six Peachline entries, a shared orchard tree, the parked-car strip and the three fallback sky domes. [Review the 12 PNG masters together](https://github.com/jerm747-dev/meshy-studio/blob/13d10eaecfaf0209cb58fbdf2b2fbd80e81062e1/C_Venues/747GP_Venue_Art_04.jpg). The three fallback domes count as one checklist item.
+
 ## How to deliver
 
 - Save each master as a PNG at the **Save master as** path in the `jerm747-dev/meshy-studio` repo (create the folders). Queen City uses its existing `B_Queen_City` folder; every other venue uses `C_Venues/<CODE>_<Name>/`.
@@ -66,9 +68,9 @@ Source folder: `meshy-studio/C_Venues/SH_Shared/` · Game folder: `747gp/venues/
 | ☑ | SH-C04 | Generic crowd atlas (two frames) | 1024 x 256 | `C_Venues/SH_Shared/03_Cards/SH-C04_Crowd_Atlas.png` | `venues/_shared/cards/crowd.webp` | Fallback when a venue has no crowd of its own |
 | ☑ | SH-C05 | Fence banner wraps (three designs) | 1024 x 128 | `C_Venues/SH_Shared/03_Cards/SH-C05_Fence_Banner_<1-3>.png` | `venues/_shared/cards/fence-banner-<1-3>.webp` | Catch fences and footbridges |
 | ☑ | SH-C06 | Flags on poles (747 GP flag, checkered, three fictional venue flags) | 256 x 512 | `C_Venues/SH_Shared/03_Cards/SH-C06_Flag_<name>.png` | `venues/_shared/cards/flag-<name>.webp` | Grandstand roofs, gantry |
-| ☐ | SH-C07 | Parked-car field (cars from above and 3/4 at distance) | 2048 x 256 strip | `C_Venues/SH_Shared/03_Cards/SH-C07_Parked_Cars.png` | `venues/_shared/cards/parked-cars.webp` | Car parks beyond 150 m |
+| ☑ | SH-C07 | Parked-car field (cars from above and 3/4 at distance) | 2048 x 256 strip | `C_Venues/SH_Shared/03_Cards/SH-C07_Parked_Cars.png` | `venues/_shared/cards/parked-cars.webp` | Car parks beyond 150 m |
 | ☑ | SH-C08 | Pit board and garage banner set | 512 x 256 | `C_Venues/SH_Shared/03_Cards/SH-C08_Pit_Board_<1-n>.png` | `venues/_shared/cards/pit-board-<1-n>.webp` | Garage backs, pit wall |
-| ☐ | SH-S01..S03 | Generic sky domes: clear day, scattered cumulus, overcast | 8192 x 4096 master | `C_Venues/SH_Shared/04_Sky/SH-S0<1-3>_Dome_<Clear,Cumulus,Overcast>.png` | `venues/_shared/sky/dome-<clear,cumulus,overcast>.webp` | Fallback dome for any venue until it has its own |
+| ☑ | SH-S01..S03 | Generic sky domes: clear day, scattered cumulus, overcast | 8192 x 4096 master | `C_Venues/SH_Shared/04_Sky/SH-S0<1-3>_Dome_<Clear,Cumulus,Overcast>.png` | `venues/_shared/sky/dome-<clear,cumulus,overcast>.webp` | Fallback dome for any venue until it has its own |
 
 ## 747 Test Circuit (`test`) · 7 items
 
@@ -103,12 +105,12 @@ Source folder: `meshy-studio/C_Venues/PL_Peachline/` · Game folder: `747gp/venu
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | PL-C01 | Peachline billboard set (two) | 1024 x 384, fictional peach farm and soda brands | `C_Venues/PL_Peachline/03_Cards/PL-C01_Billboard_<1-2>.png` | `venues/atlanta/cards/billboard-<1-2>.webp` | Backstretch |
-| ☐ | PL-C02 | Crowd atlas | Peach, white, teal and red shirts, sun hats | `C_Venues/PL_Peachline/03_Cards/PL-C02_Crowd_Atlas.png` | `venues/atlanta/cards/crowd.webp` | `qcFans()` |
-| ☐ | PL-C03 | Water tower town name | 1024 x 128, fictional town name | `C_Venues/PL_Peachline/03_Cards/PL-C03_Tower_Name.png` | `venues/atlanta/cards/tower-name.webp` | On PL02's band |
-| ☐ | PL-S01 | Sky dome, hot day | Pale hazy blue, towering cumulus far off | `C_Venues/PL_Peachline/04_Sky/PL-S01_Dome_Day.png` | `venues/atlanta/sky/dome-day.webp` | GPSky |
-| ☐ | PL-S02 | Sky dome, sunset | Deep orange and pink | `C_Venues/PL_Peachline/04_Sky/PL-S02_Dome_Sunset.png` | `venues/atlanta/sky/dome-sunset.webp` | GPSky, Day to Dusk |
-| ☐ | PL-S03 | Skyline panorama (near) | Pine treeline all round; small Atlanta cluster in a 15 degree arc to the north, low and hazy | `C_Venues/PL_Peachline/04_Sky/PL-S03_Skyline_Near.png` | `venues/atlanta/bg/skyline-near.webp` | `buildRidges()` near |
+| ☑ | PL-C01 | Peachline billboard set (two) | 1024 x 384, fictional peach farm and soda brands | `C_Venues/PL_Peachline/03_Cards/PL-C01_Billboard_<1-2>.png` | `venues/atlanta/cards/billboard-<1-2>.webp` | Backstretch |
+| ☑ | PL-C02 | Crowd atlas | Peach, white, teal and red shirts, sun hats | `C_Venues/PL_Peachline/03_Cards/PL-C02_Crowd_Atlas.png` | `venues/atlanta/cards/crowd.webp` | `qcFans()` |
+| ☑ | PL-C03 | Water tower town name | 1024 x 128, fictional town name | `C_Venues/PL_Peachline/03_Cards/PL-C03_Tower_Name.png` | `venues/atlanta/cards/tower-name.webp` | On PL02's band |
+| ☑ | PL-S01 | Sky dome, hot day | Pale hazy blue, towering cumulus far off | `C_Venues/PL_Peachline/04_Sky/PL-S01_Dome_Day.png` | `venues/atlanta/sky/dome-day.webp` | GPSky |
+| ☑ | PL-S02 | Sky dome, sunset | Deep orange and pink | `C_Venues/PL_Peachline/04_Sky/PL-S02_Dome_Sunset.png` | `venues/atlanta/sky/dome-sunset.webp` | GPSky, Day to Dusk |
+| ☑ | PL-S03 | Skyline panorama (near) | Pine treeline all round; small Atlanta cluster in a 15 degree arc to the north, low and hazy | `C_Venues/PL_Peachline/04_Sky/PL-S03_Skyline_Near.png` | `venues/atlanta/bg/skyline-near.webp` | `buildRidges()` near |
 
 ## Coatl Canyon Raceway (`coatl_canyon`) · 7 items
 
@@ -238,7 +240,7 @@ Source folder: `meshy-studio/C_Venues/SH_Shared/07_Vegetation/` · Game folder: 
 
 | Done | File | Plant | Size | Save master as | Game file | First venue |
 |---|---|---|---|---|---|---|
-| ☐ | tree-peach-orchard | Peach tree (orchard rows) | 3 to 5 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-peach-orchard.png` | `veg/tree-peach-orchard.webp` | Peachline first |
+| ☑ | tree-peach-orchard | Peach tree (orchard rows) | 3 to 5 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-peach-orchard.png` | `veg/tree-peach-orchard.webp` | Peachline first |
 | ☐ | tree-sabal-palm | Sabal (cabbage) palm | 8 to 15 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-sabal-palm.png` | `veg/tree-sabal-palm.webp` | Coquina first |
 | ☐ | tree-live-oak-moss | Live oak with Spanish moss | 10 to 15 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-live-oak-moss.png` | `veg/tree-live-oak-moss.webp` | Coquina first |
 | ☐ | tree-sugar-maple-fall | Sugar maple (autumn colour) | 15 to 22 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-sugar-maple-fall.png` | `veg/tree-sugar-maple-fall.webp` | Glenhaven first |
