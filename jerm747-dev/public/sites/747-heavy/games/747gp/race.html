@@ -285,7 +285,7 @@
 <script src="ui/pocket-deck.js?v=20261215"></script>
 <script src="visuals/track-patina.js?v=20261215"></script>
 <script src="visuals/turf.js?v=20261215"></script>
-<script src="visuals/stand-crowd.js?v=1331"></script>
+<script src="visuals/stand-crowd.js?v=1332"></script>
 <script src="visuals/venue.js?v=1331"></script>
 <script src="visuals/queen-city.js?v=20261215"></script>
 <script src="visuals/speedway-sign.js?v=20261215"></script>
@@ -975,7 +975,8 @@ const VEG={ready:false,tex:{},aspect:{}};
 const VEG_FILES={asphalt:'veg/asphalt-circuit.jpg',service:'veg/asphalt-service-road.jpg',mown:'veg/grass-mown-infield.jpg',rough:'veg/grass-rough-verge.jpg',
   pine:'veg/tree-loblolly-pine.webp',oak:'veg/tree-white-oak.webp',maple:'veg/tree-red-maple.webp',birch:'veg/tree-river-birch.webp',
   waxmyrtle:'veg/shrub-wax-myrtle.webp',inkberry:'veg/shrub-inkberry.webp',sumac:'veg/shrub-sumac.webp',broomsedge:'veg/grass-broomsedge-clump.webp',
-  oak3d:'veg/tree-meshy-oak.webp',birch3d:'veg/tree-meshy-birch-grove.webp',plume:'veg/grass-purple-plumes.webp'};   // last three: cutouts rendered from Jeremy's Meshy models
+  oak3d:'veg/tree-white-oak-02.webp',birch3d:'veg/tree-river-birch.webp',plume:'veg/grass-purple-plumes.webp',   // oak3d/birch3d were flat Meshy renders; painted cards now
+  pine2:'veg/tree-loblolly-pine-02.webp',waxmyrtle2:'veg/shrub-wax-myrtle-02.webp',broomsedge2:'veg/grass-broomsedge-02.webp'};   // "2" = alternate card, mixed in at random
 // height range in metres for each cutout (base sits on the ground)
 const FLORA={pine:[14,22],oak:[9,14],maple:[10,16],birch:[8,13],waxmyrtle:[1.8,3],inkberry:[1.2,2.2],sumac:[2,3.6],broomsedge:[0.6,1.1],oak3d:[10,16],birch3d:[10,15],plume:[1.2,2.0]};
 function loadVeg(){
@@ -1663,7 +1664,7 @@ function buildVegetation(){
   const random=woods?seeded('Queen City groves'):Math.random;
   const trees=env.flora||{pine:0.3,oak:0.2,maple:0.15,birch:0.15,oak3d:0.12,birch3d:0.08};
   const shrubs=env.shrubs||{waxmyrtle:0.3,inkberry:0.3,sumac:0.15,plume:0.25};
-  const lists={};const put=(k,x,y,z,h)=>{if(!VEG.tex[k]||window.GPVenue?.clearing(TRK.id,x,z))return;(lists[k]||(lists[k]=[])).push([x,y,z,h]);};
+  const lists={};const put=(k,x,y,z,h)=>{if(VEG.tex[k+'2']&&random()<.4)k+='2';if(!VEG.tex[k]||window.GPVenue?.clearing(TRK.id,x,z))return;(lists[k]||(lists[k]=[])).push([x,y,z,h]);};
   const rnd=(a,b)=>a+random()*(b-a);
   // trees: groves and a forest edge behind the barriers (about 3x the old density), plus scattered singles
   const area=(bx1-bx0+1400)*(bz1-bz0+1400);
@@ -1716,7 +1717,7 @@ function buildVegetation(){
   }
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),v=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
   for(const sp in lists){
-    if(woods){woods.add(VEG.tex[sp],lists[sp],sp in trees);continue;}
+    if(woods){woods.add(VEG.tex[sp],lists[sp],sp.replace(/2$/,'') in trees);continue;}
     const arr=lists[sp],mesh=new THREE.InstancedMesh(cardGeo(VEG.aspect[sp]),vegMat(sp),arr.length);
     arr.forEach(([x,y,z,h],i)=>{q.setFromAxisAngle(up,random()*Math.PI);v.set(x,y,z);sc.set(h,h,h);m.compose(v,q,sc);mesh.setMatrixAt(i,m);});
     mesh.instanceMatrix.needsUpdate=true;trackGroup.add(mesh);
@@ -1726,12 +1727,15 @@ function buildVegetation(){
 function buildRidges(){
   const cx=(bx0+bx1)/2,cz=(bz0+bz1)/2;
   const rad=Math.max(bx1-bx0,bz1-bz0)/2;camera.far=Math.max(6000,(rad+2500)*1.6);camera.updateProjectionMatrix();
-  [[Math.max(2300,rad+1200),240,'#8aa0b8',7],[Math.max(3100,rad+2000),340,'#a9b8c9',13]].forEach(([R,H,col,seed])=>{
+  // Painted 360 panoramas where a venue has them (TC-S02/S03, PR-S02/S03); the procedural ridge stays until it loads or if it fails.
+  const PANO={test:1,vir:1}[TRK.id]?`venues/${TRK.id}/bg/skyline-`:null;
+  [[Math.max(2300,rad+1200),240,'#8aa0b8',7,'near'],[Math.max(3100,rad+2000),340,'#a9b8c9',13,'far']].forEach(([R,H,col,seed,layer])=>{
     const tex=canvasTex(2048,256,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle=col;g.beginPath();g.moveTo(0,h);
       for(let x=0;x<=w;x+=4){const t=x/w*Math.PI*2;const y=h*(0.42+0.18*Math.sin(t*3+seed)+0.1*Math.sin(t*7+seed*2)+0.05*Math.sin(t*19+seed*3));g.lineTo(x,y);}
       g.lineTo(w,h);g.closePath();g.fill();});
     const m=new THREE.Mesh(new THREE.CylinderGeometry(R,R,H,96,1,true),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.BackSide,fog:false,depthWrite:false}));
     m.position.set(cx,(bz0+bz1)*0+H/2-30+ (T.reduce((a,p)=>a+p.y,0)/T.length),cz);m.renderOrder=-1;trackGroup.add(m);
+    if(PANO)new THREE.TextureLoader().load(PANO+layer+'.webp?v=1',t=>{setSRGB(t);t.wrapS=THREE.RepeatWrapping;t.anisotropy=MAXANISO;m.material.map=t;m.material.needsUpdate=true;tex.dispose();});
   });
 }
 // stepped grandstands outside the wall (instanced boxes)
