@@ -1,6 +1,12 @@
 // 747 Heavy. Only request the selected venue. Scenery never blocks the start.
 (() => {
   const sessions=new WeakMap(),scripts=new Map(),manifests=new Map();
+  const VENUES=['charlotte','test','vir','atlanta','coatl_canyon'],V='1340';
+  const CLEAR={
+    atlanta:[[-168,-354,28],[370,311,32]],
+    coatl_canyon:[[-306,-58,32],[-166,-30,20],[-253,-36,13],[-232,-36,13],[0,724,22],[595,105,14],[415,363,14],
+      [464,644,14],[107,721,14],[427,545,32],[374,808,32]]
+  };
   function once(cache,key,start){
     if(!cache.has(key))cache.set(key,start().catch(e=>{cache.delete(key);throw e;}));
     return cache.get(key);
@@ -23,16 +29,18 @@
       (z<0&&z>-115&&x>-60&&x<200)|| (x>993&&z<160)|| (x>617&&x<750&&z>300&&z<460);
     if(id==='vir')return (x>540&&x<1070&&z<-1370)||(x>-30&&x<520&&z>-105&&z<0)||
       (x>763&&x<965&&z>-140&&z<30);
+    // Circles [x,z,radius] round the Meshy props on venues placed from venue.json (positions logged from a test load).
+    const keep=CLEAR[id];if(keep)return keep.some(([cx,cz,r])=>(x-cx)**2+(z-cz)**2<r*r);
     return false;
   }
   async function load(G,root,id,{T,DS,terrainY,loadScript,parse,outer}){
     dispose(root);
-    if(!['charlotte','test','vir'].includes(id))return;
+    if(!VENUES.includes(id))return;
     const group=new G.Group();group.name='venue-'+id;root.add(group);sessions.set(root,group);
     const active=()=>sessions.get(root)===group;
     const script=name=>once(scripts,name,()=>loadScript('qc/'+name+'.js'));
     const cfg=await once(manifests,id,async()=>{
-      const res=await fetch('venues/'+id+'/venue.json?v=1331');
+      const res=await fetch('venues/'+id+'/venue.json?v='+V);
       if(!res.ok)throw Error('Missing '+id);
       const cfg=await res.json();if(cfg.id!==id)throw Error('Wrong venue');return cfg;
     });
@@ -133,8 +141,46 @@
       }
     }
     const positions=item=>Array.from({length:item.count||1},(_,i)=>base(item,i*(item.step||0)*L));
+    // Meshy models stand on the ground, centred on their footprint, scaled to item.height (and item.span across X).
+    // Their front is +Z, so they turn to face the track unless item.face says otherwise.
+    function fit(p,item){
+      const k=item.height/(p.max[1]-p.min[1]),kx=item.span?item.span/(p.max[0]-p.min[0]):k;
+      return new G.Matrix4().makeRotationY(((item.face??180)*Math.PI)/180).multiply(new G.Matrix4().makeScale(kx,k,k))
+        .multiply(new G.Matrix4().makeTranslation(-(p.min[0]+p.max[0])/2,-p.min[1],-(p.min[2]+p.max[2])/2));
+    }
+    // This venue's packed Meshy props (venues/<id>/props.js). A prop with no model keeps its block placeholder.
+    async function models(){
+      const wanted=new Set(cfg.props.filter(v=>v.height).map(v=>v.prop)),out={};
+      if(!wanted.size)return out;
+      try{await once(scripts,'venue:'+id,()=>loadScript('venues/'+id+'/props.js?v='+V));}
+      catch(e){console.warn('Venue models not loaded, using blocks',id,e);return out;}
+      const source=window.__VENUE_PROPS?.[id]||{};
+      await Promise.all([...wanted].filter(n=>source[n]).map(async n=>{
+        try{out[n]={...(await parse(source[n])),min:source[n].min,max:source[n].max};}
+        catch(e){console.warn('Skipped venue model',n,e);}
+      }));
+      return out;
+    }
     if(id!=='charlotte'){
-      for(const item of cfg.props)positions(item).forEach((m,i)=>landmark(item,m,i));
+      const M=await models();
+      if(!active()){
+        for(const m of Object.values(M)){m.geo.dispose();for(const t of Object.values(m.mat))if(t?.isTexture)t.dispose();m.mat.dispose();}
+        return null;
+      }
+      const placed=new Map();
+      for(const item of cfg.props){
+        const m=item.height&&M[item.prop];
+        if(!m){positions(item).forEach((f,i)=>landmark(item,f,i));continue;}
+        if(!placed.has(item.prop))placed.set(item.prop,[]);
+        const local=fit(m,item);
+        for(const f of positions(item))placed.get(item.prop).push(f.multiply(local));
+      }
+      // One mesh per placement (r128 can't cull an InstancedMesh by its instances), so off-screen props cost nothing.
+      for(const [name,transforms] of placed)transforms.forEach((f,i)=>{
+        const mesh=new G.Mesh(M[name].geo,M[name].mat);mesh.name=id+'-'+name+'-'+i;
+        mesh.matrixAutoUpdate=false;mesh.matrix.copy(f);group.add(mesh);
+      });
+      for(const name of Object.keys(M))if(!placed.has(name)){M[name].geo.dispose();M[name].mat.dispose();}
       for(const [type,entries] of shapes){
         const geo=type==='box'?new G.BoxGeometry():type==='ball'?new G.IcosahedronGeometry(.5,1):new G.CylinderGeometry(.5,.5,1,12);
         const mesh=batch(id+'-'+type,geo,new G.MeshLambertMaterial(),entries.map(e=>e[0]));
