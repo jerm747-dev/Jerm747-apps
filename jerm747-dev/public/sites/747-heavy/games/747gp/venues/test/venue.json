@@ -1,0 +1,12 @@
+{
+  "id":"test",
+  "palette":{"navy":"#242e38","yellow":"#ff691c","concrete":"#e8e7df","steel":"#a0b8c3"},
+  "props":[
+    {"prop":"TC01","s":0.021,"side":"left","offset":50},
+    {"prop":"TC-K01","s":0.004,"side":"left","offset":32,"count":8,"step":0.00322},
+    {"prop":"TC04","s":0.271,"side":"left","offset":38},
+    {"prop":"TC05","s":0.425,"side":"left","offset":43},
+    {"prop":"TC02","s":0.603,"side":"left","offset":31,"count":3,"step":0.045},
+    {"prop":"TC-G01","s":0.65,"side":"left","offset":64}
+  ]
+}

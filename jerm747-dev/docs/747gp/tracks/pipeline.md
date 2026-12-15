@@ -112,17 +112,19 @@ Line numbers are from `race.html` at the time of writing; search for the functio
 | Meshy props | Proving straight only: `buildQCProps()` reads `qc/props.js` | Venue loader loads `venues/<id>/props.js` and places from `venue.json` |
 | Venue-only scenery code | `GPOverlook` (`visuals/queen-city.js`) runs only when `TRK.id==='charlotte'` | Becomes one venue's `landmarks` entry; other venues get their own |
 
-### Planned loader: `visuals/venue.js` (GPVenue)
+### First implementation of the loader `visuals/venue.js` (GPVenue)
 
-Not built yet. The first integration thread should build it, using the proving straight's `buildQueenCity()` and `buildQCProps()` as the reference, then move Queen City onto it so nothing regresses:
+Race 1.3.31 loads a manifest for charlotte, test and vir after building the base track. A missing manifest leaves the base track playable. The loader checks that the venue is still active after asynchronous requests and disposes the old group when the track changes. Queen City uses the existing shared kit and prop scripts. Test and Piedmont use instanced geometry for art review. The broader schema below remains the target for later passes.
 
 ```
-GPVenue.load(THREE, trackGroup, trackId, {T, hOff, terrainY, sky})   // returns a promise; missing files are skipped
+GPVenue.load(THREE, trackGroup, trackId, {T, DS, terrainY, loadScript, parse, outer})   // returns a promise; missing files are skipped
 ```
 
 `pack-props.mjs` writes `window.__QC_PROPS` today. Give it a `--global` option (for example `--global "__VENUE_PROPS.atlanta"`) so each venue packs to its own key. Bump the `?v=` on every changed script tag in `race.html` (phones cache hard).
 
-### `venue.json` schema
+The implemented fields are id, palette, kit and props. A kit row uses s for its midpoint, count for modules and length for metres per module. Repeated props use count and step in lap fractions. Height sets the Meshy model height in metres. PR-K01 uses length for the whole fence run in metres. Environment settings and vegetation clearings are still in code.
+
+### Target `venue.json` schema
 
 ```json
 {

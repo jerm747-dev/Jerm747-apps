@@ -2,7 +2,13 @@
 
 Code `TC` · Priority **P1** · Road course, 3,710 m, 12 turns, clockwise, 36 m of elevation, one gravel trap · Fictional: the 747 proving ground · Base layout of the dirt track 747 Clay Short
 
-**Status:** default road track, procedural look only (generic trees, procedural stands, ridges). Layout is hand-built in `race.html` (`CTRL_TEST_PTS`).
+**Status** — First playable art pass in 1.3.31. The control tower, eight hangars, tail sculpture, radar dome, three windsocks and runway use instanced shapes to test scale and placement. The stands use graphite and signal orange.
+
+### Next art review
+
+- Check the tower silhouette from the start and the white and orange hangars at racing speed. Review the tail fin at the hairpin and the view over the open airfield.
+- Prioritize TC01, TC-K01 and TC04 for final models. TC03, ground texture, billboards, sky and dedicated spectator art remain open. Keep the runway markings fictional.
+- Adjust [airfield placements](../../../public/sites/747-heavy/games/747gp/venues/test/venue.json) independently of 747 Clay Short.
 
 ## Venue character
 
