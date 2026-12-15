@@ -112,10 +112,11 @@
       grd.addColorStop(0, 'rgba(255,255,255,.35)'); grd.addColorStop(0.8, 'rgba(255,255,255,.9)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = grd; g.fillRect(0, 0, s, s);
     });
+    const GHOST_LAYER = 5;
     const GHOSTS = [[0.55, 0.05, 0xffd9a0, 0.10], [0.1, 0.03, 0x9fd0ff, 0.07], [-0.35, 0.09, 0xb8ffc8, 0.05], [-0.75, 0.05, 0xffb0e0, 0.07], [-1.15, 0.14, 0xa0c8ff, 0.04]];
     const ghosts = GHOSTS.map(([k, size, col, op]) => {
       const s = new T.Sprite(spriteMat(ghostTex, { color: col, depthTest: false, opacity: 0 }));
-      s.userData = { k, size, op }; s.renderOrder = 1000; s.frustumCulled = false; scene.add(s); return s;
+      s.userData = { k, size, op }; s.renderOrder = 1000; s.layers.set(GHOST_LAYER); s.frustumCulled = false; scene.add(s); return s;
     });
 
     // ---- reflection bake: the same sky, dark ground, a hot sun ----
@@ -158,8 +159,19 @@
       return aces([r / n, g / n, b / n], state.exposure);
     }
 
-    function setSun(changes) {
-      Object.assign(state, typeof changes === 'string' ? PRESETS[changes] || PRESETS.midday : changes);
+    // setSun('golden') | setSun({el, az, haze, exposure, tint}) | setSun({dir: Vector3}).
+    // tint: the track's own sky colour (hex), blended into the horizon and zenith.
+    // {bake:false} skips the reflection re-bake (for small steps of a moving sun; bake again when it has moved a few degrees).
+    let lastBakeEl = null;
+    function setSun(changes, how = {}) {
+      changes = typeof changes === 'string' ? PRESETS[changes] || PRESETS.midday : Object.assign({}, changes);
+      if (changes.dir) {
+        const d = changes.dir, len = Math.hypot(d.x, d.y, d.z) || 1;
+        changes.el = Math.asin(clamp(d.y / len, -1, 1)) * 180 / Math.PI;
+        changes.az = Math.atan2(d.x, d.z) * 180 / Math.PI;
+        delete changes.dir;
+      }
+      Object.assign(state, changes);
       const el = state.el * Math.PI / 180, az = state.az * Math.PI / 180;
       sunDir.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize();
       state.low = 1 - ramp(3, 30, state.el);
@@ -167,6 +179,12 @@
       hor = mix3(C.horDay, C.horLow, state.low * 0.9).map(c => c * 1.05);
       sunCol = mix3(C.sunDay, C.sunLow, state.low);
       hazeCol = mix3(C.hazeDay, C.hazeLow, state.low).map(c => c * 1.05);
+      if (state.tint != null) {
+        const t = lin(state.tint), m = Math.max(...t) || 1, n = t.map(c => c / m);
+        hor = mix3(hor, n.map(c => c * 1.0), 0.3 * (1 - state.low));
+        zen = mix3(zen, n.map(c => c * 0.55), 0.25 * (1 - state.low));
+        hazeCol = mix3(hazeCol, n.map(c => c * 0.95), 0.3 * (1 - state.low));
+      }
       paintDome();
       const fc = fogColour();
       if (scene.fog) { if (NEW3 && scene.fog.color.setRGB.length > 3) scene.fog.color.setRGB(fc[0], fc[1], fc[2], T.SRGBColorSpace); else scene.fog.color.setRGB(fc[0], fc[1], fc[2]); }
@@ -176,7 +194,9 @@
       if (key) {
         key.color.setRGB(sunCol[0], sunCol[1], sunCol[2]);
         key.intensity = (opts.sunIntensity ?? 2.1) * mix(1, 0.72, state.low) * LIGHT_K;
+        // keep the light's aim relative to its target, so shadow code that parks the target on the car keeps working
         key.position.copy(sunDir).multiplyScalar(600);
+        if (key.target) key.position.add(key.target.position);
       }
       const fill = opts.hemi;
       if (fill) {
@@ -191,12 +211,13 @@
         renderer.toneMapping = T.ACESFilmicToneMapping;
         renderer.toneMappingExposure = state.exposure * (opts.exposure ?? 1);
       }
-      bakeEnv();
+      if (how.bake !== false || lastBakeEl === null) { bakeEnv(); lastBakeEl = state.el; }
       for (const fn of listeners) fn(api);
     }
 
     const tmp = new T.Vector3(), ndc = new T.Vector3(), fwd = new T.Vector3();
     function update(camera) {
+      camera.layers.enable(GHOST_LAYER);   // ghosts live on their own layer so cube-camera reflections skip them
       dome.position.copy(camera.position);
       const far = Math.min(radius * 0.92, camera.far * 0.9);
       sunSprite.position.copy(camera.position).addScaledVector(sunDir, far);
@@ -218,16 +239,17 @@
         g.material.opacity = u.op * centre * (opts.flare ?? 1);
         g.visible = g.material.opacity > 0.003;
       }
-      if (look) {
+      if (look && opts.shafts !== false) {
         look.sun = look.sun || {};
         look.sun.x = ndc.x * 0.5 + 0.5; look.sun.y = ndc.y * 0.5 + 0.5;
-        look.sun.amount = onScreen * mix(0.6, 1, state.low) * (opts.shafts ?? 1);
+        look.sun.amount = onScreen * mix(0.6, 1, state.low) * (opts.shafts || 1);
         look.sun.tint = aces(sunCol, 1);
       }
     }
 
     const api = {
       sunDir, state, presets: PRESETS, dome, sunSprite,
+      get lastBakeEl() { return lastBakeEl; },
       setSun, update,
       onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
       // for shadow code that keeps the light near the car: put the light dist metres up-sun of center

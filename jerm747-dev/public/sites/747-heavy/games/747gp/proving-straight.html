@@ -191,6 +191,7 @@ body.pocket #hud::before{height:110px}
     <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="e">MODEL E</button><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
     <div class="note">MODEL E · CABIN 0.3.1 — opening doors, molded panels and working controls. In COCKPIT, hold V or hold the camera button while stopped to look down. HIGH / LOW are the original Wyvern and the rival LOD.</div>
     <div class="opt"><label>SKY</label><div class="seg" data-k="sky"><button data-v="morning">MORNING</button><button data-v="midday">MIDDAY</button><button data-v="golden">GOLDEN HOUR</button></div></div>
+    <div class="opt"><label>SHADOWS</label><div class="seg" data-k="shadows"><button data-v="on">SUN</button><button data-v="off">CONTACT ONLY</button></div></div>
     <div class="opt"><label>QUEEN CITY</label><div class="seg" data-k="venue"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
     <div class="note">Grandstand, suites, pit road, garages, walls and fence from the Queen City V4 kit.</div>
     <div class="opt"><label>SOUND</label><div class="seg" data-k="sound"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
@@ -233,7 +234,7 @@ const MI=1609.344, MPH=2.236936, KMH=3.6;
 
 // ======================= SETTINGS =======================
 const SKEY='heavy-gp747proving';
-const SET=Object.assign({ctl:'touch',assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on',sky:'morning'},
+const SET=Object.assign({ctl:'touch',assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on',sky:'morning',shadows:'on'},
   (()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}');}catch(_){return {};}})());
 const BEST=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+'-best')||'{}');}catch(_){return {};}})();
 function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET));}catch(_){}}
@@ -305,6 +306,26 @@ const sun=new THREE.DirectionalLight(0xfff1d6,1.0);sun.position.set(-300,500,200
 const SKY_AT={morning:'morning',midday:'midday',golden:'golden'};
 const SKYS=window.GPSky?GPSky.create(THREE,renderer,scene,{sun,hemi,preset:SKY_AT[SET.sky]||'morning',sunIntensity:1.95,hemiIntensity:0.5}):null;
 const renderLook=window.GPVisuals?GPVisuals.createRenderer(THREE,renderer,scene,camera):()=>renderer.render(scene,camera);
+// Sun shadows, set up the same way as race.html (PR 44): a 56 m box that follows the car, aimed from SKYS.sunDir.
+// Casters: the car and anything standing up beside the track (walls, gantry, props). Receivers: track, ground and Queen City.
+Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:180});
+sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1024,1024);
+sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;scene.add(sun.target);
+const SHADOW={seen:new WeakSet(),scanT:0,on:null};
+function shadowFrame(dt,center){
+  const on=SET.shadows!=='off';
+  if(on!==SHADOW.on){SHADOW.on=on;renderer.shadowMap.enabled=on;renderer.shadowMap.type=THREE.PCFSoftShadowMap;sun.castShadow=on;
+    scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m&&m.isMaterial)m.needsUpdate=true;});
+    if(CAR.contact)CAR.contact.material.opacity=on?0.55:1;}
+  if(!on)return;
+  if((SHADOW.scanT-=dt)<=0){SHADOW.scanT=1;   // pick up meshes as models and props stream in
+    const box=new THREE.Box3();
+    CAR.group.traverse(o=>{if(o.isMesh&&!SHADOW.seen.has(o)&&o!==CAR.contact){o.castShadow=true;o.receiveShadow=true;SHADOW.seen.add(o);}});
+    for(const g of [trackG,qcG])g.traverse(o=>{if(!o.isMesh||SHADOW.seen.has(o))return;SHADOW.seen.add(o);o.receiveShadow=true;
+      if(g===trackG&&!o.isInstancedMesh){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();box.copy(o.geometry.boundingBox);if(box.max.y-box.min.y>0.3)o.castShadow=true;}});
+    if(typeof ground!=='undefined')ground.receiveShadow=true;}
+  if(SKYS)SKYS.placeLight(sun,center,85);
+}
 function canvasTex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
   const t=new THREE.CanvasTexture(c);setSRGB(t);t.anisotropy=MAXANISO;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;}
 const TL=new THREE.TextureLoader();
@@ -666,7 +687,7 @@ CAR.group.add(CAR.body);scene.add(CAR.group);CAR.body.rotation.order='YXZ';
 }
 { // soft shadow
   const t=canvasTex(64,128,(c,w,h)=>{const g=c.createRadialGradient(w/2,h/2,4,w/2,h/2,w/2);g.addColorStop(0,'rgba(0,0,0,.6)');g.addColorStop(1,'rgba(0,0,0,0)');c.save();c.scale(1,2);c.fillStyle=g;c.fillRect(0,0,w,h/2);c.restore();});
-  const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.6,5.4),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=0.05;CAR.group.add(sh);
+  const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.6,5.4),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=0.05;sh.name='gp-contact';CAR.group.add(sh);CAR.contact=sh;
 }
 const brakeGlow=new THREE.PointLight(0xff2a1a,0,6);brakeGlow.position.set(0,0.8,-2.6);CAR.group.add(brakeGlow);
 // High-poly body (Meshy single mesh, ~117k triangles after the wheel cut) for the player; the race LOD (cars/hyper-lod.js, ~20k) for rivals.
@@ -1261,6 +1282,7 @@ function frame(now){
   hud(dt);audioUpdate();
   if(DBG.cam){camera.position.set(...DBG.cam.slice(0,3));camera.lookAt(...DBG.cam.slice(3,6));}
   if(SKYS)SKYS.update(camera);
+  shadowFrame(dt,CAR.group.position);
   renderLook(run.paused?0:clamp(st.v/VTOP,0,1));
 }
 requestAnimationFrame(frame);

@@ -265,6 +265,7 @@
 <link rel="stylesheet" href="visuals/look.css">
 <script src="visuals/look.js"></script>
 <script src="visuals/race-render.js?v=1327"></script>
+<script src="visuals/sky.js?v=1328"></script>
 <script src="visuals/surface.js?v=140"></script>
 <script src="visuals/track-patina.js?v=1327"></script>
 <script src="finish/rewards.js"></script>
@@ -839,7 +840,7 @@ scene.background=new THREE.Color(SKY);
 scene.fog=new THREE.Fog(SKY,500,2600);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.1,6000);
 const hemi=new THREE.HemisphereLight(0xdfefff,0x4a5a2a,0.85*LIGHT_K);scene.add(hemi);
-{ // tiny sky/ground scene baked into a reflection map, so chrome and gloss paint have something to reflect
+if(!window.GPSky){ // fallback reflection map; visuals/sky.js bakes one from the live sky instead
   const env=new THREE.Scene();
   const geo=new THREE.SphereGeometry(50,32,16),col=[],p=geo.attributes.position;
   const top=new THREE.Color(0x8fbfe8),hor=new THREE.Color(0xeef4fa),gnd=new THREE.Color(0x3d5a2c),c=new THREE.Color();
@@ -853,6 +854,9 @@ const hemi=new THREE.HemisphereLight(0xdfefff,0x4a5a2a,0.85*LIGHT_K);scene.add(h
   try{const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(env,0.02).texture;}catch(e){console.warn('env map skipped',e);}
 }
 const sun=new THREE.DirectionalLight(0xfff2d8,1.0*LIGHT_K);sun.position.set(-300,500,200);scene.add(sun);
+// visuals/sky.js: sky dome, sun disc and glare, horizon fog, sky-baked reflections, light colours and filmic tone mapping,
+// shared with the proving straight. The light keeps its aim relative to sun.target, so shadowGP() can park it on the car.
+const SKYS=window.GPSky?GPSky.create(THREE,renderer,scene,{sun,hemi,sunIntensity:1.6,hemiIntensity:0.5,exposure:0.85,shafts:false,radius:3500}):null;
 
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();sizeControls();sizeMini();});
 
@@ -1121,21 +1125,28 @@ function resolution(now,ms,active){
   const ratio=base*scaleGP;
   if(Math.abs(renderer.getPixelRatio()-ratio)>.001)renderer.setPixelRatio(ratio);
 }
+// Fallback dome when visuals/sky.js is missing; otherwise SKYS draws the sky.
 const domeGeo=new THREE.SphereGeometry(3600,48,24),skyPos=domeGeo.attributes.position;
 const skyColors=new THREE.BufferAttribute(new Float32Array(skyPos.count*3),3);
 domeGeo.setAttribute('color',skyColors);
 const dome=new THREE.Mesh(domeGeo,new THREE.MeshBasicMaterial({side:THREE.BackSide,vertexColors:true,depthWrite:false,fog:false}));
-dome.renderOrder=-100;dome.frustumCulled=false;scene.add(dome);
+dome.renderOrder=-100;dome.frustumCulled=false;if(!SKYS)scene.add(dome);
 const sunDir=new THREE.Vector3(),startSun=new THREE.Vector3(),baseSky=new THREE.Color(),glow=new THREE.Color(0xff955c),blue=new THREE.Color(0x293666);
 let lastLight=-1,daySeconds=0;
 function daylight(dt){
   daySeconds+=dt;
   const t=quality.sunset==='DAY'?0:quality.sunset==='DUSK'?1:Math.min(1,daySeconds/150);
-  dome.position.copy(camera.position);
+  if(SKYS)SKYS.update(camera);else dome.position.copy(camera.position);
   if(Math.abs(lastLight-t)<.003&&!(t===1&&lastLight!==1))return;
-  lastLight=t;
+  const fresh=lastLight<0;lastLight=t;
   sun.position.copy(startSun).applyAxisAngle(new THREE.Vector3(0,1,0),t*.85);
   sun.position.y+=(75-startSun.y)*t;sun.target.position.set(0,0,0);
+  if(SKYS){ // the sky model warms and dims the light itself as the sun drops; re-bake reflections every ~1.5 degrees
+    const tr=TRK.env||{},dir=sun.position.clone();
+    const el=Math.asin(dir.y/dir.length())*180/Math.PI,bake=fresh||Math.abs(el-SKYS.lastBakeEl)>1.5||t===1;
+    SKYS.setSun({dir,tint:tr.sky!=null?tr.sky:SKY,haze:tr.fogDensity?0.6:0.35,exposure:1+0.35*t},{bake});
+    sunDir.copy(SKYS.sunDir);return;
+  }
   sun.color.setHex(0xfff2d8).lerp(glow,t);sun.intensity=(1-.35*t)*LIGHT_K;
   hemi.color.setHex(0xdfefff).lerp(new THREE.Color(0xb8bcfa),t);
   hemi.intensity=(.85-.2*t)*LIGHT_K;
