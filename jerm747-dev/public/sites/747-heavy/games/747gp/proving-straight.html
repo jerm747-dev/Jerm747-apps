@@ -52,6 +52,12 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint,body.pad #ebrake{opacity
   font:700 12px BarlowC,Arial;letter-spacing:.2em;display:grid;place-items:center;touch-action:none;z-index:3}
 #ebrake.on{background:var(--brake);color:#fff;border-color:#fff;box-shadow:0 0 18px #ff4b3e}
 @media (max-height:520px){#ebrake{bottom:calc(14px + var(--sb));right:calc(14px + var(--sr) + clamp(74px,13vmin,104px) + clamp(86px,15vmin,120px) + 24px);width:74px;height:74px;border-radius:50%;font-size:11px;letter-spacing:.12em}}
+/* manual gearbox: – / + above the e-brake */
+#shifter{position:fixed;right:calc(14px + var(--sr) + clamp(74px,13vmin,104px) + 12px);bottom:calc(14px + var(--sb) + clamp(170px,40vmin,300px) + 94px);display:flex;gap:10px;z-index:3}
+#shifter button{width:clamp(48px,8vmin,60px);height:42px;border-radius:21px;border:2px solid #ffae4599;background:rgba(30,20,4,.55);color:#ffe2b8;font:700 22px BarlowC,Arial;touch-action:none}
+#shifter button:active{background:#ffae45;color:#111}
+body.pad #shifter{opacity:.25}body.pocket #shifter{display:none}
+@media (max-height:520px){#shifter{bottom:calc(14px + var(--sb) + 86px)}}
 /* chassis telemetry: tyre loads (taller = more load; colour = surface; red = locked) and body pitch / roll */
 #chas{display:flex;align-items:center;gap:calc(var(--u)*1.2)}
 #chas .ty{display:grid;grid-template-columns:repeat(2,var(--u));grid-template-rows:repeat(2,calc(var(--u)*2.6));gap:calc(var(--u)*.6) calc(var(--u)*1.6)}
@@ -148,6 +154,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
   <div class="pedal" id="pGas"><div class="fill"></div><div class="ticks"></div><b>0</b><span>GAS</span></div>
 </div>
 <button id="ebrake" aria-label="E-brake">E-BRAKE</button>
+<div id="shifter" hidden><button id="gDn" aria-label="Shift down">–</button><button id="gUp" aria-label="Shift up">+</button></div>
 <div id="msg"></div>
 </div>
 <div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.7.0</div>
@@ -269,6 +276,11 @@ const SET=Object.assign({ctl:'touch',assist:'med',steer:'normal',reach:'mid',ped
   (()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}');}catch(_){return {};}})());
 const BEST=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+'-best')||'{}');}catch(_){return {};}})();
 function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET));}catch(_){}}
+// Opened from the 747 GP title menu (index.html > Proving Straight): ?model=e shows the new Cinder Wyvern (Model E),
+// ?transmission=automatic|manual is the gearbox picked on the menu's second screen.
+const QS=new URLSearchParams(location.search);
+if(QS.get('model')==='e')SET.model='e';
+const GEARBOX=(()=>{const t=QS.get('transmission')||(()=>{try{return localStorage.getItem('heavy-gp747trans');}catch(_){return null;}})();return t==='manual'?'manual':'auto';})();
 function saveBest(){try{localStorage.setItem(SKEY+'-best',JSON.stringify(BEST));}catch(_){}}
 const ASSIST={off:0,low:0.35,med:0.65,high:1}, STEERK={soft:0.8,normal:1,sharp:1.22}, REACH={short:70,mid:100,long:135};
 
@@ -1057,12 +1069,18 @@ function resetRun(mode){
   run.mode=mode;run.started=false;run.t=0;run.top=0;run.hits=0;run.chiT0=null;run.done=false;
   const AT=+new URLSearchParams(location.search).get('at')||0;   // ?at=<metres> starts a full run part-way down the straight (for reviewing scenery)
   Object.assign(st,{s:mode==='chi'?STRAIGHT-1400:(AT>0?clamp(AT,12,END-200):12),d:0,psi:0,v:mode==='chi'?95:0,steer:0,gas:0,brake:0,ebrake:false,gear:1,yaw:0,latUse:0,agree:0,aLong:0,aLat:0,aRaw:0,slide:0});CH.settle();
+  if(GEARBOX==='manual')while(st.gear<GEARS.length&&st.v>GEARS[st.gear-1]*0.97)st.gear++;   // rolling start in the right gear
   run.startS=st.s;trace.length=0;camInit=false;
   flyby?.reset(run);
   if(mode==='chi'){run.started=true;showMsg('ROLLING','212 MPH · CHICANES IN 0.9 MI',1600);}else showMsg('READY','PRESS GAS TO GO',0);
 }
 function bodyPose(){const P=CH.pose();st.heave=P.y;st.pitch=-P.pitch;st.roll=-P.roll;}
-function gearFor(v){while(st.gear<GEARS.length&&v>GEARS[st.gear-1]*0.97)st.gear++;while(st.gear>1&&v<GEARS[st.gear-2]*0.72)st.gear--;return st.gear;}
+// Manual: you pick the gear (Z / X, PageDown / PageUp, LB / RB or the on-screen – / + buttons). Downshifts that would
+// over-rev are refused; the engine hits a limiter at the top of each gear and lugs when the gear is too tall.
+function shift(d){if(GEARBOX!=='manual')return;
+  if(d>0&&st.gear<GEARS.length)st.gear++;
+  else if(d<0&&st.gear>1){if(st.v<GEARS[st.gear-2]*1.04)st.gear--;else showMsg('TOO FAST','FOR GEAR '+(st.gear-1),700);}}
+function gearFor(v){if(GEARBOX==='manual')return st.gear;while(st.gear<GEARS.length&&v>GEARS[st.gear-1]*0.97)st.gear++;while(st.gear>1&&v<GEARS[st.gear-2]*0.72)st.gear--;return st.gear;}
 function step(dt,inp){
   const A=ASSIST[SET.assist]??0.65;
   // ---- inputs: steering eases toward the thumb (faster back to centre), pedals follow almost directly ----
@@ -1084,6 +1102,7 @@ function step(dt,inp){
   let drive=0;
   const push=gas-Math.pow(v0/VTOP,2.5);
   if(gas>0&&push>0)drive=MASS*A0/(1+v0/60)*Math.min(1,push*3);
+  if(GEARBOX==='manual'){const top=GEARS[st.gear-1];if(v0>=top)drive=0;else if(st.gear>1)drive*=Math.min(1,0.25+0.75*v0/(GEARS[st.gear-2]*0.85));}
   const fBrake=v0<0.05?0:st.ebrake?MASS*BMAX*1.4:brk*MASS*Math.min(BMAX,B0+B1*v0);
   const reserve=clamp(0.1+Math.abs(st.steer)*0.5,0.1,0.45);
   const T=CH.longitudinal(v0,drive,fBrake,st.ebrake?'front':true,reserve);
@@ -1198,9 +1217,12 @@ addEventListener('pointerup',endPointer);addEventListener('pointercancel',endPoi
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])eb.addEventListener(ev,e=>{ids.delete(e.pointerId);sync();});
   eb.addEventListener('contextmenu',e=>e.preventDefault());
 }
+if(GEARBOX==='manual'){$('shifter').hidden=false;
+  for(const [id,d] of [['gDn',-1],['gUp',1]])$(id).addEventListener('pointerdown',e=>{audioInit();shift(d);try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}e.preventDefault();},{passive:false});}
 const KEYMAP={ArrowLeft:'kL',KeyA:'kL',ArrowRight:'kR',KeyD:'kR',ArrowUp:'kG',KeyW:'kG',ArrowDown:'kB',KeyS:'kB',Space:'kB',KeyE:'kE'};
 addEventListener('keydown',e=>{audioInit();if(KEYMAP[e.code]){IN[KEYMAP[e.code]]=1;e.preventDefault();}
-  if(e.key==='Shift')IN.kHalf=true;if(e.code==='KeyR')restart(run.mode);if(e.code==='KeyC')cycleCam();if(e.code==='KeyO'&&DOORS.L)setDoors(!DOORS.want);if(e.code==='Escape'||e.code==='KeyP')toggleMenu();});
+  if(e.key==='Shift')IN.kHalf=true;if(e.code==='KeyR')restart(run.mode);if(e.code==='KeyC')cycleCam();if(e.code==='KeyO'&&DOORS.L)setDoors(!DOORS.want);if(e.code==='Escape'||e.code==='KeyP')toggleMenu();
+  if(!e.repeat&&(e.code==='KeyX'||e.code==='PageUp'))shift(1);if(!e.repeat&&(e.code==='KeyZ'||e.code==='PageDown'))shift(-1);});
 addEventListener('keyup',e=>{if(KEYMAP[e.code])IN[KEYMAP[e.code]]=0;if(e.key==='Shift')IN.kHalf=false;});
 // Pocket Player deck: its own pointers; the page only reads the result
 const POCKET=window.GPPocketDeck?GPPocketDeck.mount({stage:stageEl,
@@ -1222,6 +1244,7 @@ function readInput(){
     if(pad.buttons[14]&&pad.buttons[14].pressed)padSteer=-1;if(pad.buttons[15]&&pad.buttons[15].pressed)padSteer=1;
     const start=pad.buttons[9]&&pad.buttons[9].pressed;if(start&&!padPrev.start)toggleMenu();padPrev.start=start;
     const y=pad.buttons[3]&&pad.buttons[3].pressed;if(y&&!padPrev.y)cycleCam();padPrev.y=y;
+    const lb=pad.buttons[4]&&pad.buttons[4].pressed,rb=pad.buttons[5]&&pad.buttons[5].pressed;if(lb&&!padPrev.lb)shift(-1);if(rb&&!padPrev.rb)shift(1);padPrev.lb=lb;padPrev.rb=rb;
     if(padSteer||padGas>0.02||padBrake>0.02){document.body.classList.add('pad');audioInit();}}
   const pk=POCKET&&POCKET.on?POCKET.input():null;
   if(pk){gas=Math.max(gas,pk.gas);brake=Math.max(brake,pk.brake);if(pk.ebrake)ebrake=true;}
@@ -1486,7 +1509,7 @@ const PAUSE=window.GPPause?GPPause.mount($('menuP'),{id:'proving',onTab:t=>{if(t
 $('goFull').onclick=()=>{restart('full');tryFullscreen();};
 $('goChi').onclick=()=>{restart('chi');tryFullscreen();};
 $('resume').onclick=()=>toggleMenu();
-$('mFull').onclick=()=>restart('full');$('mChi').onclick=()=>restart('chi');$('mExit').onclick=()=>{location.href='index.html';};
+$('mFull').onclick=()=>restart('full');$('mChi').onclick=()=>restart('chi');$('mExit').onclick=()=>{location.href='index.html#setup';};
 $('rFull').onclick=()=>restart('full');$('rChiB').onclick=()=>restart('chi');$('rKeep').onclick=()=>{$('resP').hidden=true;run.paused=false;last=performance.now();};
 $('restartBtn').onclick=()=>restart(run.mode);$('menuBtn').onclick=()=>toggleMenu();$('camBtn').onclick=()=>{if(!suppressCycle)cycleCam();suppressCycle=false;};$('doorBtn').onclick=()=>{if(DOORS.L)setDoors(!DOORS.want);};
 function tryFullscreen(){const el=document.documentElement;try{if(!document.fullscreenElement&&el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(_){}}

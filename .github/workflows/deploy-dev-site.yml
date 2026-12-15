@@ -45,6 +45,9 @@ jobs:
       - name: Check the site is there
         run: test -f "jerm747-dev/public/sites/${{ inputs.site }}/index.html" || { echo "::error::jerm747-dev/public/sites/${{ inputs.site }}/index.html is missing"; exit 1; }
 
+      - name: Stamp the deploy date
+        run: .github/scripts/stamp-deploy.sh "jerm747-dev/public/sites/${{ inputs.site }}"
+
       - name: Install lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
