@@ -285,6 +285,8 @@
 <script src="ui/pocket-deck.js?v=20261215"></script>
 <script src="visuals/track-patina.js?v=20261215"></script>
 <script src="visuals/turf.js?v=20261215"></script>
+<script src="visuals/stand-crowd.js?v=1331"></script>
+<script src="visuals/venue.js?v=1331"></script>
 <script src="visuals/queen-city.js?v=20261215"></script>
 <script src="visuals/speedway-sign.js?v=20261215"></script>
 <script src="finish/rewards.js?v=20261215"></script>
@@ -472,7 +474,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div></div>
 <div id="trackList" class="carbon"></div>
 <div id="menu" class="carbon">
-  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.29</small></div><button id="menuX" aria-label="Close">✕</button></div>
+  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.31</small></div><button id="menuX" aria-label="Close">✕</button></div>
   <div class="ctlrow">
     <div class="ctlgrp">
       <div class="ctlpair">
@@ -562,7 +564,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div>
 
 <div hidden id="qcPit" style="position:fixed;top:16%;left:50%;transform:translateX(-50%);background:#101824ed;color:#ffcd48;border-bottom:2px solid;padding:6px 12px;font:bold 12px sans-serif;pointer-events:none;z-index:4">PIT LIMIT · 45 MPH</div>
-<script>window.GP_VERSION="1.3.30";window.GP_BUILD=30;console.log("747 GP v"+GP_VERSION);
+<script>window.GP_VERSION="1.3.31";window.GP_BUILD=31;console.log("747 GP v"+GP_VERSION);
 window.__startGame=async (RENDER_MODE)=>{
 'use strict';
 if(!window.THREE){document.getElementById('err').style.display='flex';return;}
@@ -619,6 +621,12 @@ for(const dirt of GPDirt.tracks){
     ctrl:null,gen:()=>GPDirt.orient(base.ctrl||base.gen(),dirt.reverse).map(([x,z,y])=>[x*dirt.scale,z*dirt.scale,y*dirt.scale,0])
   };
 }
+// Road venues are independent of their dirt derivatives.
+Object.assign(TRACKS.test,{stands:[[.99,1],[0,.029]],standSide:1,env:{
+  ridges:true,sky:0xb6d5ed,flora:{pine:.5,oak:.25,birch:.15,maple:.1},forest:2.6}});
+Object.assign(TRACKS.vir.env,{tint:[1.04,1.03,.89],forest:3,
+  flora:{oak:.3,oak3d:.15,maple:.2,pine:.25,birch:.1},
+  shrubs:{sumac:.3,waxmyrtle:.3,inkberry:.2,broomsedge:.2}});
 const DIRT_ORDER=GPDirt.tracks.map(t=>t.id);
 // "Next track" stays on the surface you are racing (Road or Dirt).
 const tracksForRide=()=>typeof TRK!=='undefined'&&TRK&&GPDirt.isDirt(TRK.id)?DIRT_ORDER:TRACK_ORDER;
@@ -844,7 +852,13 @@ function terrainY(x,z){
     const valley=-18+5*Math.sin(x*.019)*Math.cos(z*.015)+3*Math.sin(x*.039+z*.007);
     return near+valley*smooth(110,370,n.d);
   }
-  return near + ((TRK.oval?near-0.5:far)-near)*smooth(WALLMAX+10, WALLMAX+230, n.d);
+  const ground=near+((TRK.oval?near-.5:far)-near)*smooth(WALLMAX+10,WALLMAX+230,n.d);
+  if(TRK.id==='test'&&n.d>WALLMAX+5){
+    // Grade only the airstrip, blending back into pasture outside the concrete.
+    const weight=(1-smooth(246,283,Math.abs(x-132)))*(1-smooth(32,64,Math.abs(z-850)));
+    return ground+(-1.9-ground)*weight*smooth(WALLMAX+5,WALLMAX+15,n.d);
+  }
+  return ground;
 }
 
 // ================= THREE SETUP =================
@@ -1428,7 +1442,7 @@ function qcRoad(steel,gold){
 }
 function qcFans(list,P,rows){
   // Two matching atlas frames share seat positions. Animate with one UV offset.
-  const map=canvasTex(1024,256,c=>{
+  const map=window.GPStandCrowd?.texture(canvasTex)||canvasTex(1024,256,c=>{
     for(let frame=0;frame<2;frame++){
       const rand=seeded('queen-stands');
       for(let r=0;r<4;r++)for(let j=0;j<10;j++){
@@ -1474,6 +1488,7 @@ function applyEnv(){
 }
 let turf=null,overlook=null,woods=null;
 function buildTrackMeshes(){
+  window.GPVenue?.dispose(trackGroup);
   turf?.dispose();
   overlook?.dispose();overlook=null;
   woods?.dispose();woods=null;
@@ -1565,6 +1580,8 @@ function buildTrackMeshes(){
     if(VEG.tex.mown){const t=VEG.tex.mown.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set((x1-x0)/3,(z1-z0)/3);tmat.map=t;}
     trackGroup.add(new THREE.Mesh(geo,tmat));
   }
+  window.GPVenue?.load(THREE,trackGroup,TRK.id,{T,DS,terrainY,loadScript,outer:TRK.outSide,
+    parse:p=>parseStaticGLB(b64buf(p.b),p.maps)}).catch(e=>console.warn('Optional venue details',e));
   // ---- vegetation ----
   if(VEG.ready)buildVegetation();
   else {
@@ -1577,7 +1594,7 @@ function buildTrackMeshes(){
     let k=0,guard=0;
     while(k<N && guard++<N*15){
       const spread=oak?700:350,x=bx0-spread+Math.random()*(bx1-bx0+2*spread),z=bz0-spread+Math.random()*(bz1-bz0+2*spread);
-      const n=coarseNearest(x,z); if(n.d<WALLMAX+14) continue;
+      const n=coarseNearest(x,z); if(n.d<WALLMAX+14||window.GPVenue?.clearing(TRK.id,x,z)) continue;
       if(!TRK.trees&&insideLoop(x,z)) continue;
       if(TRK.oval&&n.d<WALLMAX+60) continue;
       const y=terrainY(x,z),sc=0.7+Math.random()*0.8;
@@ -1646,7 +1663,7 @@ function buildVegetation(){
   const random=woods?seeded('Queen City groves'):Math.random;
   const trees=env.flora||{pine:0.3,oak:0.2,maple:0.15,birch:0.15,oak3d:0.12,birch3d:0.08};
   const shrubs=env.shrubs||{waxmyrtle:0.3,inkberry:0.3,sumac:0.15,plume:0.25};
-  const lists={};const put=(k,x,y,z,h)=>{if(!VEG.tex[k])return;(lists[k]||(lists[k]=[])).push([x,y,z,h]);};
+  const lists={};const put=(k,x,y,z,h)=>{if(!VEG.tex[k]||window.GPVenue?.clearing(TRK.id,x,z))return;(lists[k]||(lists[k]=[])).push([x,y,z,h]);};
   const rnd=(a,b)=>a+random()*(b-a);
   // trees: groves and a forest edge behind the barriers (about 3x the old density), plus scattered singles
   const area=(bx1-bx0+1400)*(bz1-bz0+1400);
@@ -1721,7 +1738,7 @@ function buildRidges(){
 function buildStands(ranges,P){
   const list=[];
   for(const [a,b] of ranges){for(let i=Math.floor(a*S);i<Math.floor(b*S);i+=7)list.push(i%S);}
-  const ROWS=14,mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xffffff}),list.length*ROWS+list.length);
+  const ROWS=TRK.id==='vir'?4:TRK.id==='test'?7:14,mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial({color:0xffffff}),list.length*ROWS+list.length);
   const m=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),v=new THREE.Vector3(),col=new THREE.Color(),up=new THREE.Vector3(0,1,0);
   let k=0;
   for(const i of list){
@@ -1729,8 +1746,11 @@ function buildStands(ranges,P){
     for(let r=0;r<ROWS;r++){
       const off=P+sg*(7+r*2.4),hgt=top+r*1.15-ground;
       v.set(p.x+p.nx*off,ground+hgt/2,p.z+p.nz*off);sc.set(2.4,hgt,7*DS*1.04);m.compose(v,q,sc);mesh.setMatrixAt(k,m);
-      col.setHex(r%2?0x2a4fae:0xb9bec5);if(r===ROWS-1)col.setHex(0x8a1c1c);mesh.setColorAt(k,col);k++;
+      const estate=TRK.id==='vir',air=TRK.id==='test';
+      col.setHex(estate?(r%2?0x35513c:0xf1ddba):air?(r%2?0x32404a:0xe2e9ec):(r%2?0x2a4fae:0xb9bec5));
+      if(r===ROWS-1)col.setHex(estate?0x922d29:air?0xff691c:0x8a1c1c);mesh.setColorAt(k,col);k++;
     }
+    if(TRK.id==="vir")continue;
     // roof over the top rows
     const off=P+sg*(7+ROWS*2.4-6);v.set(p.x+p.nx*off,top+ROWS*1.15+5,p.z+p.nz*off);sc.set(14,0.5,7*DS*1.04);m.compose(v,q,sc);mesh.setMatrixAt(k,m);col.setHex(0x3a3f46);mesh.setColorAt(k,col);k++;
   }
@@ -1848,7 +1868,7 @@ async function parseGLB(buf){
 }
 // ---- Start gantry (Meshy model, base64 GLB in scene/gantry.js); the drawn gantry stays as the fallback ----
 let GANTRY=null;
-async function parseStaticGLB(buf){
+async function parseStaticGLB(buf,maps){
   const dv=new DataView(buf),jl=dv.getUint32(12,true);
   const js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),bs=20+jl+8,bv=js.bufferViews,a=js.accessors;
   const arr=(i,T2,c)=>new T2(buf,bs+bv[a[i].bufferView].byteOffset,a[i].count*c);
@@ -1857,8 +1877,11 @@ async function parseStaticGLB(buf){
   geo.setAttribute('uv',new THREE.BufferAttribute(arr(2,Float32Array,2),2));geo.setIndex(new THREE.BufferAttribute(arr(3,a[3].componentType===5123?Uint16Array:Uint32Array,1),1));geo.computeBoundingSphere();
   const tex=await Promise.all(js.images.map(async im=>{const v=bv[im.bufferView],url=URL.createObjectURL(new Blob([new Uint8Array(buf,bs+v.byteOffset,v.byteLength)],{type:im.mimeType}));
     const img=new Image();img.src=url;await img.decode();const t=new THREE.Texture(img);t.flipY=false;t.anisotropy=MAXANISO;t.needsUpdate=true;return t;}));
-  setSRGB(tex[0]);setLinear(tex[1]);
-  const mat=new THREE.MeshStandardMaterial({map:tex[0],normalMap:tex[1],roughness:0.6,metalness:0.3,side:THREE.DoubleSide});mat.normalScale.set(0.7,-0.7);
+  const slots={};(maps||['base','normal']).forEach((k,i)=>slots[k]=tex[i]);
+  setSRGB(slots.base);if(slots.normal)setLinear(slots.normal);if(slots.mr)setLinear(slots.mr);
+  const mat=new THREE.MeshStandardMaterial({map:slots.base,normalMap:slots.normal||null,
+    roughnessMap:slots.mr||null,metalnessMap:slots.mr||null,roughness:slots.mr?1:.6,
+    metalness:slots.mr?1:.3,side:THREE.DoubleSide});mat.normalScale.set(.7,-.7);
   return {geo,mat};
 }
 function attachGantry(){
@@ -2481,9 +2504,9 @@ function step(dt){
 
 // ================= CAMERA =================
 function riderVis(){const r=M&&M.car&&M.car.userData.rider;if(r)r.visible=!(camIdx>=2&&!AUTO.on&&!RSS.active);}
-const CAMS=[{n:'CHASE',d:8.5,h:2.6,look:5,fov:60},{n:'NEAR',d:5.6,h:1.6,look:8,fov:66},{n:'T-CAM',d:-0.2,h:1.25,look:30,fov:74},{n:'COCKPIT',look:40,fov:72}];
+const CAMS=[{n:'CHASE',d:8.5,h:2.6,look:5,fov:60},{n:'NEAR',d:5.6,h:1.6,look:8,fov:66},{n:'T-CAM',d:-0.2,h:1.25,look:30,fov:74},{n:'DRIVER',look:40,fov:72}];
 // driver's eye per car (x = toward the driver's side, y = height, z = forward from the car's centre)
-const EYE={kart:[0,0.93,-0.3],gt:[0.36,1.12,-0.32],hyper:[0.34,0.99,-0.3],f1:[0,1.05,-0.08]};
+const EYE={kart:[0,0.93,-0.3],gt:[.2,1.24,.95],hyper:[.18,1.12,.94],f1:[0,1.05,-0.08]};
 let camIdx=0,camInit=false,shake=0;
 const camPos=new THREE.Vector3(),camLook=new THREE.Vector3();
 let camYaw=0;
@@ -2512,9 +2535,16 @@ function updateCamera(dt){
   let want,look;
   const oAmt=Math.min(1,Math.abs(orbit.yaw)/0.6+Math.abs(orbit.pitch)/0.5);
   if(camIdx===3){ // cockpit: sit in the car, looking out over the nose
-    const e=EYE[M.kind]||(VEHMAP[M.kind]&&VEHMAP[M.kind].eye)||EYE.f1,rx=Math.cos(st.h),rz=-Math.sin(st.h);
+    const eye=EYE[M.kind]||VEHMAP[M.kind]?.eye||EYE.f1;
+    const e=VEHMAP[M.kind]?.type==='truck'?[.2,eye[1]+.17,1.08]:eye,rx=Math.cos(st.h),rz=-Math.sin(st.h);
     want=new THREE.Vector3(st.x+fx*e[2]*cp+rx*e[0],st.y+e[1]+e[2]*sp,st.z+fz*e[2]*cp+rz*e[0]);
-    const ly=st.h+orbit.yaw,lp=Math.sin(st.pitch)+orbit.pitch*0.6;
+    const overHood=M.kind==='hyper'||M.kind==='gt'||VEHMAP[M.kind]?.type==='truck';
+    if(overHood){
+      M.body.updateWorldMatrix(true,false);
+      want.set(...e).applyMatrix4(M.body.matrixWorld);
+      camPos.copy(want);
+    }
+    const ly=st.h+orbit.yaw,lp=Math.sin(st.pitch)+orbit.pitch*0.6-(overHood?.048:0);
     look=new THREE.Vector3(want.x+Math.sin(ly)*c.look,want.y-0.9+lp*c.look,want.z+Math.cos(ly)*c.look);
   } else if(camIdx===2){ // T-cam: turn your head
     want=new THREE.Vector3(st.x-fx*cd*cp,st.y+ch-cd*sp+0.3*CAMSCALE,st.z-fz*cd*cp);

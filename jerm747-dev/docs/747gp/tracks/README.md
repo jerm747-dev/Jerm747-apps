@@ -57,7 +57,9 @@ Update this table as each venue moves through the pipeline.
 
 | Track | List | Concepts | 3D | In game |
 |---|---|---|---|---|
-| Queen City | done | done (crowd, sky missing) | done (tunnel needs pass 2) | proving straight: kit + props. Race: procedural stands and skyline only |
+| [Queen City](queen-city.md) | done | crowd and sky masters pending | tunnel needs pass 2 | Race garage kit + selected Meshy props, shared procedural spectators. Mobile review pending |
+| [747 Test Circuit](747-test-circuit.md) | done | airfield layout under review | initial shapes | Tower, hangars, runway, windsocks, fin and radar |
+| [Piedmont Run](piedmont-run.md) | done | estate layout under review | initial shapes | Lodge, oak, barn, silos, bales and fences |
 | Proving straight | done | done | done | yes |
 | Shared kit | this PR | | | |
 | All other tracks | this PR | | | |

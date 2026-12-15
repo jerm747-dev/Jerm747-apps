@@ -2,7 +2,13 @@
 
 Code `QC` · Priority **P0** (close the gaps) · Oval, 2,489 m, clockwise in game · Inspired by Charlotte Motor Speedway, Concord, North Carolina
 
-**Status:** mostly done. The kit, the Meshy props and the Piedmont woods are in the proving straight. The race (`race.html`) draws Queen City with procedural stands, crowd and skyline (`GPOverlook`, `qcFans`, `speedwayWall`), and does not load the kit or props yet. Source art: `meshy-studio/B_Queen_City`.
+**Status** — First race integration in 1.3.31. The race places twelve open bays from the shared kit and requests the Meshy pylon, race control, media center, podium, marshal booths and seven floodlights. Race and Proving Straight share a two-pose canvas crowd. The race keeps its banked stands, pit limiter and procedural skyline.
+
+### Next art review
+
+- Inspect garage visibility over the pit wall, light mast spacing and prop scale on a phone. Check both the standing and rolling start. The light masts are scenery.
+- Approve a warm summer horizon and a composed Uptown cluster before making the matching day and sunset domes. The crowd WebP, near and far panoramas, night art, front rows and tunnel remain open.
+- Adjust the placements in [the Queen City manifest](../../../public/sites/747-heavy/games/747gp/venues/charlotte/venue.json). Keep the showcase straight on its own layout.
 
 ## Venue character
 

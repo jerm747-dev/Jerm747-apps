@@ -1,0 +1,17 @@
+{
+  "id":"charlotte",
+  "palette":{"navy":"#14223f","yellow":"#ffd21a","concrete":"#aaaeb1","steel":"#939da5"},
+  "kit":[
+    {"module":"Open_Garage_Bay_8m","s":0.982,"side":"in","offset":40,"count":6,"length":8},
+    {"module":"Open_Garage_Bay_8m","s":0.043,"side":"in","offset":40,"count":6,"length":8}
+  ],
+  "props":[
+    {"prop":"raceControl","s":0.004,"side":"in","offset":83,"height":12},
+    {"prop":"mediaCenter","s":0.075,"side":"in","offset":87,"height":11},
+    {"prop":"pylon","s":0.012,"side":"in","offset":46,"height":30},
+    {"prop":"podium","s":0.954,"side":"in","offset":67,"height":8},
+    {"prop":"floodlight","s":0.94,"side":"in","offset":60,"height":25,"count":7,"step":0.035},
+    {"prop":"booth","s":0.107,"side":"in","offset":38,"height":6},
+    {"prop":"booth","s":0.928,"side":"in","offset":38,"height":6}
+  ]
+}

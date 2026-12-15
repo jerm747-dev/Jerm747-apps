@@ -2,7 +2,13 @@
 
 Code `PR` · Priority **P1** · Road course, 5,420 m, about 14 turns, counter-clockwise, 32 m of elevation · Inspired by Virginia International Raceway, Alton, Virginia (Dan River valley, on the North Carolina line) · Base layout of the dirt track Piedmont Red Clay
 
-**Status:** layout draft, default procedural look (generic tree mix, procedural ridges and stands).
+**Status** — First playable art pass in 1.3.31. The lodge, red barn, paired silos, hay bales and spreading oak use instanced shapes. Two runs of three-board fencing follow the terrain. The smaller bleachers, hardwood mix and cleared pasture replace the generic stadium treatment.
+
+### Next art review
+
+- Check the porch from the start, the lone oak before the first long bend and the barn beyond the pasture. Pick the landmark that should dominate the back section.
+- Prioritize PR01, PR02 and PR05 for final models. Finish the fence module, billboard and spectator art, late-afternoon sky, distant farmland and clay banks after the sight lines are approved.
+- Adjust [estate placements](../../../public/sites/747-heavy/games/747gp/venues/vir/venue.json) independently of Piedmont Red Clay.
 
 ## Venue character
 
