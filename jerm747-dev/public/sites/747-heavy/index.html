@@ -333,7 +333,7 @@ const stamp = fetch("data/deployed.json", {cache: "no-store"}).then((r) => r.ok 
 Promise.all([fetch("data/library.json", {cache: "no-cache"}).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }), stamp])
   .then(([d, s]) => {
     L = d;
-    const day = s && s.deployed_at ? s.deployed_at.slice(0, 10) : "";
+    const day = s && (s.changed_at || s.deployed_at) ? (s.changed_at || s.deployed_at).slice(0, 10) : "";
     if (day) {
       const gp = L.games.find((g) => g.id === "gp"), ver = s.games && s.games.gp && s.games.gp.version;
       if (gp) {
