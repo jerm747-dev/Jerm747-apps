@@ -60,6 +60,8 @@ const fmtHour = (d) => {
 };
 
 export default function Traffic({ pw }) {
+  const [site, setSite] = useState('jerm747.dev');
+  const [refresh, setRefresh] = useState(0);
   const [days, setDays] = useState(30);
   const [stats, setStats] = useState(null);
   const [settings, setSettings] = useState(null);
@@ -69,8 +71,16 @@ export default function Traffic({ pw }) {
   const [noCount, setNoCount] = useState(() => { try { return localStorage.getItem('j747-nocount') === '1'; } catch { return false; } });
 
   useEffect(() => {
-    adminGet(pw, { action: 'stats', days }).then((d) => setStats(d.stats)).catch((e) => setMsg(e.message));
-  }, [pw, days]);
+    let active = true;
+    setStats(null);
+    setMsg('');
+    adminGet(pw, { action: 'stats', days, site }).then(d => {
+      if (!active) return;
+      if ((d.stats.site || 'jerm747.dev') !== site) throw new Error('Update the portal API to see this site.');
+      setStats(d.stats);
+    }).catch(e => { if (active) setMsg(e.message); });
+    return () => { active = false; };
+  }, [pw, days, site, refresh]);
   useEffect(() => {
     adminGet(pw, { action: 'settings' }).then((d) => { setSettings(d.settings); setEmail(d.settings.report_email || ''); }).catch((e) => setMsg(e.message));
   }, [pw]);
@@ -101,23 +111,34 @@ export default function Traffic({ pw }) {
     try { next ? localStorage.setItem('j747-nocount', '1') : localStorage.removeItem('j747-nocount'); } catch { /* storage off */ }
   };
 
-  if (!stats) return <p className="empty">{msg || 'Loading traffic…'}</p>;
-  const t = stats.totals;
-
+  const t = stats?.totals;
+  const portal = site === 'jerm747.dev';
   return (
     <div className="traffic">
-      <div className="traffic-head">
+      <div className="traffic-head" style={{flexWrap: 'wrap', gap: 10}}>
+        <label>Site{' '}
+          <select value={site} onChange={e => setSite(e.target.value)} style={{font: 'inherit', padding: 8}}>
+            {['jerm747.dev', '747heavy.com', '747gp.com'].map(host => <option key={host}>{host}</option>)}
+          </select>
+        </label>
+        <button className="btn" onClick={() => setRefresh(n => n + 1)}>Refresh</button>
         <div className="seg" role="group" aria-label="Date range">
           {[7, 30, 90].map((d) => <button key={d} className={d === days ? 'is-on' : ''} onClick={() => setDays(d)}>{d} days</button>)}
         </div>
       </div>
 
+      {!stats || (stats.site || 'jerm747.dev') !== site ? <p className="empty">{msg || 'Loading traffic…'}</p> : <>
       <dl className="tiles">
         <div><dt>Visitors, last 24 hours</dt><dd>{t.visitors24}</dd></div>
         <div><dt>Page views, last 24 hours</dt><dd>{t.views24}</dd></div>
         <div><dt>Visitors, {days} days</dt><dd>{t.visitors}</dd></div>
-        <div><dt>New requests</dt><dd>{t.requests}</dd></div>
-        <div><dt>Waiting on your reply</dt><dd>{t.waiting}</dd></div>
+        {portal ? <>
+          <div><dt>New requests</dt><dd>{t.requests}</dd></div>
+          <div><dt>Waiting on your reply</dt><dd>{t.waiting}</dd></div>
+        </> : <>
+          <div><dt>Views, {days} days</dt><dd>{t.views}</dd></div>
+          <div><dt>{site === '747gp.com' ? 'Race and proving page loads' : 'Game link clicks'}</dt><dd>{t.launches}</dd></div>
+        </>}
       </dl>
 
       <div className="charts">
@@ -132,8 +153,10 @@ export default function Traffic({ pw }) {
         <Ranked title="Browsers" items={stats.browsers} empty="No visits yet." />
       </div>
 
+      </>}
+      {!portal && <p><a href={`https://${site}/traffic-settings.html`} target="_blank" rel="noreferrer">Count or exclude my visits on {site} ↗</a></p>}
       <section className="admin-block report-settings">
-        <h3>Email report</h3>
+        <h3>Email report · all three sites</h3>
         <p>A traffic summary sent to {settings ? settings.recipients.join(' and ') : 'admin@jerm747.dev'}. {settings?.last_report && `Last sent ${new Date(settings.last_report).toLocaleString()}.`}</p>
         <div className="seg" role="group" aria-label="Report frequency">
           {[[12, 'Every 12 hours'], [24, 'Every 24 hours'], [0, 'Off']].map(([h, l]) => (
@@ -168,7 +191,7 @@ export default function Traffic({ pw }) {
         {preview && <pre className="report-preview">{preview}</pre>}
         <label className="check" style={{ marginTop: 12 }}>
           <input type="checkbox" checked={noCount} onChange={toggleNoCount} />
-          <span>Don't count my own visits from this device</span>
+          <span>Don't count my visits on jerm747.dev in this browser</span>
         </label>
         {msg && <p className="admin-msg" role="status">{msg}</p>}
       </section>
