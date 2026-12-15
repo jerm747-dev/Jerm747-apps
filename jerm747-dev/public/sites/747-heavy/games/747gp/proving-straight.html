@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#000000">
 <title>747 GP · Proving Straight</title>
 <script src="visuals/turf.js?v=1"></script>
+<script src="visuals/flyby.js?v=1"></script>
 <script src="visuals/queen-city.js?v=1"></script>
 <script src="visuals/surface.js?v=140"></script><!-- reads THREE when called, so it can load before three -->
 <link rel="icon" href="intro/gsx-core.png">
@@ -147,7 +148,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <button id="ebrake" aria-label="E-brake">E-BRAKE</button>
 <div id="msg"></div>
 </div>
-<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.6.0</div>
+<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.6.1</div>
 
 <div id="startP" class="panel">
   <div class="card">
@@ -1003,11 +1004,14 @@ function setTune(t){SET.tune=Object.assign({},CH.tune,t);CH.setTune(SET.tune);AD
 const GEARS=[24,38,53,68,84,101,122];
 const st={s:0,d:0,psi:0,v:0,steer:0,gas:0,brake:0,ebrake:false,gear:1,spin:0,yaw:0,latUse:0,agree:0,assistAmt:0,aLong:0,aLat:0,aRaw:0,roll:0,pitch:0,heave:0,slide:0,wallT:0};
 const run={on:false,started:false,t:0,mode:'full',startS:0,top:0,hits:0,chiT0:null,done:false,paused:true};
+const fallbackSun=sun.position.clone().normalize();
+const flyby=window.GPFlyby?.create(THREE,scene,STRAIGHT);
 function resetRun(mode){
   run.mode=mode;run.started=false;run.t=0;run.top=0;run.hits=0;run.chiT0=null;run.done=false;
   const AT=+new URLSearchParams(location.search).get('at')||0;   // ?at=<metres> starts a full run part-way down the straight (for reviewing scenery)
   Object.assign(st,{s:mode==='chi'?STRAIGHT-1400:(AT>0?clamp(AT,12,END-200):12),d:0,psi:0,v:mode==='chi'?95:0,steer:0,gas:0,brake:0,ebrake:false,gear:1,yaw:0,latUse:0,agree:0,aLong:0,aLat:0,aRaw:0,slide:0});CH.settle();
   run.startS=st.s;trace.length=0;camInit=false;
+  flyby?.reset(run);
   if(mode==='chi'){run.started=true;showMsg('ROLLING','212 MPH · CHICANES IN 0.9 MI',1600);}else showMsg('READY','PRESS GAS TO GO',0);
 }
 function bodyPose(){const P=CH.pose();st.heave=P.y;st.pitch=-P.pitch;st.roll=-P.roll;}
@@ -1394,6 +1398,7 @@ function frame(now){
   hud(dt);audioUpdate();
   if(DBG.cam){camera.position.set(...DBG.cam.slice(0,3));camera.lookAt(...DBG.cam.slice(3,6));}
   overlook.update(camera);
+  flyby?.update(run,st,SKYS?.sunDir || fallbackSun,SET.shadows!=='off');
   woods.update(camera,run.paused?0:dt);
   turf?.update(camera,run.paused?0:dt);
   if(SKYS)SKYS.update(camera);
