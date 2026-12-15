@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#000000">
 <title>747 GP · Proving Straight</title>
 <script src="visuals/turf.js?v=1"></script>
+<script src="visuals/queen-city.js?v=1"></script>
 <script src="visuals/surface.js?v=140"></script><!-- reads THREE when called, so it can load before three -->
 <link rel="icon" href="intro/gsx-core.png">
 <style>
@@ -274,7 +275,7 @@ const setSRGB=t=>{t.encoding=THREE.sRGBEncoding;return t;}, setLinear=t=>{t.enco
 const scene=new THREE.Scene();
 const SKY=0xa9c9e6;
 scene.background=new THREE.Color(SKY);
-scene.fog=new THREE.Fog(SKY,350,2300);
+scene.fog=new THREE.Fog(SKY,350,2750);
 const camera=new THREE.PerspectiveCamera(60,viewW()/viewH(),0.1,3200);
 const hemi=new THREE.HemisphereLight(0xe4f0ff,0x4c5a2e,0.9);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff1d6,1.0);sun.position.set(-300,500,200);scene.add(sun);
@@ -359,7 +360,26 @@ wallRibbon(-WALL,0.95,railMat,4,s=>!inQC(s,-1));wallRibbon(WALL,0.95,railMat,4,s
 let minX=0,maxX=0;for(let i=0;i<N;i+=50){minX=Math.min(minX,PX[i]);maxX=Math.max(maxX,PX[i]);}
 const groundMat=new THREE.MeshLambertMaterial({color:0x5f8c40});
 const GW=maxX-minX+2400,GL=END+3000;
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(GW,GL),groundMat);ground.rotation.x=-Math.PI/2;ground.position.set((minX+maxX)/2,0,END/2);scene.add(ground);
+// Preserve the level test surface, pit complex and finish. The land outside
+// the barriers drops into a shallow valley, opening views across the woods.
+const overlook=GPOverlook.create(THREE,scene,{straight:true,length:FIN,sky:SKYS});
+const woods=GPOverlook.woodland(THREE,trackG,true);
+function centerAt(z){
+  let lo=0,hi=N-1;
+  while(hi-lo>1){const mid=(lo+hi)>>1;if(PZ[mid]<z)lo=mid;else hi=mid;}
+  return lo;
+}
+function valleyY(x,z){
+  const i=centerAt(z),dist=Math.abs(x-PX[i]);
+  const f=clamp((dist-((i<860)?150:68))/210,0,1);
+  return f*f*(3-2*f)*(-16+6*Math.sin(z*.018+x*.011)+5*Math.sin(x*.036-z*.007));
+}
+const land=new THREE.PlaneGeometry(GW,GL,112,Math.ceil(GL/18));
+land.rotateX(-Math.PI/2);land.translate((minX+maxX)/2,0,END/2);
+const points=land.attributes.position;
+for(let i=0;i<points.count;i++)points.setY(i,valleyY(points.getX(i),points.getZ(i)));
+land.computeVertexNormals();
+const ground=new THREE.Mesh(land,groundMat);scene.add(ground);
 // start / finish lines painted on the road
 function roadStripe(s,len,tex){const m=ribbon(-EDGE,0.035,EDGE,0.035,new THREE.MeshLambertMaterial({map:tex,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),len,x=>x>=s&&x<s+len);return m;}
 const checker=canvasTex(256,64,(g,w,h)=>{for(let i=0;i<16;i++)for(let j=0;j<4;j++){g.fillStyle=(i+j)%2?'#111':'#f4f4f4';g.fillRect(i*w/16,j*h/4,w/16,h/4);}});
@@ -423,23 +443,43 @@ Promise.all([loadTex('veg/asphalt-circuit.jpg'),loadTex('veg/grass-mown-infield.
   if(barrier){railMat.map=barrier;railMat.needsUpdate=true;}
   if(curb)GPSurface.dressKerb(curbMat,curb);
 });
-{ // trees + shrubs: one instanced card per texture, turned to face the track
-  const FL=[['veg/tree-loblolly-pine.webp',14,22,0.38],['veg/tree-white-oak.webp',9,14,0.32],['veg/tree-red-maple.webp',10,16,0.2],['veg/tree-meshy-oak.webp',10,16,0.1]];
-  const SH=[['veg/shrub-wax-myrtle.webp',1.8,3],['veg/shrub-inkberry.webp',1.2,2.2],['veg/grass-broomsedge-clump.webp',0.6,1.1]];
-  let seed=747;const rnd=()=>((seed=Math.imul(seed^(seed>>>15),2246822507)+1013904223>>>0)/4294967296);
-  const pick=arr=>{let r=rnd()*arr.reduce((a,b)=>a+(b[3]||1),0);for(const x of arr){r-=x[3]||1;if(r<=0)return x;}return arr[0];};
-  const plans=new Map();
-  const plant=(list,near,far,every)=>{for(let s=-200;s<END+300;s+=every)for(const side of [-1,1]){
-    if(rnd()<0.35)continue;const e=pick(list),d=side*(WALL+near+rnd()*(far-near)),sj=s+rnd()*every;
-    if(inQC(sj,side)&&Math.abs(d)<(side>0?78:130))continue;   // keep the stands and garages clear
-    if(!plans.has(e[0]))plans.set(e[0],{e,list:[]});plans.get(e[0]).list.push([sj,d,e[1]+rnd()*(e[2]-e[1]),rnd()]);}};
-  plant(FL,14,190,7);plant(SH,3,12,10);
-  for(const [url,{list}] of plans)loadTex(url).then(t=>{if(!t)return;
-    const aspect=t.image.width/t.image.height,geo=new THREE.PlaneGeometry(1,1);geo.translate(0,0.5,0);
-    const mesh=new THREE.InstancedMesh(geo,new THREE.MeshLambertMaterial({map:t,alphaTest:0.4,side:DS2}),list.length),m=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3(),pv=new THREE.Vector3(),ax=new THREE.Vector3(0,1,0);
-    list.forEach(([s,d,h,r],i)=>{const p=world(clamp(s,0,END),d);if(s<0||s>END){const ex=s<0?s:s-END,f=s<0?world(0,d):world(END,d);p.x=f.x+Math.sin(f.th)*ex;p.z=f.z+Math.cos(f.th)*ex;}
-      q.setFromAxisAngle(ax,p.th+Math.PI+(r-0.5)*0.5);sc.set(h*aspect,h,1);pv.set(p.x,0,p.z);m.compose(pv,q,sc);mesh.setMatrixAt(i,m);});
-    trackG.add(mesh);});
+{ // Piedmont groves: one dominant species and a minority of companion trees.
+  const rnd=GPOverlook.random(747), small=matchMedia('(pointer:coarse)').matches;
+  const types=[
+    ['tree-loblolly-pine',16,26],['tree-white-oak',11,17],['tree-red-maple',10,17],
+    ['tree-meshy-oak',10,16],['tree-river-birch',9,15],
+    ['shrub-wax-myrtle',1.7,3.3],['shrub-inkberry',1.1,2.5],['grass-broomsedge-clump',.55,1.1]
+  ];
+  const plans=types.map(()=>[]);
+  function plant(kind,z,d,scale){
+    const i=centerAt(z), side=Math.sign(d), dist=Math.abs(d);
+    if(i<850 && dist<(side>0?80:134))return;
+    if(i>FIN-405 && i<FIN+40 && side>0 && dist<82)return;
+    // Lateral guard stays valid in the chicanes, even for broad oak crowns.
+    if(dist<(kind<5?28:15)/Math.cos(TH[i]))return;
+    const x=PX[i]-d, [,min,max]=types[kind];
+    plans[kind].push([x,valleyY(x,z)-.17,z,scale*(min+rnd()*(max-min))]);
+  }
+  for(const side of [-1,1]){
+    for(let z=-230;z<PZ[N-1]+340;z+=35+rnd()*52){
+      const main=Math.floor(rnd()*5), companion=(main+1+Math.floor(rnd()*4))%5;
+      const gap=Math.sin(z*.008+side)>.52;
+      const start=gap?94:32+rnd()*26;
+      const count=small?13:19;
+      for(let k=0;k<count;k++){
+        const depth=rnd()**1.7;
+        const at=z+(rnd()+rnd()-1)*63, d=side*(start+depth*122);
+        plant(rnd()<.72?main:companion,at,d,.83+.36*depth);
+        if(k%3===0)plant(5+Math.floor(rnd()*2),at,d-side*8,1.18);
+      }
+      // A higher, pine-heavy rear canopy emerges in gaps between the low oaks.
+      for(let k=0;k<(small?12:19);k++)
+        plant(rnd()<.58?0:companion,z+rnd()*90,side*(154+rnd()*148),1.32);
+    }
+    for(let z=0;z<PZ[N-1];z+=5+rnd()*12)
+      if(rnd()>.28)plant(5+Math.floor(rnd()*3),z,side*(16+rnd()*21),1);
+  }
+  types.forEach(([name],kind)=>loadTex('veg/'+name+'.webp').then(t=>woods.add(t,plans[kind],kind<5)));
 }
 
 // ======================= QUEEN CITY MOTOR SPEEDWAY (V4 kit) =======================
@@ -1276,6 +1316,8 @@ function frame(now){
   updateCamera(dt,p,h);
   hud(dt);audioUpdate();
   if(DBG.cam){camera.position.set(...DBG.cam.slice(0,3));camera.lookAt(...DBG.cam.slice(3,6));}
+  overlook.update(camera);
+  woods.update(camera,run.paused?0:dt);
   turf?.update(camera,run.paused?0:dt);
   if(SKYS)SKYS.update(camera);
   shadowFrame(dt,CAR.group.position);
