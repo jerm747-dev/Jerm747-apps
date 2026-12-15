@@ -115,11 +115,13 @@ window.playHeavyIdent = function (canvas, still) {
   const loaded=document.fonts.load('106px Heavy').catch(()=>{});
   if(still){frame(2.4); loaded.then(()=>frame(2.4)); return}
   const start=performance.now();
+  let frameId;
   function play(now){
     if(canvas.parentElement.hidden) return;
     const t=Math.max(0,(now-start)/1000);
     frame(Math.min(2.93,t));
-    if(t<2.93) requestAnimationFrame(play);
+    if(t<2.93) frameId = requestAnimationFrame(play);
   }
   play(start);
+  return () => cancelAnimationFrame(frameId);
 };
