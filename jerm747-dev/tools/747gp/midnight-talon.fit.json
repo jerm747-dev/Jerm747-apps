@@ -1,0 +1,358 @@
+{
+ "_about": "Midnight Talon fit sheet for assemble-car.mjs. Car frame: metres, +x = driver's left, +y = up, +z = forward, ground at y=0. Rotations are degrees (x, y, z). 'size' scales a part so its longest side (or sizeAxis) matches, in metres.",
+ "id": "midnight-talon",
+ "name": "Midnight Talon",
+ "out": "cars/midnight-talon.js",
+ "body": {
+  "src": "output/12_Midnight_Talon_Aero/MT01_Body_Shell.glb",
+  "axes": {
+   "x": "+z",
+   "y": "+y",
+   "z": "-x"
+  },
+  "length": 4.6,
+  "lift": 0.03,
+  "tex": 2048,
+  "maxTris": 72000
+ },
+ "wheels": {
+  "front": {
+   "z": 1.3,
+   "r": 0.36,
+   "w": 0.305,
+   "track": 1.62
+  },
+  "rear": {
+   "z": -2.0,
+   "r": 0.36,
+   "w": 0.405,
+   "track": 1.56
+  }
+ },
+ "regions": {},
+ "wheel": {
+  "rim": 0.68,
+  "rimDepth": 0.92,
+  "brake": 0.5,
+  "brakeDepth": 0.35
+ },
+ "lamps": {
+  "blocks": [
+   {
+    "p": [
+     0,
+     0.42,
+     -2.33
+    ],
+    "size": [
+     0.13,
+     0.06,
+     0.03
+    ],
+    "color": 16719888,
+    "flare": 0.6
+   }
+  ],
+  "run": 0.6,
+  "brake": 2.6
+ },
+ "cam": {
+  "hood": [
+   0,
+   1.12,
+   -0.45
+  ],
+  "cockpit": [
+   0,
+   0.84,
+   -0.22
+  ],
+  "inspect": [
+   [
+    0,
+    1.05,
+    -0.45
+   ],
+   [
+    0,
+    0.55,
+    0.45
+   ]
+  ]
+ },
+ "cabin": {
+  "lined": true,
+  "screen": {
+   "p": [
+    0,
+    0.66,
+    0.31
+   ],
+   "r": [
+    -30,
+    180,
+    0
+   ],
+   "w": 0.085,
+   "h": 0.032
+  }
+ },
+ "parts": [
+  {
+   "id": "frontSlick",
+   "role": "tire",
+   "end": "front",
+   "src": "output/13_Midnight_Talon_Rolling/MT06_Front_Slick.glb",
+   "tex": 1024,
+   "maxTris": 3500,
+   "attach": "wheel",
+   "spin": true,
+   "axis": "z"
+  },
+  {
+   "id": "rearSlick",
+   "role": "tire",
+   "end": "rear",
+   "src": "output/13_Midnight_Talon_Rolling/MT07_Rear_Slick.glb",
+   "tex": 1024,
+   "maxTris": 3500,
+   "attach": "wheel",
+   "spin": true,
+   "axis": "z"
+  },
+  {
+   "id": "rim",
+   "src": "output/13_Midnight_Talon_Rolling/MT05_Centerlock.glb",
+   "tex": 1024,
+   "maxTris": 6000,
+   "attach": "wheel",
+   "spin": true,
+   "axis": "z"
+  },
+  {
+   "id": "brake",
+   "src": "output/13_Midnight_Talon_Rolling/MT08_Brake.glb",
+   "tex": 512,
+   "maxTris": 3500,
+   "attach": "wheel",
+   "spin": false,
+   "axis": "z"
+  },
+  {
+   "id": "frontCorner",
+   "end": "front",
+   "src": "output/13_Midnight_Talon_Rolling/MT09_Front_Corner.glb",
+   "tex": 1024,
+   "maxTris": 5000,
+   "attach": "corner",
+   "size": 0.6,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      -0.33,
+      0.0,
+      0
+     ],
+     "r": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rearCorner",
+   "end": "rear",
+   "src": "output/13_Midnight_Talon_Rolling/MT10_Rear_Corner.glb",
+   "tex": 1024,
+   "maxTris": 6000,
+   "attach": "corner",
+   "size": 0.57,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      -0.33,
+      0.0,
+      0
+     ],
+     "r": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "frontWing",
+   "src": "output/12_Midnight_Talon_Aero/MT02_Front_Wing.glb",
+   "tex": 1024,
+   "maxTris": 9000,
+   "size": 1.98,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      0,
+      0.17,
+      2.02
+     ],
+     "r": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rearWing",
+   "src": "output/12_Midnight_Talon_Aero/MT03_Rear_Wing.glb",
+   "tex": 1024,
+   "maxTris": 7000,
+   "size": 1.28,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      0,
+      0.78,
+      -2.25
+     ],
+     "r": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "diffuser",
+   "src": "output/12_Midnight_Talon_Aero/MT04_Diffuser.glb",
+   "tex": 512,
+   "maxTris": 5000,
+   "size": 1.05,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      0,
+      0.16,
+      -2.2
+     ],
+     "r": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "halo",
+   "src": "output/14_Midnight_Talon_Cockpit/MT11_Halo.glb",
+   "tex": 1024,
+   "maxTris": 4000,
+   "size": 0.62,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      0,
+      0.86,
+      -0.05
+     ],
+     "r": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "seat",
+   "src": "output/14_Midnight_Talon_Cockpit/MT13_Seat.glb",
+   "tex": 1024,
+   "maxTris": 5000,
+   "size": 0.43,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      0,
+      0.42,
+      -0.3
+     ],
+     "r": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "steering",
+   "src": "output/14_Midnight_Talon_Cockpit/MT12_Steering.glb",
+   "tex": 1024,
+   "maxTris": 5000,
+   "size": 0.28,
+   "sizeAxis": "x",
+   "steer": "z",
+   "at": [
+    {
+     "p": [
+      0,
+      0.64,
+      0.32
+     ],
+     "r": [
+      -20,
+      180,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mirror",
+   "src": "output/14_Midnight_Talon_Cockpit/MT14_Mirror.glb",
+   "tex": 512,
+   "maxTris": 2000,
+   "size": 0.17,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      0.52,
+      0.78,
+      0.32
+     ],
+     "r": [
+      0,
+      180,
+      0
+     ]
+    },
+    {
+     "p": [
+      -0.52,
+      0.78,
+      0.32
+     ],
+     "r": [
+      0,
+      180,
+      0
+     ],
+     "flipX": true
+    }
+   ]
+  }
+ ]
+}

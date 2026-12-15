@@ -15,3 +15,11 @@
   swing, wheel part sizes, and each part's size, position, rotation and whether it rides on a door. `--stats` prints
   the box of each cut region so you can check a change. Adding another car: copy the fit sheet, point `body.src` at
   that car's model, and set the regions and parts for it.
+- `node assemble-car.mjs <747gp folder> <meshy-studio folder> <fit.json> [--stats] [--debug out.json]` builds a car straight
+  from a raw Meshy Studio body and its parts (`velvet-fang.fit.json` -> `cars/velvet-fang.js`, `midnight-talon.fit.json` ->
+  `cars/midnight-talon.js`); `cars/assembled-car.js` builds it in the game. The fit sheet turns and sizes the body (`axes`,
+  `length`), places the wheels and cuts away fused Meshy wheels (`wheels`, `cut`), sorts body triangles into regions by
+  box (`regions`: doors, door glass, windshield, lamps, baked mirrors to drop), sets the door swing (`swing` = front-hinged,
+  `lift` = Model E style), the lamp and glass maps made from the albedo (`lamps`, `glass`), the cockpit cameras (`cam`),
+  the dash screen (`cabin`) and every part (`parts`: `attach` wheel / corner / doorL / doorR, `end` front / rear). `--stats`
+  prints each region's box and albedo brightness; `--debug` writes the regions for a viewer.

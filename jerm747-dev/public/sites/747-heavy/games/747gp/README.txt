@@ -170,9 +170,30 @@ Proving Straight 0.2.0 (Queen City + Wyvern LOD)
     toolChest=V06_Tool_Chest.glb@512@1200 podium=Victory_Lane_Podium.glb@1024 mediaCenter=Media_Center.glb@1024
   Not placed yet: Queen City's own start gantry and pit-exit cantilever, the infield tunnel (pass 2),
   crowd cards and sky domes.
-  Rebuild: jerm747-dev/tools/747gp (make-lod.mjs, obj2kit.mjs, pack-props.mjs, assemble-model-e.mjs).
+  Rebuild: jerm747-dev/tools/747gp (make-lod.mjs, obj2kit.mjs, pack-props.mjs, assemble-model-e.mjs, assemble-car.mjs).
   Review: proving-straight.html?at=<metres> starts a full run part-way down; &debug=1 adds
   __proving.look(s,d,y, s2,d2,y2) for fixed camera shots.
+
+Proving Straight 0.7.3 (Velvet Fang and Midnight Talon)
+  Two more cars on the proving straight: Settings > CAR MODEL > VELVET FANG or MIDNIGHT TALON
+  (or proving-straight.html?model=fang / ?model=talon). Both are assembled by script from the raw
+  Meshy Studio bodies and parts, no Blender step: tools/747gp/assemble-car.mjs with
+  tools/747gp/velvet-fang.fit.json and midnight-talon.fit.json. Output: cars/velvet-fang.js and
+  cars/midnight-talon.js (about 13 MB each), built in the page by cars/assembled-car.js.
+  Velvet Fang (GT coupe): VF01 body with its fused Meshy wheels cut away, scaled to the 2.65 m
+  wheelbase. Front-hinged doors that swing out (O key or the door button), see-through glass whose
+  edges follow the painted windows, VF02 rim + VF03 tyre + VF04 brake, VF05 mirrors on the doors,
+  VF09 seats, VF10 dash with the live speed/gear screen in its centre display, VF11 steering wheel.
+  Lamps: daytime running lights, headlights at golden hour (L flips them), tail lamps that flare
+  under braking. Not fitted: VF06/VF07 lamp parts (the body's own lamps light up instead) and
+  VF08 exhaust (came back as a muffler; the body's quad tips are used).
+  Midnight Talon (open wheeler): MT01 shell, MT02 front wing, MT03 rear wing, MT04 diffuser,
+  MT05 centrelock + MT06/MT07 slicks + MT08 brakes, MT09/MT10 suspension corners (mirrored),
+  MT11 halo, MT12 steering wheel with the live read-out on its screen, MT13 seat, MT14 mirrors,
+  and a red rain light that flares under braking. No doors.
+  Both use the Model E chassis and engine sound for now. The races still use the original cars.
+  To move or resize any part: edit the fit sheet and re-run
+    node assemble-car.mjs <747gp folder> <meshy-studio folder> <fit.json> [--stats] [--debug out.json]
 
 Proving Straight 0.3.0 (Model E)
   The Model E (Cinder Wyvern Rev E) is the default car: Settings > CAR MODEL > MODEL E.
