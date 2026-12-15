@@ -239,7 +239,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <div id="shifter" hidden><button id="gDn" aria-label="Shift down">–</button><button id="gUp" aria-label="Shift up">+</button></div>
 <div id="msg"></div>
 </div>
-<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.7.2</div>
+<div id="ver">747 HEAVY · 747 GP PROVING STRAIGHT 0.7.3</div>
 
 <div id="startP" class="panel">
   <div class="card">
@@ -308,8 +308,8 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
       <div class="opt"><label>FRONT DAMPERS</label><div><input type="range" class="tune" data-t="fd" min="0" max="100"><output data-o="fd"></output></div></div>
       <div class="opt"><label>REAR DAMPERS</label><div><input type="range" class="tune" data-t="rd" min="0" max="100"><output data-o="rd"></output></div></div>
       <div class="note">Springs (F = −kx) and dampers per axle, soft on the left to hard on the right. Softer = more pitch, roll and bounce. The axle with the stiffer springs takes more of the cornering load and gives up grip first: stiffer front = push, stiffer rear = looser tail. Model E carries 58% of its weight on the rear (mid engine), so the lighter front moves more.</div>
-      <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="e">MODEL E</button><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
-      <div class="note">MODEL E · CABIN 0.3.1 — opening doors, molded panels and working controls. In DRIVER, hold V or hold the camera button while stopped to look down. HIGH / LOW are the original Wyvern and the rival LOD.</div>
+      <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="e">MODEL E</button><button data-v="fang">VELVET FANG</button><button data-v="talon">MIDNIGHT TALON</button><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
+      <div class="note">MODEL E · CABIN 0.3.1 — opening doors, molded panels and working controls. In DRIVER, hold V or hold the camera button while stopped to look down. VELVET FANG (GT coupe, front-hinged doors) and MIDNIGHT TALON (open-wheel, halo cockpit) are built from their Meshy parts, with working lamps. HIGH / LOW are the original Wyvern and the rival LOD.</div>
     </div>
     <div class="pz-page" data-tab="view" data-title="View">
       <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button><button data-v="3">DRIVER</button></div></div>
@@ -368,6 +368,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <script src="sound/spatial.js?v=1"></script>
 <script src="ui/pause.js?v=1"></script>
 <script src="physics/chassis.js?v=2"></script>
+<script src="cars/assembled-car.js?v=1"></script>
 <script>
 (function(){
 'use strict';
@@ -384,7 +385,7 @@ function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET));}catch(_){
 // Opened from the 747 GP title menu (index.html > Proving Straight): ?model=e shows the new Cinder Wyvern (Model E),
 // ?transmission=automatic|manual is the gearbox picked on the menu's second screen.
 const QS=new URLSearchParams(location.search);
-if(QS.get('model')==='e')SET.model='e';
+if(['e','fang','talon'].includes(QS.get('model')))SET.model=QS.get('model');
 const GEARBOX=(()=>{const t=QS.get('transmission')||(()=>{try{return localStorage.getItem('heavy-gp747trans');}catch(_){return null;}})();return t==='manual'?'manual':'auto';})();
 $('gearTip').textContent=GEARBOX==='manual'?'Manual · − / +':'Gears · Automatic';
 if(GEARBOX==='manual'){
@@ -943,6 +944,22 @@ CAR.group.add(CAR.body);scene.add(CAR.group);CAR.body.rotation.order='YXZ';
 }
 const brakeGlow=new THREE.PointLight(0xff2a1a,0,6);brakeGlow.position.set(0,0.8,-2.6);CAR.group.add(brakeGlow);
 // High-poly body (Meshy single mesh, ~117k triangles after the wheel cut) for the player; the race LOD (cars/hyper-lod.js, ~20k) for rivals.
+// ======================= VELVET FANG / MIDNIGHT TALON (assembled from Meshy parts) =======================
+// cars/velvet-fang.js and cars/midnight-talon.js are built by jerm747-dev/tools/747gp/assemble-car.mjs; cars/assembled-car.js builds them here.
+let BEAMS=null;
+const ASM={fang:'velvet-fang',talon:'midnight-talon'};
+const ASM_H={parseGLB,parseStaticGLB,b64buf,loadScript,jetBlack,DS2,v:1,state:()=>st,
+  lights:()=>({beams:BEAMS??SET.sky==='golden'}),   // headlights: on at golden hour, L flips them
+  drawScreen(ctx,w,h,prev){   // same read-out as the Model E cluster: rev bars, speed, units, gear
+    const neutral=st.v<.5&&st.gas<.02,gear=neutral?'N':String(st.gear),speed=spdTxt(st.v),units=SET.units==='kmh'?'KM/H':'MPH';
+    const lo=st.gear>1?GEARS[st.gear-2]*.72:0,bars=Math.round(24*clamp(.16+.84*(st.v-lo)/(GEARS[st.gear-1]-lo),.16,1));
+    const key=[speed,units,gear,bars].join('/');if(key===prev)return prev;
+    ctx.fillStyle='#090d13';ctx.fillRect(0,0,w,h);
+    for(let i=0;i<24;i++){ctx.fillStyle=i>=bars?'#242b34':i>=21?'#ff4735':i>=16?'#ffa530':'#a1e6fa';ctx.fillRect(17+i*20,16,16,23);}
+    ctx.textAlign='right';ctx.fillStyle='#f6fafc';ctx.font='bold 117px sans-serif';ctx.fillText(String(speed),252,151);
+    ctx.font='bold 31px sans-serif';ctx.fillText(units,360,145);
+    ctx.fillStyle='#ffae45';ctx.font='bold 103px sans-serif';ctx.fillText(gear,477,148);return key;}};
+async function loadAssembled(key){return MODEL[key]||(MODEL[key]=await GPAssembledCar.load(ASM[key],ASM_H));}
 const MODEL={high:null,low:null,lowP:null};
 function assembleCar(M,into){ // M = {geo, mat, W:{front,rear}, wheels}; adds body + wheels to a group
   const spins=[],fronts=[];into.add(new THREE.Mesh(M.geo,M.mat));
@@ -970,9 +987,14 @@ function showPlayerModel(){
       const root=new THREE.Group();root.name='Cinder Wyvern E';
       MODEL.e.built={root,...buildModelE(root)};
     }
-    const r=MODEL.e.built;CAR.body.add(r.root);CAR.cabin=r.cabin;CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;Object.assign(DOORS,{L:r.doors.L,R:r.doors.R,cfg:MODEL.e.E.fit.door,t:0});
+    const r=MODEL.e.built;CAR.body.add(r.root);CAR.cabin=r.cabin;CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;CAR.eyes=null;Object.assign(DOORS,{L:r.doors.L,R:r.doors.R,cfg:MODEL.e.E.fit.door,t:0});
     $('load').textContent='';return;}
-  CAR.cabin=null;DOORS.L=DOORS.R=null;
+  if(ASM[SET.model]&&MODEL[SET.model]){const X=MODEL[SET.model];for(const c of CAR.body.children.slice())CAR.body.remove(c);
+    X.built||=GPAssembledCar.build(X,ASM_H);const r=X.built;
+    CAR.body.add(r.root);CAR.cabin=r.cabin;CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;CAR.eyes=X.E.fit.cam;
+    Object.assign(DOORS,{L:r.doors.L||null,R:r.doors.R||null,cfg:X.E.fit.door,t:0,want:0});
+    $('load').textContent='';return;}
+  CAR.cabin=null;CAR.eyes=null;DOORS.L=DOORS.R=null;
   const M=SET.model==='low'&&MODEL.low?MODEL.low:MODEL.high;if(!M)return;
   for(const c of CAR.body.children.slice())CAR.body.remove(c);
   const r=assembleCar(M,CAR.body);CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;
@@ -984,6 +1006,7 @@ function parkRivals(){
     const p=world(sc,-(PL.laneOut+6.6));g.position.set(p.x,0,p.z);g.rotation.y=p.th-0.12;qcG.add(g);});}
 (async()=>{
   if(SET.model==='e'){try{await loadModelE();showPlayerModel();}catch(e){console.warn('model e',e);SET.model='high';}}
+  else if(ASM[SET.model]){try{await loadAssembled(SET.model);showPlayerModel();}catch(e){console.warn('car '+SET.model,e);SET.model='high';}}
   try{await loadHigh();showPlayerModel();}
   catch(e){console.warn('car model',e);$('load').textContent='MODEL UNAVAILABLE · USING BACKUP CAR';}
   try{await loadLow();showPlayerModel();parkRivals();}
@@ -1175,7 +1198,9 @@ function updateDoors(dt){
   if(!DOORS.L)return;const c=DOORS.cfg||{lift:72,out:14,roll:8,seconds:1.1};
   if(DOORS.want&&st.v>1.5)DOORS.want=0;                                     // doors close once you drive off
   DOORS.t+=clamp(DOORS.want-DOORS.t,-dt/c.seconds,dt/c.seconds);const e=DOORS.t*DOORS.t*(3-2*DOORS.t);
-  for(const s of ['L','R']){const h=DOORS[s],sg=s==='L'?1:-1;h.rotation.set(e*c.lift*DEG,sg*e*c.out*DEG,sg*e*c.roll*DEG);}
+  for(const s of ['L','R']){const h=DOORS[s],sg=s==='L'?1:-1;if(!h)continue;
+    if(c.style==='swing')h.rotation.set(0,-sg*e*c.angle*DEG,0);                // conventional front-hinged door: swings out around the front edge
+    else h.rotation.set(e*c.lift*DEG,sg*e*c.out*DEG,sg*e*c.roll*DEG);}
   const db=$('doorBtn');if(db){const show=!!DOORS.L&&(st.v<1.5||DOORS.t>0);if(db.hidden===show)db.hidden=!show;db.classList.toggle('on',DOORS.want===1);
     const lbl=DOORS.want?'CLOSE':'DOORS';if($('doorLbl').textContent!==lbl)$('doorLbl').textContent=lbl;}}
 
@@ -1398,7 +1423,7 @@ if(GEARBOX==='manual'){$('shifter').hidden=false;
   for(const [id,d] of [['gDn',-1],['gUp',1]])$(id).addEventListener('pointerdown',e=>{audioInit();shift(d);try{navigator.vibrate&&navigator.vibrate(15);}catch(_){}e.preventDefault();},{passive:false});}
 const KEYMAP={ArrowLeft:'kL',KeyA:'kL',ArrowRight:'kR',KeyD:'kR',ArrowUp:'kG',KeyW:'kG',ArrowDown:'kB',KeyS:'kB',Space:'kB',KeyE:'kE'};
 addEventListener('keydown',e=>{audioInit();if(KEYMAP[e.code]){IN[KEYMAP[e.code]]=1;e.preventDefault();}
-  if(e.key==='Shift')IN.kHalf=true;if(e.code==='KeyR')restart(run.mode);if(e.code==='KeyC')cycleCam();if(e.code==='KeyO'&&DOORS.L)setDoors(!DOORS.want);if(e.code==='Escape'||e.code==='KeyP')toggleMenu();
+  if(e.key==='Shift')IN.kHalf=true;if(e.code==='KeyR')restart(run.mode);if(e.code==='KeyC')cycleCam();if(e.code==='KeyO'&&DOORS.L)setDoors(!DOORS.want);if(e.code==='KeyL')BEAMS=!(BEAMS??SET.sky==='golden');if(e.code==='Escape'||e.code==='KeyP')toggleMenu();
   if(!e.repeat&&(e.code==='KeyX'||e.code==='PageUp'))shift(1);if(!e.repeat&&(e.code==='KeyZ'||e.code==='PageDown'))shift(-1);});
 addEventListener('keyup',e=>{if(KEYMAP[e.code])IN[KEYMAP[e.code]]=0;if(e.key==='Shift')IN.kHalf=false;});
 // Pocket Player deck: its own pointers; the page only reads the result
@@ -1592,9 +1617,10 @@ function updateCamera(dt,pos,h){
     CAR.body.updateWorldMatrix(true,false);
     const inspect=c.cockpit&&CAR.cabin&&(inspectKey||inspectTouch)&&st.v<.5;
 
-    if(inspect)want.set(.36,.924,-.39);else want.set(...c.eye);
+    const ey=CAR.eyes,eye=(ey&&(c.cockpit?ey.cockpit:ey.hood))||c.eye,ins=ey&&ey.inspect;
+    if(inspect)want.set(...(ins?ins[0]:[.36,.924,-.39]));else want.set(...eye);
     want.applyMatrix4(CAR.body.matrixWorld);
-    if(inspect)look.set(.155,.542,.053);else look.set(c.eye[0],c.eye[1]-(c.cockpit?2.9:2.1),c.eye[2]+40);
+    if(inspect)look.set(...(ins?ins[1]:[.155,.542,.053]));else look.set(eye[0],eye[1]-(c.cockpit?2.9:2.1),eye[2]+40);
     look.applyMatrix4(CAR.body.matrixWorld);
     camPos.copy(want);camLook.copy(look);
   }
@@ -1704,7 +1730,7 @@ function syncTune(){const D=CH.describe(),T=CH.tune;
   const o=k=>document.querySelector(`output[data-o=${k}]`);
   o('fs').textContent=sp('front');o('rs').textContent=sp('rear');o('fd').textContent=dm('front');o('rd').textContent=dm('rear');}
 document.querySelectorAll('input.tune').forEach(r=>r.addEventListener('input',()=>{setTune({[r.dataset.t]:r.value/100});SET.susp='custom';saveSet();syncMenu();}));
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl')applyCtl();if(k==='stick'||k==='reach')sizeStick();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();if(k==='speedfx'&&SFX)SFX.setLevel(SET.speedfx);syncTune();}));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else if(ASM[SET.model]&&!MODEL[SET.model]){$('load').textContent='LOADING '+SET.model.toUpperCase()+'…';loadAssembled(SET.model).then(showPlayerModel).catch(e=>{console.warn('car '+SET.model,e);$('load').textContent='';});}else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl')applyCtl();if(k==='stick'||k==='reach')sizeStick();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();if(k==='speedfx'&&SFX)SFX.setLevel(SET.speedfx);syncTune();}));
 function applyAudioPref(){saveAudioPref();if(AU.kit){AU.kit.setStage(SET.stage);AU.kit.setLowEnd(SET.bass);}else if(AU.stage)AU.stage.setMode(SET.stage);syncStage();}
 const STAGE_TXT={'mono-out':'one speaker','phone-portrait':'phone, upright: narrow stereo','phone-landscape':'phone, sideways: full stereo',desk:'laptop / desktop speakers: wide stereo',speakers:'speakers: wide stereo',headphones:'headphones: 3D (HRTF)',mono:'folded to mono'};
 function syncStage(){const i=AU.stage&&AU.stage.info,el=$('stageNote');if(!el)return;

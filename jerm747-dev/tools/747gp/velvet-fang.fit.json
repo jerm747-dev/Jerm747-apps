@@ -1,0 +1,399 @@
+{
+ "_about": "Velvet Fang fit sheet for assemble-car.mjs. Car frame: metres, +x = driver's left, +y = up, +z = forward, ground at y=0. Rotations are degrees (x, y, z). 'size' scales a part so its longest side (or sizeAxis) matches, in metres.",
+ "id": "velvet-fang",
+ "name": "Velvet Fang",
+ "out": "cars/velvet-fang.js",
+ "body": {
+  "src": "output/11_Velvet_Fang_Body/VF01_Body.glb",
+  "axes": {
+   "x": "+z",
+   "y": "+y",
+   "z": "-x"
+  },
+  "length": 4.45,
+  "tex": 2048
+ },
+ "wheels": {
+  "front": {
+   "z": 1.275,
+   "r": 0.36,
+   "w": 0.3,
+   "track": 1.59
+  },
+  "rear": {
+   "z": -1.365,
+   "r": 0.36,
+   "w": 0.32,
+   "track": 1.59
+  }
+ },
+ "cut": {
+  "wheels": {
+   "pad": 0.025,
+   "inboard": 0.05
+  }
+ },
+ "regions": {
+  "mirror": [
+   {
+    "absX": [
+     0.9,
+     1.3
+    ],
+    "y": [
+     0.93,
+     1.35
+    ],
+    "z": [
+     -0.05,
+     0.45
+    ]
+   },
+   {
+    "absX": [
+     0.82,
+     0.93
+    ],
+    "y": [
+     0.98,
+     1.12
+    ],
+    "z": [
+     0.07,
+     0.28
+    ]
+   }
+  ],
+  "head": {
+   "mirror": true,
+   "absX": [
+    0.38,
+    1.0
+   ],
+   "y": [
+    0.56,
+    0.92
+   ],
+   "z": [
+    1.5,
+    2.4
+   ]
+  },
+  "tail": {
+   "mirror": true,
+   "absX": [
+    0.24,
+    1.0
+   ],
+   "y": [
+    0.72,
+    0.97
+   ],
+   "z": [
+    -2.4,
+    -1.6
+   ]
+  },
+  "glass": {
+   "mirror": true,
+   "absX": [
+    0.45,
+    1.2
+   ],
+   "y": [
+    0.97,
+    1.34
+   ],
+   "z": [
+    -0.74,
+    0.5
+   ],
+   "front": {
+    "z": 0.3,
+    "y": 0.97,
+    "rake": 1.3
+   },
+   "out": 0.15
+  },
+  "quarter": {
+   "mirror": true,
+   "absX": [
+    0.45,
+    1.2
+   ],
+   "y": [
+    0.97,
+    1.32
+   ],
+   "z": [
+    -1.3,
+    -0.74
+   ],
+   "out": 0.15
+  },
+  "door": {
+   "mirror": true,
+   "absX": [
+    0.78,
+    1.2
+   ],
+   "y": [
+    0.22,
+    1.07
+   ],
+   "z": [
+    -0.7,
+    0.56
+   ],
+   "out": -0.05
+  },
+  "windshield": {
+   "absX": [
+    0,
+    0.86
+   ],
+   "y": [
+    0.95,
+    1.29
+   ],
+   "z": [
+    0.03,
+    0.72
+   ],
+   "ny": [
+    0.2,
+    1
+   ],
+   "nz": [
+    0.05,
+    1
+   ]
+  }
+ },
+ "dropGroups": [
+  "mirror"
+ ],
+ "door": {
+  "style": "swing",
+  "angle": 64,
+  "seconds": 1.0,
+  "inset": 0.03
+ },
+ "wheel": {
+  "rim": 0.76,
+  "rimDepth": 0.85,
+  "brake": 0.6,
+  "brakeDepth": 0.4
+ },
+ "lamps": {
+  "glowTex": 1024,
+  "head": [
+   "headL",
+   "headR"
+  ],
+  "tail": [
+   "tailL",
+   "tailR"
+  ],
+  "drl": 0.9,
+  "beam": 2.4,
+  "run": 0.5,
+  "brake": 2.6
+ },
+ "cam": {
+  "hood": [
+   0,
+   1.22,
+   0.3
+  ],
+  "cockpit": [
+   0.37,
+   1.12,
+   -0.38
+  ],
+  "inspect": [
+   [
+    0.37,
+    1.18,
+    -0.62
+   ],
+   [
+    0.2,
+    0.82,
+    0.45
+   ]
+  ]
+ },
+ "cabin": {
+  "lined": true,
+  "floor": 0.26,
+  "tubSize": [
+   1.5,
+   2.0
+  ],
+  "tubZ": -0.2,
+  "screen": {
+   "p": [
+    0.0,
+    0.86,
+    0.12
+   ],
+   "r": [
+    -6,
+    180,
+    0
+   ],
+   "w": 0.3,
+   "h": 0.13
+  }
+ },
+ "parts": [
+  {
+   "id": "tire",
+   "src": "output/10_Velvet_Fang_Race_Parts/VF03_Tire.glb",
+   "tex": 1024,
+   "maxTris": 3000,
+   "attach": "wheel",
+   "spin": true,
+   "axis": "z"
+  },
+  {
+   "id": "rim",
+   "src": "output/10_Velvet_Fang_Race_Parts/VF02_Rim.glb",
+   "tex": 1024,
+   "maxTris": 5000,
+   "attach": "wheel",
+   "spin": true,
+   "axis": "z"
+  },
+  {
+   "id": "brake",
+   "src": "output/10_Velvet_Fang_Race_Parts/VF04_Brake.glb",
+   "tex": 512,
+   "maxTris": 3000,
+   "attach": "wheel",
+   "spin": false,
+   "axis": "z"
+  },
+  {
+   "id": "sideMirror",
+   "src": "output/10_Velvet_Fang_Race_Parts/VF05_Mirror.glb",
+   "tex": 512,
+   "maxTris": 2500,
+   "size": 0.28,
+   "at": [
+    {
+     "attach": "doorL",
+     "p": [
+      1.0,
+      1.12,
+      0.22
+     ],
+     "r": [
+      0,
+      90,
+      0
+     ]
+    },
+    {
+     "attach": "doorR",
+     "p": [
+      -1.0,
+      1.12,
+      0.22
+     ],
+     "r": [
+      0,
+      90,
+      0
+     ],
+     "flipX": true
+    }
+   ]
+  },
+  {
+   "id": "seat",
+   "src": "output/10_Velvet_Fang_Race_Parts/VF09_Seat.glb",
+   "tex": 1024,
+   "maxTris": 5000,
+   "size": 0.55,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      0.37,
+      0.66,
+      -0.4
+     ],
+     "r": [
+      -6,
+      0,
+      0
+     ]
+    },
+    {
+     "p": [
+      -0.37,
+      0.66,
+      -0.4
+     ],
+     "r": [
+      -6,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dash",
+   "src": "output/10_Velvet_Fang_Race_Parts/VF10_Dashboard.glb",
+   "tex": 1024,
+   "maxTris": 9000,
+   "size": 1.48,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      0,
+      0.86,
+      0.5
+     ],
+     "r": [
+      0,
+      180,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "steering",
+   "src": "output/10_Velvet_Fang_Race_Parts/VF11_Steering_Wheel.glb",
+   "tex": 1024,
+   "maxTris": 4000,
+   "size": 0.35,
+   "steer": "z",
+   "at": [
+    {
+     "p": [
+      0.37,
+      0.88,
+      0.16
+     ],
+     "r": [
+      -22,
+      180,
+      0
+     ]
+    }
+   ]
+  }
+ ],
+ "glass": {
+  "tex": 1024,
+  "lo": 0.19,
+  "hi": 0.26,
+  "opacity": 0.34
+ }
+}
