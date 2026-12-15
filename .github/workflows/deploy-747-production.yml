@@ -66,6 +66,26 @@ jobs:
       - name: Install FTPS client
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
 
+      - name: Add production traffic reporting
+        run: |
+          cp .github/scripts/{production-traffic.js,traffic-settings.html} release/
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          pages = ['index.html']
+          if os.environ['SITE'] == '747gp.com':
+              pages += ['race.html', 'controls.html', 'showroom.html', 'tracks.html', 'proving-straight.html']
+          else:
+              pages.append('games/wave-run-747/index.html')
+          for name in pages:
+              path = Path('release') / name
+              html = path.read_bytes()
+              pos = html.lower().find(b'</head>')
+              if pos < 0:
+                  raise ValueError(f'Missing head in {name}')
+              path.write_bytes(html[:pos] + b'<script defer src="/production-traffic.js"></script>\n' + html[pos:])
+          PY
+
       - uses: actions/cache/restore@v4
         if: ${{ !inputs.full_upload }}
         with:
@@ -106,7 +126,7 @@ jobs:
           set -euo pipefail
           extra=data/library.json
           if [[ "$SITE" == 747gp.com ]]; then extra=race.html; fi
-          for page in index.html "$extra"; do
+          for page in index.html "$extra" production-traffic.js; do
             url="https://$SITE/${page#index.html}?release=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
             curl -fsS --retry 3 --max-time 60 "$url" -o "$RUNNER_TEMP/live"
             cmp "release/$page" "$RUNNER_TEMP/live"
