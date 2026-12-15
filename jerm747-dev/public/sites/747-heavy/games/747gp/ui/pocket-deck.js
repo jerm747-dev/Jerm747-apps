@@ -2,6 +2,7 @@
 // A handheld shell drawn around the game: a thin glass bezel holds the 3D view, a thumb pad steers on the left and two
 // equal gas / brake sliders sit side by side on the right, so one thumb can slide or rock across from gas to brake.
 // Built after the jerm747.games Pocket Player and its 747 GP finish (gunmetal shell, chequered flag, "747 Pocket PLAYER").
+// opts.ebrake adds a hold-to-slam E-BRAKE rocker above the pedals; input().ebrake reports it.
 // The page reads input() every frame and calls render() with the car's pedal levels; nothing here touches the sim.
 (function(){
 'use strict';
@@ -86,6 +87,12 @@ const CSS=`
 .pp-seam::after{content:'';position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;
   background:#2c3034;box-shadow:inset 0 1px 0 #ffffff30,0 1px 2px #000a}
 
+/* e-brake: a wide red rocker across the top of the pedals; hold to slam all four brakes */
+.pp-eb{appearance:none;align-self:stretch;flex:none;height:clamp(30px,6.5vmin,42px);border-radius:12px;border:0;cursor:pointer;touch-action:none;
+  font:700 11px BarlowC,Arial;letter-spacing:.3em;padding-left:.3em;color:#ffd9d4;
+  background:linear-gradient(#4a1712,#2a0b08);box-shadow:0 3px 6px #000a,inset 0 1px 0 #ff8a7a40,0 0 0 1px #ff4b3e66}
+.pp-eb.on{color:#fff;background:linear-gradient(#ff6a55,#d8271a);transform:translateY(1px);box-shadow:0 1px 2px #000a,0 0 16px #ff4b3e,0 0 0 1px #fff}
+
 /* system buttons */
 .pp-sys{display:flex;gap:clamp(8px,2vmin,14px);justify-content:center;flex:none}
 .pp-sys button{appearance:none;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--pp-dim);
@@ -100,6 +107,7 @@ const CSS=`
   .pp-mark{font-size:13px}.pp-gp{display:none}
   .pp-pedal b{font-size:13px}.pp-pedal span{font-size:9px}
   .pp-sys button i{width:28px;height:9px}
+  .pp-eb{height:28px;font-size:10px}
 }
 @media (orientation:portrait){
   .pp-wing{padding-top:6px}
@@ -120,6 +128,7 @@ function mount(opts){
     </div>
     <div class="pp-screen-wrap"><div class="pp-bezel"><i class="pp-led" aria-hidden="true"></i><div class="pp-screen"></div></div></div>
     <div class="pp-wing pp-right">
+      ${opts.ebrake?'<button type="button" class="pp-eb">E-BRAKE</button>':''}
       <div class="pp-pedals">
         <div class="pp-pedal" data-p="brake"><b>0</b><div class="pp-track"><i class="pp-fill"></i><i class="pp-knob"></i></div><span>BRAKE</span></div>
         <div class="pp-seam" aria-hidden="true"></div>
@@ -137,7 +146,14 @@ function mount(opts){
   const K={brake:P.brake.querySelector('.pp-knob'),gas:P.gas.querySelector('.pp-knob')};
   const R={brake:P.brake.querySelector('b'),gas:P.gas.querySelector('b')};
   const ptr=new Map();      // pointerId -> {type:'steer',ox} | {type:'pedal',kind,val,t}
-  const out={steer:0,steerActive:false,gas:0,brake:0};
+  const out={steer:0,steerActive:false,gas:0,brake:0,ebrake:false};
+  const eb=q('.pp-eb'),ebIds=new Set();
+  if(eb){
+    const sync=()=>{out.ebrake=ebIds.size>0;eb.classList.toggle('on',out.ebrake);};
+    eb.addEventListener('pointerdown',e=>{ebIds.add(e.pointerId);try{eb.setPointerCapture(e.pointerId);}catch(_){}sync();buzz(30);opts.onTouch&&opts.onTouch();e.preventDefault();e.stopPropagation();},{passive:false});
+    for(const ev of ['pointerup','pointercancel','lostpointercapture'])eb.addEventListener(ev,e=>{ebIds.delete(e.pointerId);sync();});
+    eb.addEventListener('contextmenu',e=>e.preventDefault());
+  }
   let on=false;
   const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms);}catch(_){}};
 
@@ -173,7 +189,7 @@ function mount(opts){
   }
 
   el.addEventListener('pointerdown',e=>{
-    if(e.target.closest('.pp-sys'))return;
+    if(e.target.closest('.pp-sys,.pp-eb'))return;
     const pr=pedals.getBoundingClientRect(),lr=left.getBoundingClientRect();
     if(e.clientX>=pr.left-14&&e.clientX<=pr.right+14&&e.clientY>=pr.top-28&&e.clientY<=pr.bottom+28){
       const p={type:'pedal',kind:null,val:0,t:0};pedalSample(p,e.clientX,e.clientY);ptr.set(e.pointerId,p);buzz(p.kind==='brake'?12:6);
@@ -213,7 +229,7 @@ function mount(opts){
   return {
     el,
     get on(){return on;},
-    setOn(v){on=!!v;el.classList.toggle('on',on);if(!on){ptr.clear();refresh();}place();},
+    setOn(v){on=!!v;el.classList.toggle('on',on);if(!on){ptr.clear();ebIds.clear();out.ebrake=false;eb&&eb.classList.remove('on');refresh();}place();},
     input(){return out;},
     // the car's actual (smoothed) pedal levels, 0..1
     render(gas,brake){
