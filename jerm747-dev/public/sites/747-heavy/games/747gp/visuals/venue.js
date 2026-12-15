@@ -1,13 +1,35 @@
 // 747 Heavy. Only request the selected venue. Scenery never blocks the start.
 (() => {
   const sessions=new WeakMap(),scripts=new Map(),manifests=new Map();
-  const VENUES=['charlotte','test','vir','atlanta','coatl_canyon','watkins_glen','daytona'],V='1341';
+  const VENUES=['charlotte','test','vir','atlanta','coatl_canyon','watkins_glen','daytona','monticello','suzuka',
+    'interlagos','brno','nordschleife','test_dirt','coatl_dirt','piedmont_dirt'],V='1342';
   const CLEAR={
     atlanta:[[-168,-354,28],[370,311,32]],
     coatl_canyon:[[-306,-58,32],[-166,-30,20],[-253,-36,13],[-232,-36,13],[0,724,22],[595,105,14],[415,363,14],
       [464,644,14],[107,721,14],[427,545,32],[374,808,32]],
-    watkins_glen:[[67,-31,12],[621,-6,10],[-391,-1797,10],[563,-1587,7],[384,-1646,7],[257,-1693,7],[671,-873,14]],
-    daytona:[[93,-516,12],[0,-285,16],[131,-290,8],[246,-271,8],[0,140,16]]
+    watkins_glen:[[67,-31,12],[621,-6,9],[-391,-1796,9],[563,-1587,7],[384,-1646,7],[257,-1693,7],[671,-872,14]],
+    daytona:[[93,-516,12],[0,-285,16],[131,-290,8],[246,-271,8],[478,-286,6],[-490,275,6],[490,275,6],[-478,-286,6],
+      [0,140,10]],
+    monticello:[[123,-49,22],[479,-24,8],[208,50,9],[437,-1385,14],[-194,-848,12]],
+    suzuka:[[-29,125,30],[89,104,30],[-217,87,12],[-112,156,5],[-53,119,5],[4,82,5],[-372,135,8],[452,189,12],
+      [-339,-120,12]],
+    interlagos:[[94,-32,9],[161,67,4],[239,54,4],[304,17,4],[396,-392,20],[652,-444,20],[926,-424,20],[686,-150,20],
+      [390,-120,20],[923,-648,10],[421,8,10],[-380,-180,12],[-250,260,12],[620,470,12],[1420,330,12],[1500,-220,12],
+      [1100,-760,12],[380,-820,12]],
+    brno:[[46,-38,12],[-162,-59,10],[-130,-58,10],[-98,-57,10],[192,52,12],[1335,-539,12],[275,-947,12],[715,-418,8]],
+    nordschleife:[[2438,-1062,25],[1988,-1489,40],[384,-1430,6],[-1431,-1333,6],[-3499,-700,6],[-3152,977,6],
+      [-991,1292,6],[825,1665,6],[1164,-1423,4],[-486,-1488,4],[-2154,-1030,4],[-3963,-108,4],[-2540,984,4],
+      [-710,1338,4],[1043,1662,4],[2795,1032,4],[-2370,-1114,10],[-2394,-1112,10],[-2416,-1111,10],[-2439,-1110,10],
+      [879,1562,10],[895,1570,10],[912,1576,10],[928,1582,10],[-2773,1340,10]],
+    test_dirt:[[31,-28,7],[0,16,4],[104,13,3],[209,13,3],[314,13,3],[418,13,3],[520,17,3],[533,66,3],[429,82,3],
+      [349,158,3],[355,250,3],[344,340,3],[275,399,3],[177,423,3],[74,427,3],[-29,423,3],[-117,390,3],[-142,297,3],
+      [-142,210,3],[-140,119,3]],
+    coatl_dirt:[[-354,32,7],[-317,-16,4],[-422,82,3],[-314,186,3],[-239,295,3],[-272,433,3],[-175,543,3],[-112,663,3],
+      [35,644,3],[180,631,3],[326,606,3],[452,523,3],[455,370,3],[364,263,3],[396,154,3],[531,98,3],[416,2,3],
+      [269,-10,3],[123,-13,3],[-23,-13,3]],
+    piedmont_dirt:[[54,-24,7],[-1,16,4],[173,22,3],[347,23,3],[522,11,3],[668,-85,3],[572,-227,3],[422,-223,3],
+      [454,-354,3],[604,-441,3],[607,-607,3],[689,-735,3],[629,-905,3],[454,-937,3],[353,-790,3],[310,-622,3],
+      [262,-458,3],[236,-287,3],[208,-180,3],[46,-204,3]]
   };
   function once(cache,key,start){
     if(!cache.has(key))cache.set(key,start().catch(e=>{cache.delete(key);throw e;}));
@@ -49,6 +71,8 @@
     if(!active())return;
     const L=T.length*DS;
     function base(item,metres=0){
+      // item.at=[x,z]: a fixed spot away from the circuit (skyline rings, far ridges); item.yaw turns it.
+      if(item.at){const [x,z]=item.at;return new G.Matrix4().makeRotationY((item.yaw||0)*Math.PI/180).setPosition(x,terrainY(x,z),z);}
       const side={in:-outer,out:outer,left:-1,right:1}[item.side];
       const f=((item.s*L+metres)%L+L)%L/DS,i=Math.floor(f)%T.length;
       const a=T[i],b=T[(i+1)%T.length],t=f-Math.floor(f);
@@ -159,9 +183,10 @@
     async function models(){
       const wanted=new Set(cfg.props.filter(v=>v.height||v.length).map(v=>v.prop)),out={};
       if(!wanted.size)return out;
-      try{await once(scripts,'venue:'+id,()=>loadScript('venues/'+id+'/props.js?v='+V));}
+      const pack=cfg.models||id;   // the dirt tracks share one model file (venues/dirt/props.js)
+      try{await once(scripts,'venue:'+pack,()=>loadScript('venues/'+pack+'/props.js?v='+V));}
       catch(e){console.warn('Venue models not loaded, using blocks',id,e);return out;}
-      const source=window.__VENUE_PROPS?.[id]||{};
+      const source=window.__VENUE_PROPS?.[pack]||{};
       await Promise.all([...wanted].filter(n=>source[n]).map(async n=>{
         try{out[n]={...(await parse(source[n])),min:source[n].min,max:source[n].max};}
         catch(e){console.warn('Skipped venue model',n,e);}

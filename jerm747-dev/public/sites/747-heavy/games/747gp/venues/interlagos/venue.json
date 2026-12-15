@@ -1,0 +1,19 @@
+{
+  "id":"interlagos",
+  "palette":{"navy":"#203445","yellow":"#e3b22c","concrete":"#e7e2d6","steel":"#9aa2a6"},
+  "props":[
+    {"prop":"DR05","s":0.02,"side":"left","offset":45,"length":11},
+    {"prop":"DR04","s":0.04,"side":"right","offset":38,"count":3,"step":0.015,"height":2.8},
+    {"prop":"DR01","s":0.2,"side":"right","offset":70,"count":3,"step":0.07,"length":28},
+    {"prop":"DR01","s":0.62,"side":"right","offset":75,"count":2,"step":0.09,"length":28,"face":200},
+    {"prop":"DR03","s":0.33,"side":"left","offset":150,"height":60},
+    {"prop":"DR03","s":0.8,"side":"right","offset":180,"height":60},
+    {"prop":"DR02","at":[-380,-180],"yaw":89,"face":0,"height":34},
+    {"prop":"DR02","at":[-250,260],"yaw":117,"face":0,"height":40},
+    {"prop":"DR02","at":[620,470],"yaw":-175,"face":0,"height":46},
+    {"prop":"DR02","at":[1420,330],"yaw":-120,"face":0,"height":34},
+    {"prop":"DR02","at":[1500,-220],"yaw":-86,"face":0,"height":40},
+    {"prop":"DR02","at":[1100,-760],"yaw":-42,"face":0,"height":46},
+    {"prop":"DR02","at":[380,-820],"yaw":15,"face":0,"height":34}
+  ]
+}

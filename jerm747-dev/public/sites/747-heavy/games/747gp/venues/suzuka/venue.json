@@ -1,0 +1,13 @@
+{
+  "id":"suzuka",
+  "palette":{"navy":"#2b2b33","yellow":"#d6392f","concrete":"#ecebe6","steel":"#a3a8ad"},
+  "props":[
+    {"prop":"KC01","s":0.03,"side":"right","offset":90,"height":50,"face":90},
+    {"prop":"KC02","s":0.05,"side":"right","offset":135,"height":30},
+    {"prop":"KC03","s":0.005,"side":"left","offset":40,"height":26},
+    {"prop":"KC04","s":0.015,"side":"right","offset":72,"count":3,"step":0.012,"length":4.6},
+    {"prop":"KC05","s":0.975,"side":"left","offset":55,"height":5},
+    {"prop":"KC06","s":0.45,"side":"right","offset":60,"height":7},
+    {"prop":"KC06","s":0.6,"side":"left","offset":70,"height":7,"face":150}
+  ]
+}
