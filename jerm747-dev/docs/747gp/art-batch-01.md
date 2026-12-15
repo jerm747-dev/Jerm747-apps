@@ -6,6 +6,8 @@ One checklist of all the 2D art the per-track spec asks for: skies, skylines, cr
 
 [Meshy Studio PR #5](https://github.com/jerm747-dev/meshy-studio/pull/5) contains 18 PNG masters for the first 11 checked items. A check marks artwork prepared for review. Game conversion and integration are tracked separately.
 
+[Meshy Studio PR #6](https://github.com/jerm747-dev/meshy-studio/pull/6) adds 38 PNG masters across 14 more items. [Browse the illustrated index](https://github.com/jerm747-dev/meshy-studio/blob/431a7aab06f0700f861e8c3fe9e5981a8b735135/C_Venues/747GP_Venue_Art_02.jpg) to prioritize signs, flags, runway paint and ground textures. These 2D assets can be converted directly for the game without a Meshy generation job.
+
 ## How to deliver
 
 - Save each master as a PNG at the **Save master as** path in the `jerm747-dev/meshy-studio` repo (create the folders). Queen City uses its existing `B_Queen_City` folder; every other venue uses `C_Venues/<CODE>_<Name>/`.
@@ -46,9 +48,9 @@ Source folder: `meshy-studio/C_Venues/PS_Proving_Straight/` · Game folder: `747
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | PS-C01 | Mile marker boards 1 to 5 | 256 x 512 each, 747 white on graphite | `C_Venues/PS_Proving_Straight/03_Cards/PS-C01_Mile_Markers.png` | `venues/proving-straight/cards/mile-<n>.webp` | Every mile on the right verge |
-| ☐ | PS-C02 | Speed trap sign set | 1024 x 384 | `C_Venues/PS_Proving_Straight/03_Cards/PS-C02_Speed_Trap.png` | `venues/proving-straight/cards/speed-trap.webp` | On PS01's panel and 200 m before it |
-| ☐ | PS-C03 | 747 Proving Ground billboard set (two designs) | 1024 x 384, fictional 747 facility branding | `C_Venues/PS_Proving_Straight/03_Cards/PS-C03_Proving_Ground_<1-2>.png` | `venues/proving-straight/cards/proving-<1-2>.webp` | Where the woods open at the chicane entry |
+| ☑ | PS-C01 | Mile marker boards 1 to 5 | 256 x 512 each, 747 white on graphite | `C_Venues/PS_Proving_Straight/03_Cards/PS-C01_Mile_Markers_<1-5>.png` | `venues/proving-straight/cards/mile-<n>.webp` | Every mile on the right verge |
+| ☑ | PS-C02 | Speed trap sign set | 1024 x 384 | `C_Venues/PS_Proving_Straight/03_Cards/PS-C02_Speed_Trap.png` | `venues/proving-straight/cards/speed-trap.webp` | On PS01's panel and 200 m before it |
+| ☑ | PS-C03 | 747 Proving Ground billboard set (two designs) | 1024 x 384, fictional 747 facility branding | `C_Venues/PS_Proving_Straight/03_Cards/PS-C03_Proving_Ground_<1-2>.png` | `venues/proving-straight/cards/proving-<1-2>.webp` | Where the woods open at the chicane entry |
 
 ## Shared (any venue) (`_shared`) · 9 items
 
@@ -56,14 +58,14 @@ Source folder: `meshy-studio/C_Venues/SH_Shared/` · Game folder: `747gp/venues/
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | SH-C01 | Fictional sponsor billboard set (six designs in the 747 family: tyres, fuel, energy drink, watch, airline, oil) | 1024 x 384 each | `C_Venues/SH_Shared/03_Cards/SH-C01_Sponsor_Billboard_<1-6>.png` | `venues/_shared/cards/billboard-<1-6>.webp` | Any venue; each venue also gets one or two of its own |
-| ☐ | SH-C02 | Braking boards 300 / 200 / 100 | 256 x 512 each | `C_Venues/SH_Shared/03_Cards/SH-C02_Braking_Board_<300,200,100>.png` | `venues/_shared/cards/brake-<300,200,100>.webp` | Before every heavy braking zone |
-| ☐ | SH-C03 | Corner number boards 1 to 20 | 256 x 256 atlas | `C_Venues/SH_Shared/03_Cards/SH-C03_Corner_Numbers.png` | `venues/_shared/cards/corner-numbers.webp` | Marshal posts and corner entries |
+| ☑ | SH-C01 | Fictional sponsor billboard set (six designs in the 747 family: tyres, fuel, energy drink, watch, airline, oil) | 1024 x 384 each | `C_Venues/SH_Shared/03_Cards/SH-C01_Sponsor_Billboard_<1-6>.png` | `venues/_shared/cards/billboard-<1-6>.webp` | Any venue; each venue also gets one or two of its own |
+| ☑ | SH-C02 | Braking boards 300 / 200 / 100 | 256 x 512 each | `C_Venues/SH_Shared/03_Cards/SH-C02_Braking_Board_<300,200,100>.png` | `venues/_shared/cards/brake-<300,200,100>.webp` | Before every heavy braking zone |
+| ☑ | SH-C03 | Corner number boards 1 to 20 | 256 x 256 atlas | `C_Venues/SH_Shared/03_Cards/SH-C03_Corner_Numbers.png` | `venues/_shared/cards/corner-numbers.webp` | Marshal posts and corner entries |
 | ☑ | SH-C04 | Generic crowd atlas (two frames) | 1024 x 256 | `C_Venues/SH_Shared/03_Cards/SH-C04_Crowd_Atlas.png` | `venues/_shared/cards/crowd.webp` | Fallback when a venue has no crowd of its own |
-| ☐ | SH-C05 | Fence banner wraps (three designs) | 1024 x 128 | `C_Venues/SH_Shared/03_Cards/SH-C05_Fence_Banner_<1-3>.png` | `venues/_shared/cards/fence-banner-<1-3>.webp` | Catch fences and footbridges |
-| ☐ | SH-C06 | Flags on poles (747 GP flag, checkered, three fictional venue flags) | 256 x 512 | `C_Venues/SH_Shared/03_Cards/SH-C06_Flag_<name>.png` | `venues/_shared/cards/flag-<name>.webp` | Grandstand roofs, gantry |
+| ☑ | SH-C05 | Fence banner wraps (three designs) | 1024 x 128 | `C_Venues/SH_Shared/03_Cards/SH-C05_Fence_Banner_<1-3>.png` | `venues/_shared/cards/fence-banner-<1-3>.webp` | Catch fences and footbridges |
+| ☑ | SH-C06 | Flags on poles (747 GP flag, checkered, three fictional venue flags) | 256 x 512 | `C_Venues/SH_Shared/03_Cards/SH-C06_Flag_<name>.png` | `venues/_shared/cards/flag-<name>.webp` | Grandstand roofs, gantry |
 | ☐ | SH-C07 | Parked-car field (cars from above and 3/4 at distance) | 2048 x 256 strip | `C_Venues/SH_Shared/03_Cards/SH-C07_Parked_Cars.png` | `venues/_shared/cards/parked-cars.webp` | Car parks beyond 150 m |
-| ☐ | SH-C08 | Pit board and garage banner set | 512 x 256 | `C_Venues/SH_Shared/03_Cards/SH-C08_Pit_Board_<1-n>.png` | `venues/_shared/cards/pit-board-<1-n>.webp` | Garage backs, pit wall |
+| ☑ | SH-C08 | Pit board and garage banner set | 512 x 256 | `C_Venues/SH_Shared/03_Cards/SH-C08_Pit_Board_<1-n>.png` | `venues/_shared/cards/pit-board-<1-n>.webp` | Garage backs, pit wall |
 | ☐ | SH-S01..S03 | Generic sky domes: clear day, scattered cumulus, overcast | 8192 x 4096 master | `C_Venues/SH_Shared/04_Sky/SH-S0<1-3>_Dome_<Clear,Cumulus,Overcast>.png` | `venues/_shared/sky/dome-<clear,cumulus,overcast>.webp` | Fallback dome for any venue until it has its own |
 
 ## 747 Test Circuit (`test`) · 7 items
@@ -72,13 +74,13 @@ Source folder: `meshy-studio/C_Venues/TC_747_Test_Circuit/` · Game folder: `747
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | TC-C01 | 747 brand billboard set (three) | 1024 x 384 | `C_Venues/TC_747_Test_Circuit/03_Cards/TC-C01_747_Billboard_<1-3>.png` | `venues/test/cards/billboard-<1-3>.webp` | Start straight, hairpin, back straight |
-| ☐ | TC-C02 | Runway markings and hazard chevrons | 1024 x 1024 tile, alpha | `C_Venues/TC_747_Test_Circuit/03_Cards/TC-C02_Runway_Marks.png` | `venues/test/cards/runway-marks.webp` | Painted on the disused runway beside the back straight |
+| ☑ | TC-C01 | 747 brand billboard set (three) | 1024 x 384 | `C_Venues/TC_747_Test_Circuit/03_Cards/TC-C01_747_Billboard_<1-3>.png` | `venues/test/cards/billboard-<1-3>.webp` | Start straight, hairpin, back straight |
+| ☑ | TC-C02 | Runway markings and hazard chevrons | 1024 x 1024 tile, alpha | `C_Venues/TC_747_Test_Circuit/03_Cards/TC-C02_Runway_Marks.png` | `venues/test/cards/runway-marks.webp` | Painted on the disused runway beside the back straight |
 | ☑ | TC-C03 | Crowd atlas | 1024 x 256, two frames, 747 orange and white shirts, team staff in graphite | `C_Venues/TC_747_Test_Circuit/03_Cards/TC-C03_Crowd_Atlas.png` | `venues/test/cards/crowd.webp` | `qcFans()` |
 | ☐ | TC-S01 | Sky dome, day | Clear high sky with a few contrails | `C_Venues/TC_747_Test_Circuit/04_Sky/TC-S01_Dome_Day.png` | `venues/test/sky/dome-day.webp` | GPSky cloud layer |
 | ☐ | TC-S02 | Airfield skyline (near) | Hangars, a water tower and treeline in one arc, pine woods elsewhere | `C_Venues/TC_747_Test_Circuit/04_Sky/TC-S02_Skyline_Near.png` | `venues/test/bg/skyline-near.webp` | `buildRidges()` near |
 | ☐ | TC-S03 | Hills (far) | Low blue Piedmont ridges | `C_Venues/TC_747_Test_Circuit/04_Sky/TC-S03_Hills_Far.png` | `venues/test/bg/skyline-far.webp` | `buildRidges()` far |
-| ☐ | TC-G01 | Weathered runway concrete | 1024 seamless, expansion joints, tyre marks | `C_Venues/TC_747_Test_Circuit/05_Ground/TC-G01_Runway_Concrete.png` | `venues/test/ground/runway-concrete.jpg` | Runway strip and paddock |
+| ☑ | TC-G01 | Weathered runway concrete | 1024 seamless, expansion joints, tyre marks | `C_Venues/TC_747_Test_Circuit/05_Ground/TC-G01_Runway_Concrete.png` | `venues/test/ground/runway-concrete.jpg` | Runway strip and paddock |
 
 ## Piedmont Run (`vir`) · 6 items
 
@@ -86,12 +88,12 @@ Source folder: `meshy-studio/C_Venues/PR_Piedmont_Run/` · Game folder: `747gp/v
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | PR-C01 | Country billboard set (two: feed store, BBQ) | 1024 x 384, fictional | `C_Venues/PR_Piedmont_Run/03_Cards/PR-C01_Billboard_<1-2>.png` | `venues/vir/cards/billboard-<1-2>.webp` | Start straight and the long back straight |
+| ☑ | PR-C01 | Country billboard set (two: feed store, BBQ) | 1024 x 384, fictional | `C_Venues/PR_Piedmont_Run/03_Cards/PR-C01_Billboard_<1-2>.png` | `venues/vir/cards/billboard-<1-2>.webp` | Start straight and the long back straight |
 | ☑ | PR-C02 | Crowd atlas | Casual: caps, plaid, sundresses | `C_Venues/PR_Piedmont_Run/03_Cards/PR-C02_Crowd_Atlas.png` | `venues/vir/cards/crowd.webp` | `qcFans()` at the small stands |
 | ☐ | PR-S01 | Sky dome, late afternoon | Warm, soft cumulus, golden haze | `C_Venues/PR_Piedmont_Run/04_Sky/PR-S01_Dome_Afternoon.png` | `venues/vir/sky/dome-day.webp` | GPSky |
 | ☐ | PR-S02 | Farmland panorama (near) | Pasture, tree lines, a far farmhouse and silo, no city | `C_Venues/PR_Piedmont_Run/04_Sky/PR-S02_Farmland_Near.png` | `venues/vir/bg/skyline-near.webp` | `buildRidges()` near |
 | ☐ | PR-S03 | Hills (far) | Gentle blue ridges | `C_Venues/PR_Piedmont_Run/04_Sky/PR-S03_Hills_Far.png` | `venues/vir/bg/skyline-far.webp` | `buildRidges()` far |
-| ☐ | PR-G01 | Red clay bank | 1024 seamless | `C_Venues/PR_Piedmont_Run/05_Ground/PR-G01_Red_Clay.png` | `venues/vir/ground/red-clay.jpg` | Cut banks and farm tracks; shared with Piedmont Red Clay |
+| ☑ | PR-G01 | Red clay bank | 1024 seamless | `C_Venues/PR_Piedmont_Run/05_Ground/PR-G01_Red_Clay.png` | `venues/vir/ground/red-clay.jpg` | Cut banks and farm tracks; shared with Piedmont Red Clay |
 
 ## Peachline Speedway (`atlanta`) · 6 items
 
