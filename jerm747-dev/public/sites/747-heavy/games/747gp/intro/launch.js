@@ -24,57 +24,59 @@
     }
   }
 
-  // ---- choice plates (role=radio): the slash mark shows the selection ----
-  const choices = group => [...document.querySelectorAll('[data-group="' + group + '"]')];
-  const value = group => (choices(group).find(b => b.getAttribute('aria-checked') === 'true') || choices(group)[0]).dataset.value;
-  function choose(group, v) {
-    for (const b of choices(group)) b.setAttribute('aria-checked', String(b.dataset.value === v));
-    if (group === 'transmission') shiftHint();
-    picks();
-  }
-  // "Your picks" line above Enter showroom, so a tap or button press visibly lands
-  function picks() {
-    const label = g => (choices(g).find(b => b.getAttribute('aria-checked') === 'true')?.querySelector('.gp-caption')?.firstChild?.textContent || '').trim();
-    const t = byId('picks-text'); if (t) t.textContent = [label('mode'), label('transmission')].filter(Boolean).join(' · ');
-  }
-  // button hints only while a controller (or the Pocket Player) is connected
+  // ---- mode select: three screens, one tap each (2026-12-15) ----
+  // 1 Mode: Arcade · Time Trial · Proving Straight   2 Gearbox: Automatic · Manual   3 Start race
+  const STEPS = ['mode', 'gear', 'go'];
+  const LABEL = {arcade: 'Arcade', 'time-trial': 'Time Trial', proving: 'Proving Straight', automatic: 'Automatic', manual: 'Manual'};
+  const pick = {mode: GPLaunch.mode, gear: GPLaunch.transmission};
+  let step = 'mode';
+  const stepEl = name => document.querySelector('.pick-step[data-step="' + name + '"]');
+  const stepButtons = () => [...stepEl(step).querySelectorAll('.gp-button')];
+  // button hints and the yellow "you are here" plate only while a controller (or the Pocket Player) is connected
   function padHint() {
     let on = false; try { on = Array.from(navigator.getGamepads?.() || []).some(p => p?.connected); } catch {}
     const h = byId('pad-hint'); if (h && h.hidden === on) h.hidden = !on;
+    document.documentElement.classList.toggle('pad-nav', on);
   }
   setInterval(padHint, 700); addEventListener('gamepadconnected', padHint);
-  function shiftHint() {
-    byId('shift-hint').textContent = value('transmission') === 'manual'
-      ? 'Shift with Q / E, LB / RB, or the on-screen – / + paddles.'
-      : 'The car handles each shift.';
+  function showStep(name, focusIndex = 0) {
+    step = name;
+    for (const n of STEPS) stepEl(n).hidden = n !== name;
+    for (const s of document.querySelectorAll('.steps span')) s.classList.toggle('on', s.dataset.s === name);
+    for (const b of document.querySelectorAll('#setup .gp-button')) b.classList.remove('tapped', 'is-focused');
+    byId('back').textContent = name === 'mode' ? '‹ Title' : '‹ Back';
+    if (name === 'go') {
+      byId('picks-text').textContent = LABEL[pick.mode] + ' · ' + LABEL[pick.gear];
+      byId('go-note').textContent = pick.mode === 'proving'
+        ? 'Straight onto the proving straight in the new Cinder Wyvern.'
+        : 'Next: pick your ride in the showroom, then the track.';
+    }
+    advancing = false;
+    if (scene === 'setup') nav.focus(focusIndex);
   }
   let advancing = false;
-  for (const b of document.querySelectorAll('[role=radio]')) b.addEventListener('click', () => {
+  function tapped(b, then) {
     if (advancing) return;
-    choose(b.dataset.group, b.dataset.value);
-    if (b.dataset.group === 'mode') {
-      // next step: the gearbox (keeps the current choice highlighted so a second tap goes straight on)
-      const sel = choices('transmission').find(x => x.getAttribute('aria-checked') === 'true');
-      setTimeout(() => { nav.focus(order().indexOf(sel)); byId('gearbox').classList.add('nudge'); setTimeout(() => byId('gearbox').classList.remove('nudge'), 700); }, 120);
-    } else {
-      advancing = true; b.classList.add('is-focused');
-      setTimeout(() => byId('continue').click(), 260);   // a beat to see the pick land
-    }
-  });
-  addEventListener('pageshow', () => { advancing = false; });
-  choose('mode', GPLaunch.mode);
-  choose('transmission', GPLaunch.transmission);
+    advancing = true;
+    b.classList.add('tapped');                         // a short yellow flash so the tap visibly lands
+    setTimeout(then, 180);
+  }
+  for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => tapped(b, () => {
+    pick.mode = b.dataset.mode;
+    showStep('gear', pick.gear === 'manual' ? 1 : 0);
+  }));
+  for (const b of document.querySelectorAll('[data-gear]')) b.addEventListener('click', () => tapped(b, () => {
+    pick.gear = b.dataset.gear;
+    showStep('go');
+  }));
+  function back() {
+    if (step === 'go') showStep('gear', pick.gear === 'manual' ? 1 : 0);
+    else if (step === 'gear') showStep('mode', ['arcade', 'time-trial', 'proving'].indexOf(pick.mode));
+    else show('title');
+  }
+  addEventListener('pageshow', () => { advancing = false; for (const b of document.querySelectorAll('#setup .gp-button')) b.classList.remove('tapped'); });
 
-  const order = () => [...choices('mode'), ...choices('transmission'), byId('continue')];
-  const nav = GPUI.menu(order, {
-    pad: false,
-    onBack: () => byId('back').click(),
-    onSide: (dir, el) => {
-      if (!el || !el.dataset.group) return;
-      const list = choices(el.dataset.group), k = list.indexOf(el), n = list[Math.max(0, Math.min(list.length - 1, k + (dir === 'left' ? -1 : 1)))];
-      choose(n.dataset.group, n.dataset.value); nav.focus(order().indexOf(n));
-    }
-  });
+  const nav = GPUI.menu(stepButtons, {pad: false, onBack: back});
   nav.active = false;
 
   const wallet = GPUI.gpChip({where: 'tr'});
@@ -100,8 +102,7 @@
     if (next === 'setup') {
       setupAt = performance.now();
       warmShowroom();
-      const sel = choices('mode').find(b => b.getAttribute('aria-checked') === 'true');
-      nav.focus(order().indexOf(sel));
+      showStep('mode', Math.max(0, ['arcade', 'time-trial', 'proving'].indexOf(pick.mode)));
     }
   }
 
@@ -109,13 +110,20 @@
     if (scene === 'title' && readyToStart) show('setup');
   }
   start.addEventListener('click', openSetup);
-  byId('back').addEventListener('click', () => show('title'));
+  byId('back').addEventListener('click', back);
   byId('ctlBtn').addEventListener('click', () => location.assign(GPLaunch.link('controls.html') + '#start'));
-  byId('continue').addEventListener('click', () => {
-    GPLaunch.set('mode', value('mode'));
-    GPLaunch.set('transmission', value('transmission'));
-    location.assign(GPLaunch.link('showroom.html', {mode: value('mode'), transmission: value('transmission')}));
-  });
+  byId('continue').addEventListener('click', () => tapped(byId('continue'), () => {
+    GPLaunch.set('transmission', pick.gear);
+    if (pick.mode === 'proving') {
+      // Proving Straight: the new Cinder Wyvern (Model E) with the gearbox picked here
+      location.assign('proving-straight.html?' + new URLSearchParams({model: 'e', transmission: pick.gear}));
+      return;
+    }
+    GPLaunch.set('mode', pick.mode);
+    // the showroom always opens on the Cinder Wyvern; swipe from there for the other rides
+    GPLaunch.set('car', 'hyper');
+    location.assign(GPLaunch.link('showroom.html', {mode: pick.mode, transmission: pick.gear, car: 'hyper'}));
+  }));
 
   // title screen: Enter / Space / A / Start
   addEventListener('keydown', e => {
@@ -125,8 +133,8 @@
   watchMenuPad(a => {
     if (scene === 'studio' || scene === 'race-day') { if (a === 'confirm' || a === 'start') advanceOpening(); return true; }
     if (scene === 'title') { if (a === 'confirm' || a === 'start') openSetup(); return true; }
-    // START on mode select = keep the current picks and go straight to the showroom
-    if (scene === 'setup') { if (a === 'start') { if (!advancing && performance.now() - setupAt > 600) { advancing = true; byId('continue').click(); } return true; } nav.act(a); }
+    // START on the menu = the same as A on the row you are on
+    if (scene === 'setup') { if (a === 'start') { if (performance.now() - setupAt > 600) nav.act('confirm'); return true; } nav.act(a); }
     return true;
   });
   function advanceOpening() {

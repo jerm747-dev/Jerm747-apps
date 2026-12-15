@@ -59,7 +59,7 @@
    "img": "img/gp.webp",
    "genre": "Racing",
    "line": "Cars, trucks and motorcycles on real-world-inspired tracks, now with dirt.",
-   "about": "Race a field of up to nine rivals over three laps in Arcade, or chase a best lap in Time Trial. Twelve rides across four classes, fifteen tracks, automatic or manual.",
+   "about": "Race a field of up to nine rivals over three laps in Arcade, chase a best lap in Time Trial, or take the new Cinder Wyvern down the Proving Straight. Twelve rides across four classes, fifteen tracks, automatic or manual.",
    "status": "Playable · v1.3.25 (Dec 4, 2026)",
    "platforms": "Browser (WebGL bundled, optional WebGPU) and Android APK",
    "controls": "Controller, keyboard, mouse, touch",

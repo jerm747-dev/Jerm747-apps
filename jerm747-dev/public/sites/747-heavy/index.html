@@ -207,7 +207,7 @@ const allEntries = () => L.games.flatMap((g) => g.collections.flatMap((c) => c.i
 
 function home() {
   const card = (g) => `<a class="game" href="#${g.id}"><span class="pic"><img src="${E(g.img)}"${artAttrs(g.img, "(max-width: 599px) 92vw, 46vw")} width="702" height="287" decoding="async" alt="${E(g.name)} promotional artwork"><span class="info"><span>${E(g.genre)} · ${g.collections.reduce((n, c) => n + c.items.length, 0)} library entries</span><span>Open →</span></span></span><span class="wide gtitle">${E(g.name)}</span></a>`;
-  const recent = L.games.flatMap((g) => g.log.map((x) => ({...x, g: g.name}))).concat(L.studio.log.map((x) => ({...x, g: "Studio"}))).filter((x) => x.date).sort((a, b) => b.date.slice(0, 7).localeCompare(a.date.slice(0, 7))).slice(0, 4);
+  const recent = L.games.flatMap((g) => g.log.map((x) => ({...x, g: g.name}))).concat(L.studio.log.map((x) => ({...x, g: "Studio"}))).filter((x) => x.date).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
   return `<section class="top"><picture><source media="(max-width:599px)" srcset="${artSet("img/hero-mobile.webp")}" sizes="100vw" width="1536" height="466"><img src="img/hero.webp"${artAttrs("img/hero.webp", "100vw")} width="1536" height="578" fetchpriority="high" alt="747 Heavy. A monochrome race car on a dark circuit."></picture><h1 class="sr">747 Heavy</h1></section>
   <section class="halves" aria-label="Games">${L.games.map(card).join("")}</section>
   <section class="col"><h2>The library</h2><p class="tag" style="font-size:16px">${E(L.studio.line)}</p>
@@ -327,8 +327,26 @@ app.addEventListener("input", (e) => {
 });
 addEventListener("hashchange", () => { route(); scrollTo(0, 0); });
 setBw();
-fetch("data/library.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then((d) => { L = d; const v = document.getElementById("ver"); if (v && d.studio.version) v.textContent = `v${d.studio.version}${d.studio.build ? " " + d.studio.build : ""}`; route(); })
+// data/deployed.json is written by the deploy workflow (.github/scripts/stamp-deploy.sh) on every deploy, so the
+// "updated" date and 747 GP's build number follow the real deploy instead of the hand-edited library.
+const stamp = fetch("data/deployed.json", {cache: "no-store"}).then((r) => r.ok ? r.json() : null).catch(() => null);
+Promise.all([fetch("data/library.json", {cache: "no-cache"}).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }), stamp])
+  .then(([d, s]) => {
+    L = d;
+    const day = s && s.deployed_at ? s.deployed_at.slice(0, 10) : "";
+    if (day) {
+      const gp = L.games.find((g) => g.id === "gp"), ver = s.games && s.games.gp && s.games.gp.version;
+      if (gp) {
+        if (ver && gp.build) gp.build.version = ver;
+        if (gp.build) gp.build.date = day;
+        gp.status = `Playable · v${ver || (gp.build && gp.build.version) || ""} · updated ${D(day)}`;
+      }
+      L.studio.log = [{date: day, text: `Site deployed${ver ? ` · 747 GP v${ver}` : ""}.`}, ...(L.studio.log || [])];
+    }
+    const v = document.getElementById("ver");
+    if (v && d.studio.version) v.textContent = `v${d.studio.version}${d.studio.build ? " " + d.studio.build : ""}${day ? ` · updated ${D(day)}` : ""}`;
+    route();
+  })
   .catch(() => { app.innerHTML = `<p class="col empty">The library file didn't load. Check that data/library.json sits next to this page.</p>`; });
 }
 </script>
