@@ -94,3 +94,7 @@ label input,.sr{position:absolute;overflow:hidden;width:1px;height:1px;clip-path
 @media (orientation:landscape) and (max-height:520px){.picks{margin:2px 0 5px}.pad-hint{margin-top:5px}}
 /* very short screens (the Pocket Player's landscape screen): the Pocket already labels its buttons */
 @media (max-height:320px){.pad-hint{display:none!important}.picks{margin:1px 0 3px;font-size:11px}.picks b{font-size:12px}}
+
+/* Let the stadium dissolve over the entire menu, including the GP balance. */
+#race-day.leaving{z-index:26}
+#setup.from-stadium{animation:none}

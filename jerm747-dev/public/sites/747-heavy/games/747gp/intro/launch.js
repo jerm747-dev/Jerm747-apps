@@ -82,6 +82,7 @@
   const wallet = GPUI.gpChip({where: 'tr'});
   wallet.show(false);
   function show(next) {
+    if (next !== 'setup') byId('setup').classList.remove('from-stadium');
     scene = next;
     wallet.show(next === 'setup');
     document.documentElement.dataset.screen = next;
@@ -140,8 +141,35 @@
   function advanceOpening() {
     if (scene === 'cover') return ident();
     if (scene === 'studio') return raceDay();
-    if (scene === 'race-day' && !skip.disabled) show('setup');
+    if (scene === 'race-day' && !skip.disabled) leaveStadium();
     else openSetup();
+  }
+
+  async function leaveStadium() {
+    if (scene !== 'race-day') return;
+    // The car photo is shared with the cover. Paint the shaded menu at full
+    // opacity underneath the stands before fading the outgoing layer.
+    const setup = byId('setup');
+    setup.classList.add('from-stadium');
+    if (card.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      scene = 'dissolve';
+      skip.disabled = true;
+      setup.inert = true;
+      setup.hidden = false;
+      wallet.el.inert = true;
+      wallet.show(true);
+      card.classList.add('leaving');
+      const fade = card.animate([{opacity: 1}, {opacity: 0}], {
+        duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both'
+      });
+      try { await fade.finished; } catch { /* A cancelled fade still opens the menu. */ }
+      card.hidden = true;
+      fade.cancel();
+      card.classList.remove('leaving');
+      setup.inert = false;
+      wallet.el.inert = false;
+    }
+    show('setup');
   }
 
   const photo = card.querySelector('img');
@@ -163,7 +191,7 @@
     if (scene !== 'race-day') return;
     skip.disabled = false;
     await delay(6400);
-    if (scene === 'race-day') show('setup');
+    leaveStadium();
   }
   byId('cover').addEventListener('click', advanceOpening);
   byId('studio').addEventListener('click', advanceOpening);
