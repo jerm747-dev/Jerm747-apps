@@ -2312,7 +2312,9 @@ function step(dt){
   const TL=CH.longitudinal(vReal,ebrake?0:gasA*CH.m*4,ebrake?refL*1.4:brkA*refL,ebrake?'front':true,Math.min(0.45,0.1+Math.abs(st.steer)*0.5));
   const surfShare=Math.min(1.1,lat0/refLat);                                // < 1 with a wheel on grass / gravel, light on a crest, or rocking
   const latShare=Math.min(1.1,(0.5*lat0+0.5*TL.latMax)/refLat);              // half the friction circle: braking or wheelspin mid-corner costs grip
-  const brakeGain=(ebrake?1.4:1)*TL.brakeShare;                           // share of the asked-for stop the tyres deliver
+  // share of the asked-for stop the tyres deliver. The e-brake (2026-12-15) bites past the tyres: ≈1.6x a full pedal stop,
+  // scaled down off the asphalt (surfShare), so it really does stop the car faster.
+  const brakeGain=ebrake?1.6*Math.min(1,surfShare):TL.brakeShare;
   const lateralGrip=(dirt?15:26)*Math.pow(Math.min(1,surfShare),1.5);
   const vF0=vF;
 
@@ -2341,7 +2343,7 @@ function step(dt){
     // 1.3.25 even pedal: brake force follows the pedal in a straight line (was soft-then-grabby, with full
     // pedal at 1.4x). Full pedal is now 1.1x, so the car no longer stops way short of the corner.
     // Chassis: the tyres decide how much of it reaches the road (brakeShare); the e-brake skips the pedal ramp.
-    const bite=1.1*(ebrake?1:brkA);
+    const bite=1.22*(ebrake?1.1:brkA);                                      // 2026-12-15: full pedal 1.22x (was 1.1x)
     if(vF>1.5){vF-=BRAKE*bite*(dirt?DIRT_BRAKE:1)*brakeGain*dt;st.braking=true;if(vF<0)vF=0;}
     else if(!gas)vF=Math.max(vF-8*dt,-9);
   }
@@ -3708,7 +3710,7 @@ const DECK={d:null,stage:null,moved:[],on:false,
   set(on){if(on===this.on)return;this.on=on;const st0=this.stage;
     if(on){for(const m of this.moved)st0.appendChild(m.el);document.body.classList.add('pp-deck');}
     else{for(const m of this.moved)m.parent.insertBefore(m.el,m.next&&m.next.parentNode===m.parent?m.next:null);document.body.classList.remove('pp-deck');}
-    this.d.setOn(on);this.d.showButton('down',GEARBOX==='manual');this.d.showButton('up',GEARBOX==='manual');
+    this.d.setOn(on);this.d.showShifter(GEARBOX==='manual');
     if(!on){pocketDrive.steer=null;pocketDrive.gas=pocketDrive.brake=0;pocketDrive.eb=false;}
     setTimeout(fitView,0);}};
 function pocketDeck(){
@@ -3719,7 +3721,7 @@ function pocketDeck(){
   DECK.d=GPPocketDeck.mount({stage,title:'747 GP · '+((TRK&&TRACK_DB[TRK.id]&&TRACK_DB[TRK.id].game_name)||(TRK&&TRK.name)||'RACE').toUpperCase(),ebrake:true,
     reach:()=>100,pedalValue:(k,t)=>0.25+0.75*t,
     onTouch:()=>{initAudio();if(audio&&audio.ac.state==='suspended')audio.ac.resume();rsSkip();},
-    sysLeft:[['reset','RESET'],['view','VIEW']],sysRight:[['down','GEAR −'],['up','GEAR +'],['start','START']],
+    sysLeft:[['reset','RESET'],['view','VIEW']],sysRight:[['start','START']],onShift:d=>{if(d<0)input.shiftDown=true;else input.shiftUp=true;},
     buttons:{reset:()=>{if(!RSS.active&&!finished)startRace(false);},view:()=>cycleCam(),down:()=>{input.shiftDown=true;},up:()=>{input.shiftUp=true;},
       start:()=>{if(!finished)setPause(!paused);}}});
   return DECK.d;}

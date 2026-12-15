@@ -4,6 +4,8 @@
 // Built after the jerm747.games Pocket Player and its 747 GP finish (gunmetal shell, chequered flag, "747 Pocket PLAYER").
 // opts.title, opts.sysLeft / opts.sysRight ([[id,label],...]) relabel it for other pages (race.html uses it too).
 // opts.ebrake adds a hold-to-slam E-BRAKE rocker above the pedals; input().ebrake reports it.
+// opts.onShift(d) adds a – / + gear rocker right under the E-BRAKE (d = -1 / +1); showShifter(v) hides it for automatics.
+// 2026-12-15: the steering well is much wider (it fills the left wing) and its thumb travel grows with it.
 // The page reads input() every frame and calls render() with the car's pedal levels; nothing here touches the sim.
 (function(){
 'use strict';
@@ -48,7 +50,7 @@ const CSS=`
 
 /* steering thumb pad */
 .pp-steer{flex:1;align-self:stretch;display:grid;place-items:center;min-height:0;position:relative}
-.pp-well{--d:clamp(112px,min(22vmin,24vw),176px);width:var(--d);height:var(--d);border-radius:50%;position:relative;
+.pp-well{--d:max(112px,min(calc(var(--pp-wing) - 18px),calc(100vmin - 150px),250px));width:var(--d);height:var(--d);border-radius:50%;position:relative;
   background:radial-gradient(circle at 50% 38%,#1a1c1f,#0c0d0f 70%);
   box-shadow:inset 0 3px 10px #000c,inset 0 -1px 0 #ffffff14,0 0 0 1px #ffffff12,0 0 0 6px #0000002e}
 .pp-well::before{content:'';position:absolute;left:12%;right:12%;top:50%;height:6px;margin-top:-3px;border-radius:3px;
@@ -113,6 +115,13 @@ const CSS=`
   background:linear-gradient(#4a1712,#2a0b08);box-shadow:0 3px 6px #000a,inset 0 1px 0 #ff8a7a40,0 0 0 1px #ff4b3e66}
 .pp-eb.on{color:#fff;background:linear-gradient(#ff6a55,#d8271a);transform:translateY(1px);box-shadow:0 1px 2px #000a,0 0 16px #ff4b3e,0 0 0 1px #fff}
 
+/* gear rocker: – / + under the e-brake */
+.pp-shift{display:flex;gap:8px;flex:none;align-self:stretch}
+.pp-right .pp-shift{margin-inline:var(--inset)}
+.pp-shift[hidden]{display:none}
+.pp-shift button{appearance:none;flex:1;height:clamp(28px,6vmin,38px);border-radius:12px;border:0;cursor:pointer;touch-action:none;
+  font:700 18px/1 BarlowC,Arial;color:#ffe2b8;background:linear-gradient(#3e2a10,#221505);box-shadow:0 3px 6px #000a,inset 0 1px 0 #ffc77a40,0 0 0 1px #ffae4566}
+.pp-shift button:active{color:#111;background:linear-gradient(#ffc76e,#e08a2a);transform:translateY(1px)}
 /* system buttons */
 .pp-sys{display:flex;gap:clamp(8px,2vmin,14px);justify-content:center;flex:none}
 .pp-sys button{appearance:none;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--pp-dim);
@@ -128,6 +137,7 @@ const CSS=`
   .pp-pedal b{font-size:13px}.pp-pedal span{font-size:9px}
   .pp-sys button i{width:28px;height:9px}
   .pp-eb{height:28px;font-size:10px}
+  .pp-shift button{height:26px;font-size:16px}
 }
 @media (orientation:portrait){
   .pp-wing{padding-top:6px}
@@ -177,6 +187,7 @@ function mount(opts){
     <div class="pp-screen-wrap"><div class="pp-bezel"><i class="pp-led" aria-hidden="true"></i><div class="pp-screen"></div></div></div>
     <div class="pp-wing pp-right">
       ${opts.ebrake?'<button type="button" class="pp-eb">E-BRAKE</button>':''}
+      ${opts.onShift?'<div class="pp-shift" hidden><button type="button" data-d="-1" aria-label="Shift down">–</button><button type="button" data-d="1" aria-label="Shift up">+</button></div>':''}
       <div class="pp-pedals">
         <div class="pp-pedal" data-p="brake"><b>0</b><div class="pp-track"><i class="pp-fill"></i><i class="pp-knob"></i></div><span>BRAKE</span></div>
         <div class="pp-seam" aria-hidden="true"></div>
@@ -202,6 +213,8 @@ function mount(opts){
     for(const ev of ['pointerup','pointercancel','lostpointercapture'])eb.addEventListener(ev,e=>{ebIds.delete(e.pointerId);sync();});
     eb.addEventListener('contextmenu',e=>e.preventDefault());
   }
+  const shiftEl=q('.pp-shift');
+  if(shiftEl)shiftEl.querySelectorAll('button').forEach(b=>b.addEventListener('pointerdown',e=>{opts.onShift(+b.dataset.d);buzz(15);opts.onTouch&&opts.onTouch();e.preventDefault();e.stopPropagation();},{passive:false}));
   let on=false;
   const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms);}catch(_){}};
 
@@ -238,7 +251,7 @@ function mount(opts){
   }
 
   el.addEventListener('pointerdown',e=>{
-    if(e.target.closest('.pp-sys,.pp-eb'))return;
+    if(e.target.closest('.pp-sys,.pp-eb,.pp-shift'))return;
     const pr=pedals.getBoundingClientRect(),lr=left.getBoundingClientRect();
     if(e.clientX>=pr.left-14&&e.clientX<=pr.right+14&&e.clientY>=pr.top-28&&e.clientY<=pr.bottom+28){
       const p={type:'pedal',kind:null,val:0,t:0};pedalSample(p,e.clientX,e.clientY);ptr.set(e.pointerId,p);buzz(p.kind==='brake'?12:6);
@@ -253,7 +266,7 @@ function mount(opts){
     const p=ptr.get(e.pointerId);if(!p)return;
     if(p.type==='pedal')pedalSample(p,e.clientX,e.clientY);
     else{
-      const reach=(opts.reach?opts.reach():100)*0.8;let dx=e.clientX-p.ox;
+      const reach=well.clientWidth*0.72*(opts.reach?opts.reach():100)/100;   /* travel scales with the (wider) well */ let dx=e.clientX-p.ox;
       if(Math.abs(dx)>reach){p.ox=e.clientX-Math.sign(dx)*reach;dx=Math.sign(dx)*reach;}   // origin follows, so reversing is instant
       const raw=dx/reach;p.v=Math.sign(raw)*Math.pow(Math.abs(raw),1.25);
       // Circular cap travel. Only horizontal displacement drives the car.
@@ -286,6 +299,7 @@ function mount(opts){
     setOn(v){on=!!v;el.classList.toggle('on',on);if(!on){ptr.clear();ebIds.clear();out.ebrake=false;eb&&eb.classList.remove('on');refresh();}place();},
     input(){return out;},
     // show or hide one system button (e.g. the gear buttons only with a manual gearbox)
+    showShifter(v){if(shiftEl)shiftEl.hidden=!v;},
     showButton(id,v){const b=el.querySelector(`.pp-sys [data-b="${id}"]`);if(b)b.style.display=v?'':'none';},
     // the car's actual (smoothed) pedal levels, 0..1
     render(gas,brake){
