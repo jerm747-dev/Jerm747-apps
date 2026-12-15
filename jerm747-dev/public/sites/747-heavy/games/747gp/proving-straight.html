@@ -107,7 +107,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 .card h1{margin:0;font:400 clamp(28px,6vmin,42px)/1 Heavy,BarlowC,Arial}
 .card h2{margin:4px 0 12px;font:700 12px BarlowC,Arial;letter-spacing:.28em;color:var(--accent)}
 .card p{margin:0 0 12px;font-size:13.5px;line-height:1.45;color:#cfd1cc}
-.card ul{margin:0 0 14px;padding-left:18px;font-size:13px;line-height:1.5;color:#cfd1cc}
+
 .big{display:block;width:100%;padding:14px;margin-top:8px;border-radius:10px;border:1px solid #fff;background:#fff;color:#000;
   font:400 20px Heavy,BarlowC,Arial;letter-spacing:.04em}
 .big.alt{background:transparent;color:#fff;border-color:#ffffff55}
@@ -125,8 +125,41 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 #ver{position:fixed;right:calc(10px + var(--sr));bottom:calc(4px + var(--sb));font:700 9px BarlowC,Arial;letter-spacing:.2em;color:#ffffff40;pointer-events:none;z-index:6}
 .go{display:grid;grid-template-columns:1fr 1fr;gap:8px}.go .big{margin-top:4px;font-size:17px}
 @media (orientation:portrait){.go{grid-template-columns:1fr}}
-@media (max-height:520px){.card{padding:12px 14px}.card p{font-size:12.5px;margin-bottom:8px}.card ul{font-size:12px;line-height:1.35;margin-bottom:8px}.card h2{margin-bottom:8px}}
-#load{font:700 12px BarlowC,Arial;letter-spacing:.2em;color:var(--dim);margin-top:10px;text-align:center}
+@media (max-height:520px){.card{padding:12px 14px}.card p{font-size:12.5px;margin-bottom:8px}.card h2{margin-bottom:8px}}
+#startP{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+#startP .card{overscroll-behavior:contain}
+#startP h2{font-size:11px;letter-spacing:.18em}
+.route span{color:var(--accent);padding:0 3px}
+#startP .opt{grid-template-columns:auto 1fr}
+#startP .seg button{letter-spacing:.04em;padding:10px 3px}
+#startP .go .big{padding:12px 5px;min-height:44px;font:700 16px/1.1 BarlowC,Arial,sans-serif;letter-spacing:.06em}
+#load:empty{display:none}
+#load{font:700 11px BarlowC,Arial;letter-spacing:.12em;color:var(--dim);margin:9px 0;text-align:center}
+.guide{border-top:1px solid #ffffff20;margin-top:10px}
+.guide>summary{min-height:44px}
+.guide:not([open]){margin-bottom:-8px}
+.driveTips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:start}
+.driveTips details{border-top:1px solid #ffffff20}
+.driveTips details:last-child{grid-column:1/-1}
+.guide summary{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:42px;cursor:pointer;
+  list-style:none;font:700 14px/1.15 BarlowC,Arial,sans-serif;color:#dbdcd9}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::after{content:'';width:6px;height:6px;flex:none;margin-right:4px;border:solid var(--accent);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.guide[open]>summary::after,.driveTips details[open] summary::after{transform:rotate(225deg)}
+.driveTips details[open] summary{color:var(--accent)}
+.driveTips p{font-size:13px;line-height:1.35}
+@media(max-width:420px){
+  #startP .opt{grid-template-columns:1fr;gap:5px}
+  .driveTips{column-gap:10px}
+  .driveTips summary{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:450px){
+  #startP h1{font-size:26px}
+  #startP h2,#startP .route,#startP .opt,#load{margin:4px 0}
+  #startP .go .big{font-size:14px}
+  .driveTips{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .driveTips details:last-child{grid-column:span 2}
+}
 @media (orientation:portrait){
   #steerZone{width:58%;height:55%}
   .opt{grid-template-columns:96px 1fr}.note{margin-left:104px}
@@ -212,20 +245,31 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
   <div class="card">
     <h1>Proving Straight</h1>
     <h2>747 GP · CINDER WYVERN · HANDLING TEST</h2>
-    <p>Five miles of flat-out straight to feel the throttle, the coast and the brakes, then two miles of chicanes that get tighter as you go: fast esses, a medium chicane, two tight ones and a sweeper.</p>
-    <ul>
-      <li><b>Gas and brake are sliders.</b> Higher on the pedal = more. Slide your thumb up and down, or across from gas to brake.</li>
-      <li><b>Let go of both to coast.</b> The G bar turns blue so you can see the car gliding.</li>
-      <li><b>Steer</b> by sliding left or right across the wheel. Lift to straighten up. Prefer tap-anywhere? Pick it under STEER STYLE in the menu (the circle under your thumb is then your full lock). The tyres hold the road like a slot car, and if you keep the wheel turned into a corner, the car turns a little harder for you.</li>
-      <li><b>E-BRAKE</b> (next to the brake, or E) bites far harder than the pedal: the rears lock and the nose dives on the springs. In a manual car, <b>– / +</b> shift down and up, right by the pedals.</li>
-      <li>Tap the controller icon to cycle between touch, Pocket Player and external controls. Tap again in external mode to bring touch controls back.<br>Buttons up top: <b>RESET</b> restarts the run, <b>VIEW</b> changes camera, <b>PAUSE</b> opens settings and pauses the run. <b>DOORS</b> shows up while you're stopped and swings the Model E's doors open.</li>
-      <li>Boards count down 300 / 200 / 100 m to each chicane, with a suggested corner speed up top.</li>
-      <li><b>Queen City frontstretch:</b> you start under the grandstand and pit road, and bleachers line the run to the finish. Rival Wyverns (low-poly) sit in the pit stalls.</li>
-    </ul>
+    <p class="route">5 miles flat out <span>·</span> 2 miles of tightening chicanes</p>
     <div class="opt"><label>CONTROLS</label><div class="seg" data-k="ctl"><button data-v="touch">TOUCH</button><button data-v="pocket">POCKET</button><button data-v="external">EXTERNAL</button></div></div>
-    <div class="go"><button class="big" id="goFull">DRIVE THE FULL 7 MILES</button>
-    <button class="big alt" id="goChi">CHICANES ONLY · ROLLING</button></div>
-    <div id="load">LOADING MODEL E…</div>
+    <div class="go"><button class="big" id="goFull">DRIVE 7 MILES</button>
+    <button class="big alt" id="goChi">CHICANES · ROLLING START</button></div>
+    <div id="load" role="status">LOADING CINDER WYVERN…</div>
+    <details class="guide">
+      <summary>Driving tips</summary>
+      <div class="driveTips">
+        <details name="driveTip"><summary>Gas · Brake · Coast</summary>
+          <p>Slide up for more gas or brake. Slide across to switch pedals. Lift off both to coast.</p>
+        </details>
+        <details name="driveTip"><summary>Steer · E-brake</summary>
+          <p>Slide left or right on the wheel or Pocket stick. Lift to center. Hold E-BRAKE for a harder stop.</p>
+        </details>
+        <details name="driveTip"><summary id="gearTip">Gears</summary>
+          <p id="shiftTip">Choose Manual on the Gearbox screen to use the − and + shift buttons.</p>
+        </details>
+        <details name="driveTip"><summary>Reset · View · Pause</summary>
+          <p>Reset restarts the run. View changes the camera. Pause opens settings. Tap the controller icon to switch controls.</p>
+        </details>
+        <details name="driveTip"><summary>Queen City · Frontstretch</summary>
+          <p>Start beside the grandstand and pit road. Watch for 300, 200 and 100 m boards before each chicane. The suggested speed appears up top.</p>
+        </details>
+      </div>
+    </details>
   </div>
 </div>
 
@@ -342,6 +386,12 @@ function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET));}catch(_){
 const QS=new URLSearchParams(location.search);
 if(QS.get('model')==='e')SET.model='e';
 const GEARBOX=(()=>{const t=QS.get('transmission')||(()=>{try{return localStorage.getItem('heavy-gp747trans');}catch(_){return null;}})();return t==='manual'?'manual':'auto';})();
+$('gearTip').textContent=GEARBOX==='manual'?'Manual · − / +':'Gears · Automatic';
+if(GEARBOX==='manual'){
+  $('shiftTip').textContent='Tap − to downshift or + to shift up beside the pedals. On a controller, use the left and right bumpers.';
+}else{
+  $('shiftTip').textContent='The car shifts for you. Choose Manual on the Gearbox screen to show − and + beside the pedals.';
+}
 function saveBest(){try{localStorage.setItem(SKEY+'-best',JSON.stringify(BEST));}catch(_){}}
 const ASSIST={off:0,low:0.18,med:0.33,high:0.5,auto:0.65}, STEERK={soft:0.8,normal:1,sharp:1.22}, REACH={short:95,mid:130,long:170};   // px of thumb travel to full lock (2026-12-15: wider circle)
 // 2026-12-15 corner assist: AUTO = the old default (it drives the bends for you); MED is about half of that.
@@ -921,13 +971,12 @@ function showPlayerModel(){
       MODEL.e.built={root,...buildModelE(root)};
     }
     const r=MODEL.e.built;CAR.body.add(r.root);CAR.cabin=r.cabin;CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;Object.assign(DOORS,{L:r.doors.L,R:r.doors.R,cfg:MODEL.e.E.fit.door,t:0});
-    $('load').textContent='MODEL E READY · CABIN 0.3.1 · '+Math.round(MODEL.e.tris/1000)+'K TRIS · DOORS: O OR THE DOORS BUTTON (WHILE STOPPED) · DRIVER: C';return;}
+    $('load').textContent='';return;}
   CAR.cabin=null;DOORS.L=DOORS.R=null;
   const M=SET.model==='low'&&MODEL.low?MODEL.low:MODEL.high;if(!M)return;
   for(const c of CAR.body.children.slice())CAR.body.remove(c);
   const r=assembleCar(M,CAR.body);CAR.spins=r.spins;CAR.fronts=r.fronts;CAR.ready=true;
-  const hi=MODEL.high?tri(MODEL.high.geo):0,lo=MODEL.low?tri(MODEL.low.geo):0;
-  $('load').textContent='CINDER WYVERN READY · '+(M===MODEL.high?'HIGH-POLY':'LOW-POLY')+(hi?' · HIGH '+Math.round(hi/1000)+'K':'')+(lo?' / LOW '+Math.round(lo/1000)+'K TRIS':'');}
+  $('load').textContent='';}
 // rival Wyverns (race LOD) parked nose-out in the pit stalls
 function parkRivals(){
   if(!MODEL.low||!QC.ready||QC.parked)return;QC.parked=true;
@@ -936,7 +985,7 @@ function parkRivals(){
 (async()=>{
   if(SET.model==='e'){try{await loadModelE();showPlayerModel();}catch(e){console.warn('model e',e);SET.model='high';}}
   try{await loadHigh();showPlayerModel();}
-  catch(e){console.warn('car model',e);$('load').textContent='USING STAND-IN CAR (MODEL DID NOT LOAD)';}
+  catch(e){console.warn('car model',e);$('load').textContent='MODEL UNAVAILABLE · USING BACKUP CAR';}
   try{await loadLow();showPlayerModel();parkRivals();}
   catch(e){console.warn('low-poly car',e);}
 })();
