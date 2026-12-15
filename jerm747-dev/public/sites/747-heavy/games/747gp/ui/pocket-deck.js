@@ -268,7 +268,7 @@ function mount(opts){
     else{
       const reach=well.clientWidth*0.72*(opts.reach?opts.reach():100)/100;   /* travel scales with the (wider) well */ let dx=e.clientX-p.ox;
       if(Math.abs(dx)>reach){p.ox=e.clientX-Math.sign(dx)*reach;dx=Math.sign(dx)*reach;}   // origin follows, so reversing is instant
-      const raw=dx/reach;p.v=Math.sign(raw)*Math.pow(Math.abs(raw),1.25);
+      const raw=dx/reach;p.v=opts.steerCurve?opts.steerCurve(raw):Math.sign(raw)*Math.pow(Math.abs(raw),1.25);
       // Circular cap travel. Only horizontal displacement drives the car.
       const dy=Math.max(-reach,Math.min(reach,e.clientY-p.oy));
       p.oy=e.clientY-dy;
