@@ -95,7 +95,7 @@ jobs:
 
       - name: Verify scoped account and publish changed files
         env:
-          FTP_HOST: ${{ secrets.GODADDY_FTP_HOST }}
+          FTP_HOST: ${{ secrets.GODADDY_PROD_FTP_HOST || secrets.GODADDY_FTP_HOST }}
           FTP_USER: ${{ secrets[format('GODADDY_{0}_FTP_USER', inputs.site == '747gp.com' && 'GP' || 'HEAVY')] }}
           FTP_PASSWORD: ${{ secrets[format('GODADDY_{0}_FTP_PASSWORD', inputs.site == '747gp.com' && 'GP' || 'HEAVY')] }}
           FTP_DIR: ${{ secrets[format('GODADDY_{0}_DIR', inputs.site == '747gp.com' && 'GP' || 'HEAVY')] }}
@@ -105,6 +105,13 @@ jobs:
           : "${FTP_HOST:?Missing GODADDY_FTP_HOST}" "${FTP_PASSWORD:?Missing production password}"
           if [[ "$FTP_USER" != "admin@$SITE" || "$FTP_DIR" != "/" ]]; then
             echo "::error::Expected the dedicated admin account for $SITE and its scoped root directory."
+            exit 1
+          fi
+          # Check the provider hostname before sending any credentials. Keep hostnames out of logs.
+          if ! timeout 30 openssl s_client -starttls ftp -connect "$FTP_HOST:21" \
+              -servername "$FTP_HOST" -verify_hostname "$FTP_HOST" -verify_return_error \
+              </dev/null >/dev/null 2>&1; then
+            echo "::error::FTPS on port 21 could not verify the server. Set GODADDY_PROD_FTP_HOST to the certificate-matching FTP hostname confirmed by your hosting provider (hostname only)."
             exit 1
           fi
           LFTP_PASSWORD="$FTP_PASSWORD" lftp --env-password -u "$FTP_USER" "$FTP_HOST" <<'LFTP'
