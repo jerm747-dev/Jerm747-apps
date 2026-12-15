@@ -65,5 +65,7 @@ Update this table as each venue moves through the pipeline.
 | Proving straight | done | done | done | yes, plus PS01 speed trap gantries (miles 1, 3, 4.5) and PS02 telemetry huts (`venues/proving-straight/props.js`) |
 | [Peachline](peachline.md) | done | | PL01-03 built | Ticket gate, three turn-one condos, water tower (`venues/atlanta/props.js`) |
 | [Coatl Canyon](coatl-canyon.md) | done | | CC01-06 built | Hacienda, gateway, food stalls, serpent, boulders, two pinnacles (`venues/coatl_canyon/props.js`) |
+| [Glenhaven](glenhaven.md) | done | | building | Layout placed as blocks: timing tower, two viewing platforms, three campsites, stone bridge (`venues/watkins_glen/venue.json`) |
+| [Coquina](coquina.md) | done | | CQ01 built, CQ02-05 building | Heritage monument is the Meshy model; marshal towers, tiki bars, fan stage and dock are blocks for now |
 | Shared kit | this PR | | | |
 | All other tracks | this PR | | | |

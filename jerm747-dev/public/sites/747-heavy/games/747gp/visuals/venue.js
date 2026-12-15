@@ -1,11 +1,13 @@
 // 747 Heavy. Only request the selected venue. Scenery never blocks the start.
 (() => {
   const sessions=new WeakMap(),scripts=new Map(),manifests=new Map();
-  const VENUES=['charlotte','test','vir','atlanta','coatl_canyon'],V='1340';
+  const VENUES=['charlotte','test','vir','atlanta','coatl_canyon','watkins_glen','daytona'],V='1341';
   const CLEAR={
     atlanta:[[-168,-354,28],[370,311,32]],
     coatl_canyon:[[-306,-58,32],[-166,-30,20],[-253,-36,13],[-232,-36,13],[0,724,22],[595,105,14],[415,363,14],
-      [464,644,14],[107,721,14],[427,545,32],[374,808,32]]
+      [464,644,14],[107,721,14],[427,545,32],[374,808,32]],
+    watkins_glen:[[67,-31,12],[621,-6,10],[-391,-1797,10],[563,-1587,7],[384,-1646,7],[257,-1693,7],[671,-873,14]],
+    daytona:[[93,-516,12],[0,-285,16],[131,-290,8],[246,-271,8],[0,140,16]]
   };
   function once(cache,key,start){
     if(!cache.has(key))cache.set(key,start().catch(e=>{cache.delete(key);throw e;}));
@@ -138,19 +140,24 @@
             prev=v;
           }break;
         }
+        default: {
+          // A Meshy prop whose model hasn't landed yet: a plain block of its rough size, so the layout can be judged.
+          const h=item.height||4,[w,d]=item.block||[item.length||h*.8,item.length?h*1.2:h*.8];
+          box(c,0,h/2,0,w,h,d);box(n,0,h+.15,0,w*1.04,.3,d*1.04);
+        }
       }
     }
     const positions=item=>Array.from({length:item.count||1},(_,i)=>base(item,i*(item.step||0)*L));
     // Meshy models stand on the ground, centred on their footprint, scaled to item.height (and item.span across X).
     // Their front is +Z, so they turn to face the track unless item.face says otherwise.
     function fit(p,item){
-      const k=item.height/(p.max[1]-p.min[1]),kx=item.span?item.span/(p.max[0]-p.min[0]):k;
+      const k=item.length?item.length/(p.max[0]-p.min[0]):item.height/(p.max[1]-p.min[1]),kx=item.span?item.span/(p.max[0]-p.min[0]):k;
       return new G.Matrix4().makeRotationY(((item.face??180)*Math.PI)/180).multiply(new G.Matrix4().makeScale(kx,k,k))
         .multiply(new G.Matrix4().makeTranslation(-(p.min[0]+p.max[0])/2,-p.min[1],-(p.min[2]+p.max[2])/2));
     }
     // This venue's packed Meshy props (venues/<id>/props.js). A prop with no model keeps its block placeholder.
     async function models(){
-      const wanted=new Set(cfg.props.filter(v=>v.height).map(v=>v.prop)),out={};
+      const wanted=new Set(cfg.props.filter(v=>v.height||v.length).map(v=>v.prop)),out={};
       if(!wanted.size)return out;
       try{await once(scripts,'venue:'+id,()=>loadScript('venues/'+id+'/props.js?v='+V));}
       catch(e){console.warn('Venue models not loaded, using blocks',id,e);return out;}
@@ -167,9 +174,10 @@
         for(const m of Object.values(M)){m.geo.dispose();for(const t of Object.values(m.mat))if(t?.isTexture)t.dispose();m.mat.dispose();}
         return null;
       }
-      const placed=new Map();
+      const placed=new Map(),where=group.userData.placed=[];   // where: every placement, for tuning tree clearings
       for(const item of cfg.props){
-        const m=item.height&&M[item.prop];
+        positions(item).forEach(f=>where.push({prop:item.prop,x:+f.elements[12].toFixed(1),z:+f.elements[14].toFixed(1)}));
+        const m=(item.height||item.length)&&M[item.prop];
         if(!m){positions(item).forEach((f,i)=>landmark(item,f,i));continue;}
         if(!placed.has(item.prop))placed.set(item.prop,[]);
         const local=fit(m,item);
