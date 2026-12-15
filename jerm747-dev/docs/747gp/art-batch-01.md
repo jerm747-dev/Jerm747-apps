@@ -4,6 +4,8 @@ One checklist of all the 2D art the per-track spec asks for: skies, skylines, cr
 
 **118 items** (some are sets: a billboard set of three counts once). Venues are in priority order. Concept images for the Meshy 3D props are not on this list; they are in each track file's asset table, under rows marked "3D Meshy".
 
+[Meshy Studio PR #5](https://github.com/jerm747-dev/meshy-studio/pull/5) contains 18 PNG masters for the first 11 checked items. A check marks artwork prepared for review. Game conversion and integration are tracked separately.
+
 ## How to deliver
 
 - Save each master as a PNG at the **Save master as** path in the `jerm747-dev/meshy-studio` repo (create the folders). Queen City uses its existing `B_Queen_City` folder; every other venue uses `C_Venues/<CODE>_<Name>/`.
@@ -29,14 +31,14 @@ Source folder: `meshy-studio/B_Queen_City/` · Game folder: `747gp/venues/charlo
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | QC-C01 | Crowd atlas, idle and cheering | 1024 x 256, left half idle, right half cheering, 4 rows x 10 seats, shirts in navy, yellow, white, red, teal | `B_Queen_City/05_Crowd/QC-C01_Crowd_Atlas.png` | `venues/charlotte/cards/crowd.webp` | `qcFans()` in race.html loads it in place of the canvas atlas; proving straight stands too |
-| ☐ | QC-C02 | Crowd shirt tint mask | Same layout as QC-C01, white = shirt | `B_Queen_City/05_Crowd/QC-C02_Crowd_Shirt_Mask.png` | `venues/charlotte/cards/crowd-mask.webp` | Optional: lets other venues retint QC-C01 |
-| ☐ | QC-C03 | Close-row spectator cards (eight people) | 512 px tall, full body, alpha | `B_Queen_City/05_Crowd/QC-C03_Front_Row_<1-8>.png` | `venues/charlotte/cards/fan-<1-8>.webp` | Front rows nearest the pit straight in the proving straight |
-| ☐ | QC-S01 | Sky dome, day | 8192 x 4096 master, scattered summer cumulus, warm haze band | `B_Queen_City/06_Sky/QC-S01_Dome_Day.png` | `venues/charlotte/sky/dome-day.webp` | GPSky cloud layer |
-| ☐ | QC-S02 | Sky dome, sunset | Same orientation as QC-S01 | `B_Queen_City/06_Sky/QC-S02_Dome_Sunset.png` | `venues/charlotte/sky/dome-sunset.webp` | GPSky, Day to Dusk |
-| ☐ | QC-S03 | Sky dome, night | City glow low in the Uptown direction | `B_Queen_City/06_Sky/QC-S03_Dome_Night.png` | `venues/charlotte/sky/dome-night.webp` | GPSky, night races under the floodlights |
-| ☐ | QC-S04 | Uptown skyline panorama (near) | 8192 x 1024, alpha, towers only in one 40 degree arc (Uptown direction, local +Z in `queen-city.js`), pine treeline everywhere else | `B_Queen_City/06_Sky/QC-S04_Skyline_Near.png` | `venues/charlotte/bg/skyline-near.webp` | Replaces the procedural Uptown in `GPOverlook` at distance; `buildRidges()` near layer |
-| ☐ | QC-S05 | Wooded hills panorama (far) | Low rolling Piedmont hills, blue haze | `B_Queen_City/06_Sky/QC-S05_Hills_Far.png` | `venues/charlotte/bg/skyline-far.webp` | `buildRidges()` far layer |
+| ☑ | QC-C01 | Crowd atlas, idle and cheering | 1024 x 256, left half idle, right half cheering, 4 rows x 10 seats, shirts in navy, yellow, white, red, teal | `B_Queen_City/05_Crowd/QC-C01_Crowd_Atlas.png` | `venues/charlotte/cards/crowd.webp` | `qcFans()` in race.html loads it in place of the canvas atlas; proving straight stands too |
+| ☑ | QC-C02 | Crowd shirt tint mask | Same layout as QC-C01, white = shirt | `B_Queen_City/05_Crowd/QC-C02_Crowd_Shirt_Mask.png` | `venues/charlotte/cards/crowd-mask.webp` | Optional: lets other venues retint QC-C01 |
+| ☑ | QC-C03 | Close-row spectator cards (eight people) | 512 px tall, full body, alpha | `B_Queen_City/05_Crowd/QC-C03_Front_Row_<1-8>.png` | `venues/charlotte/cards/fan-<1-8>.webp` | Front rows nearest the pit straight in the proving straight |
+| ☑ | QC-S01 | Sky dome, day | 8192 x 4096 master, scattered summer cumulus, warm haze band | `B_Queen_City/06_Sky/QC-S01_Dome_Day.png` | `venues/charlotte/sky/dome-day.webp` | GPSky cloud layer |
+| ☑ | QC-S02 | Sky dome, sunset | Same orientation as QC-S01 | `B_Queen_City/06_Sky/QC-S02_Dome_Sunset.png` | `venues/charlotte/sky/dome-sunset.webp` | GPSky, Day to Dusk |
+| ☑ | QC-S03 | Sky dome, night | City glow low in the Uptown direction | `B_Queen_City/06_Sky/QC-S03_Dome_Night.png` | `venues/charlotte/sky/dome-night.webp` | GPSky, night races under the floodlights |
+| ☑ | QC-S04 | Uptown skyline panorama (near) | 8192 x 1024, alpha, towers only in one 40 degree arc (Uptown direction, local +Z in `queen-city.js`), pine treeline everywhere else | `B_Queen_City/06_Sky/QC-S04_Skyline_Near.png` | `venues/charlotte/bg/skyline-near.webp` | Replaces the procedural Uptown in `GPOverlook` at distance; `buildRidges()` near layer |
+| ☑ | QC-S05 | Wooded hills panorama (far) | Low rolling Piedmont hills, blue haze | `B_Queen_City/06_Sky/QC-S05_Hills_Far.png` | `venues/charlotte/bg/skyline-far.webp` | `buildRidges()` far layer |
 
 ## Proving straight (`proving-straight`) · 3 items
 
@@ -57,7 +59,7 @@ Source folder: `meshy-studio/C_Venues/SH_Shared/` · Game folder: `747gp/venues/
 | ☐ | SH-C01 | Fictional sponsor billboard set (six designs in the 747 family: tyres, fuel, energy drink, watch, airline, oil) | 1024 x 384 each | `C_Venues/SH_Shared/03_Cards/SH-C01_Sponsor_Billboard_<1-6>.png` | `venues/_shared/cards/billboard-<1-6>.webp` | Any venue; each venue also gets one or two of its own |
 | ☐ | SH-C02 | Braking boards 300 / 200 / 100 | 256 x 512 each | `C_Venues/SH_Shared/03_Cards/SH-C02_Braking_Board_<300,200,100>.png` | `venues/_shared/cards/brake-<300,200,100>.webp` | Before every heavy braking zone |
 | ☐ | SH-C03 | Corner number boards 1 to 20 | 256 x 256 atlas | `C_Venues/SH_Shared/03_Cards/SH-C03_Corner_Numbers.png` | `venues/_shared/cards/corner-numbers.webp` | Marshal posts and corner entries |
-| ☐ | SH-C04 | Generic crowd atlas (two frames) | 1024 x 256 | `C_Venues/SH_Shared/03_Cards/SH-C04_Crowd_Atlas.png` | `venues/_shared/cards/crowd.webp` | Fallback when a venue has no crowd of its own |
+| ☑ | SH-C04 | Generic crowd atlas (two frames) | 1024 x 256 | `C_Venues/SH_Shared/03_Cards/SH-C04_Crowd_Atlas.png` | `venues/_shared/cards/crowd.webp` | Fallback when a venue has no crowd of its own |
 | ☐ | SH-C05 | Fence banner wraps (three designs) | 1024 x 128 | `C_Venues/SH_Shared/03_Cards/SH-C05_Fence_Banner_<1-3>.png` | `venues/_shared/cards/fence-banner-<1-3>.webp` | Catch fences and footbridges |
 | ☐ | SH-C06 | Flags on poles (747 GP flag, checkered, three fictional venue flags) | 256 x 512 | `C_Venues/SH_Shared/03_Cards/SH-C06_Flag_<name>.png` | `venues/_shared/cards/flag-<name>.webp` | Grandstand roofs, gantry |
 | ☐ | SH-C07 | Parked-car field (cars from above and 3/4 at distance) | 2048 x 256 strip | `C_Venues/SH_Shared/03_Cards/SH-C07_Parked_Cars.png` | `venues/_shared/cards/parked-cars.webp` | Car parks beyond 150 m |
@@ -72,7 +74,7 @@ Source folder: `meshy-studio/C_Venues/TC_747_Test_Circuit/` · Game folder: `747
 |---|---|---|---|---|---|---|
 | ☐ | TC-C01 | 747 brand billboard set (three) | 1024 x 384 | `C_Venues/TC_747_Test_Circuit/03_Cards/TC-C01_747_Billboard_<1-3>.png` | `venues/test/cards/billboard-<1-3>.webp` | Start straight, hairpin, back straight |
 | ☐ | TC-C02 | Runway markings and hazard chevrons | 1024 x 1024 tile, alpha | `C_Venues/TC_747_Test_Circuit/03_Cards/TC-C02_Runway_Marks.png` | `venues/test/cards/runway-marks.webp` | Painted on the disused runway beside the back straight |
-| ☐ | TC-C03 | Crowd atlas | 1024 x 256, two frames, 747 orange and white shirts, team staff in graphite | `C_Venues/TC_747_Test_Circuit/03_Cards/TC-C03_Crowd_Atlas.png` | `venues/test/cards/crowd.webp` | `qcFans()` |
+| ☑ | TC-C03 | Crowd atlas | 1024 x 256, two frames, 747 orange and white shirts, team staff in graphite | `C_Venues/TC_747_Test_Circuit/03_Cards/TC-C03_Crowd_Atlas.png` | `venues/test/cards/crowd.webp` | `qcFans()` |
 | ☐ | TC-S01 | Sky dome, day | Clear high sky with a few contrails | `C_Venues/TC_747_Test_Circuit/04_Sky/TC-S01_Dome_Day.png` | `venues/test/sky/dome-day.webp` | GPSky cloud layer |
 | ☐ | TC-S02 | Airfield skyline (near) | Hangars, a water tower and treeline in one arc, pine woods elsewhere | `C_Venues/TC_747_Test_Circuit/04_Sky/TC-S02_Skyline_Near.png` | `venues/test/bg/skyline-near.webp` | `buildRidges()` near |
 | ☐ | TC-S03 | Hills (far) | Low blue Piedmont ridges | `C_Venues/TC_747_Test_Circuit/04_Sky/TC-S03_Hills_Far.png` | `venues/test/bg/skyline-far.webp` | `buildRidges()` far |
@@ -85,7 +87,7 @@ Source folder: `meshy-studio/C_Venues/PR_Piedmont_Run/` · Game folder: `747gp/v
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
 | ☐ | PR-C01 | Country billboard set (two: feed store, BBQ) | 1024 x 384, fictional | `C_Venues/PR_Piedmont_Run/03_Cards/PR-C01_Billboard_<1-2>.png` | `venues/vir/cards/billboard-<1-2>.webp` | Start straight and the long back straight |
-| ☐ | PR-C02 | Crowd atlas | Casual: caps, plaid, sundresses | `C_Venues/PR_Piedmont_Run/03_Cards/PR-C02_Crowd_Atlas.png` | `venues/vir/cards/crowd.webp` | `qcFans()` at the small stands |
+| ☑ | PR-C02 | Crowd atlas | Casual: caps, plaid, sundresses | `C_Venues/PR_Piedmont_Run/03_Cards/PR-C02_Crowd_Atlas.png` | `venues/vir/cards/crowd.webp` | `qcFans()` at the small stands |
 | ☐ | PR-S01 | Sky dome, late afternoon | Warm, soft cumulus, golden haze | `C_Venues/PR_Piedmont_Run/04_Sky/PR-S01_Dome_Afternoon.png` | `venues/vir/sky/dome-day.webp` | GPSky |
 | ☐ | PR-S02 | Farmland panorama (near) | Pasture, tree lines, a far farmhouse and silo, no city | `C_Venues/PR_Piedmont_Run/04_Sky/PR-S02_Farmland_Near.png` | `venues/vir/bg/skyline-near.webp` | `buildRidges()` near |
 | ☐ | PR-S03 | Hills (far) | Gentle blue ridges | `C_Venues/PR_Piedmont_Run/04_Sky/PR-S03_Hills_Far.png` | `venues/vir/bg/skyline-far.webp` | `buildRidges()` far |
