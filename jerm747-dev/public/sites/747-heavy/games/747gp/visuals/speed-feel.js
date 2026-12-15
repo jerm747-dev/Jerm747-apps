@@ -4,8 +4,6 @@
  * cruising speed and climbs hard in the last stretch to top speed. From it:
  *   - wind streaks: soft rays above the horizon (one draw call)
  *   - edge blur: boosts the existing screen-edge motion blur in visuals/render.js (GPVisuals.motionBoost)
- *   - camera buzz: a fine, fast shake that grows near top speed
- *   - loose chase: the chase camera drifts and rolls a little, but always re-aims at the car
  *   - FOV: a few extra degrees on top of each page's own speed FOV
  *
  * Intensity OFF / LOW / HIGH is stored in localStorage (heavy-gp747speedfx) so every page shares it.
@@ -15,15 +13,15 @@
  *   const SFX = GPSpeedFeel.create(THREE, scene);
  *   each frame:  SFX.update(dt, speedFraction, {paused, speed})   // speed in m/s, for streak travel
  *   in the FOV target:  + SFX.fov(isHoodCam)
- *   after the page's camera.lookAt(target):  SFX.apply(camera, target, {hood})
+ *   after the page's camera.lookAt(target):  SFX.apply(camera)
  */
 (() => {
   'use strict';
   const KEY = 'heavy-gp747speedfx';
   const LEVELS = {
-    off:  { streaks: 0,   count: 0,  blur: 0,   buzz: 0,   sway: 0,   fov: 0 },
-    low:  { streaks: .055, count: 12, blur: .6, buzz: .01, sway: .01, fov: 3 },
-    high: { streaks: .10, count: 22, blur: 1.4, buzz: .02, sway: .02, fov: 6 }
+    off:  { streaks: 0,   count: 0,  blur: 0,   fov: 0 },
+    low:  { streaks: .055, count: 12, blur: .6, fov: 3 },
+    high: { streaks: .10, count: 22, blur: 1.4, fov: 6 }
   };
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function readLevel() {
@@ -35,7 +33,7 @@
   function create(T, scene, opts = {}) {
     const N = 22;
     let level = readLevel();
-    let k = 0, time = 0;
+    let k = 0;
     const lo = opts.from ?? .48, hi = opts.to ?? .96;   // speed fraction where the effects start / reach full
 
     // ---- wind streaks: quads in camera space, radial around the view axis, clear of the middle ----
@@ -105,11 +103,6 @@
       geo.attributes.fade.needsUpdate = true;
     }
 
-    // smooth pseudo-noise from a few sines (cheap, no per-frame random jitter)
-    const ph = Array.from({ length: 8 }, () => Math.random() * 100);
-    const n = (t, f, p) => Math.sin(t * f + ph[p]) * .6 + Math.sin(t * f * 1.73 + ph[p + 1]) * .4;
-    const right = new T.Vector3(), up = new T.Vector3();
-
     const api = {
       get level() { return level; },
       get k() { return k; },
@@ -119,31 +112,14 @@
         const L = LEVELS[level];
         const want = st.paused ? k : smooth(lo, hi, Math.max(0, frac || 0));
         k += (want - k) * Math.min(1, dt * 3);
-        if (!st.paused) time += dt;
         const vis = L.streaks > 0 && k > .01;
         mesh.visible = vis;
         if (vis && !st.paused) writeStreaks(st.speed || 0, dt, L.streaks * k, L.count);
         if (window.GPVisuals) GPVisuals.motionBoost = 1 + L.blur * k;
       },
       fov(hood) { return LEVELS[level].fov * k * (hood ? .6 : 1); },
-      // Call after the page aimed its camera. Moves it a little, then aims it back at the same target.
-      apply(camera, target, o = {}) {
-        const L = LEVELS[level];
-        if (L.buzz + L.sway > 0 && k > .005) {
-          camera.updateMatrixWorld();
-          right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1);
-          const kb = k * k;                       // buzz really arrives in the last stretch
-          const hood = !!o.hood;
-          const buzz = L.buzz * kb * (hood ? .007 : .03);
-          const sway = hood ? 0 : L.sway * k * .2;
-          const dx = n(time, 23, 0) * buzz + n(time, 1.3, 2) * sway;
-          const dy = n(time, 29, 1) * buzz * .8 + n(time, 1.9, 3) * sway * .35;
-          camera.position.addScaledVector(right, dx).addScaledVector(up, dy);
-          camera.lookAt(target);                  // stays locked on
-          const roll = n(time, 31, 4) * L.buzz * kb * (hood ? .004 : .006) + n(time, .9, 6) * L.sway * k * (hood ? .004 : .016);
-          camera.rotateZ(roll);
-        }
-        // streaks ride with the camera
+      apply(camera) {
+        // Follow the camera without modifying its pose.
         camera.updateMatrixWorld();
         // Project the level horizon into the current view, including hood pitch.
         const m=camera.matrixWorld.elements;

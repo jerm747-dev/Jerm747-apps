@@ -132,7 +132,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
   .opt{grid-template-columns:96px 1fr}.note{margin-left:104px}
 }
 </style>
-<link rel="stylesheet" href="ui/hud.css?v=3">
+<link rel="stylesheet" href="ui/hud.css?v=4">
 <link rel="stylesheet" href="ui/pause.css?v=1">
 <style>
 /* end-of-run results: pause-screen look, stats as big slanted chips */
@@ -174,7 +174,14 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
     <div class="sv"><b id="spd" class="hn">0</b><i id="gear">N</i></div>
     <div class="sl"><span id="unit" class="hl">MPH</span><span class="hl">Gear</span></div>
   </div>
-  <div id="btns"><button id="restartBtn" aria-label="Restart"><b>↺</b><small>RESET</small></button><button id="camBtn" aria-label="Camera"><b>◎</b><small>VIEW</small></button><button id="doorBtn" aria-label="Open or close the doors" hidden><b>⇡</b><small id="doorLbl">DOORS</small></button><button id="menuBtn" aria-label="Settings"><b>☰</b><small>MENU</small></button></div>
+  <div id="btns"><button id="restartBtn" aria-label="Restart"><b>↺</b><small>RESET</small></button><button id="camBtn" aria-label="Camera"><b>◎</b><small>VIEW</small></button><button id="doorBtn" aria-label="Open or close the doors" hidden><b>⇡</b><small id="doorLbl">DOORS</small></button></div>
+  <button id="ctlBtn" type="button" aria-label="Switch controls">
+    <svg aria-hidden="true" viewBox="0 0 26 16" width="25" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+      <path d="M7 2h12q3 0 4 5l1 5q.4 5-4 2l-3-3H9l-3 3q-4 3-4-2l1-5q1-5 4-5Z"/>
+      <path d="M6 7h4M8 5v4M17 8h.2M20 6h.2"/>
+    </svg><span id="ctlLabel">TOUCH</span>
+  </button>
+  <button id="menuBtn" aria-label="Pause and open settings"><i aria-hidden="true"></i>PAUSE</button>
 </div>
 
 <div id="steerZone"><div id="steerHint">STEER · DRAG ANYWHERE LEFT</div><div id="steerBar"><i id="steerActual"></i><i id="steerThumb"></i></div></div>
@@ -211,11 +218,11 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
       <li><b>Let go of both to coast.</b> The G bar turns blue so you can see the car gliding.</li>
       <li><b>Steer</b> by sliding left or right across the wheel. Lift to straighten up. Prefer tap-anywhere? Pick it under STEER STYLE in the menu (the circle under your thumb is then your full lock). The tyres hold the road like a slot car, and if you keep the wheel turned into a corner, the car turns a little harder for you.</li>
       <li><b>E-BRAKE</b> (next to the brake, or E) bites far harder than the pedal: the rears lock and the nose dives on the springs. In a manual car, <b>– / +</b> shift down and up, right by the pedals.</li>
-      <li>Buttons up top: <b>RESET</b> restarts the run, <b>VIEW</b> changes camera, <b>MENU</b> pauses. <b>DOORS</b> shows up while you're stopped and swings the Model E's doors open.</li>
+      <li>Tap the controller icon to cycle between touch, Pocket Player and external controls. Tap again in external mode to bring touch controls back.<br>Buttons up top: <b>RESET</b> restarts the run, <b>VIEW</b> changes camera, <b>PAUSE</b> opens settings and pauses the run. <b>DOORS</b> shows up while you're stopped and swings the Model E's doors open.</li>
       <li>Boards count down 300 / 200 / 100 m to each chicane, with a suggested corner speed up top.</li>
       <li><b>Queen City frontstretch:</b> you start under the grandstand and pit road, and bleachers line the run to the finish. Rival Wyverns (low-poly) sit in the pit stalls.</li>
     </ul>
-    <div class="opt"><label>CONTROLS</label><div class="seg" data-k="ctl"><button data-v="touch">TOUCH</button><button data-v="pocket">POCKET PLAYER</button></div></div>
+    <div class="opt"><label>CONTROLS</label><div class="seg" data-k="ctl"><button data-v="touch">TOUCH</button><button data-v="pocket">POCKET</button><button data-v="external">EXTERNAL</button></div></div>
     <div class="go"><button class="big" id="goFull">DRIVE THE FULL 7 MILES</button>
     <button class="big alt" id="goChi">CHICANES ONLY · ROLLING</button></div>
     <div id="load">LOADING MODEL E…</div>
@@ -246,7 +253,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
       <div class="opt"><label>STEER REACH</label><div class="seg" data-k="reach"><button data-v="short">SHORT</button><button data-v="mid">MID</button><button data-v="long">LONG</button></div></div>
       <div class="note">How far your thumb travels for full lock.</div>
       <div class="opt"><label>GAS PEDAL</label><div class="seg" data-k="pedal"><button data-v="slide">SLIDER</button><button data-v="tap">TAP = FULL</button></div></div>
-      <div class="opt"><label>CONTROLS</label><div class="seg" data-k="ctl"><button data-v="touch">TOUCH</button><button data-v="pocket">POCKET PLAYER</button></div></div>
+      <div class="opt"><label>CONTROLS</label><div class="seg" data-k="ctl"><button data-v="touch">TOUCH</button><button data-v="pocket">POCKET</button><button data-v="external">EXTERNAL</button></div></div>
       <div class="note">POCKET PLAYER wraps the track in the 747 GP handheld: thumb pad steers, and gas and brake are equal sliders side by side, so one thumb slides or rocks between them.</div>
       <div class="opt"><label>UNITS</label><div class="seg" data-k="units"><button data-v="mph">MPH</button><button data-v="kmh">KM/H</button></div></div>
     </div>
@@ -310,7 +317,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <script src="vendor/three-r128.min.js"></script>
 <script src="visuals/look.js"></script>
 <script src="visuals/render.js?v=2"></script>
-<script src="visuals/speed-feel.js?v=2"></script>
+<script src="visuals/speed-feel.js?v=3"></script>
 <script src="visuals/stand-crowd.js?v=1332"></script>
 <script src="visuals/sky.js"></script>
 <script src="ui/pocket-deck.js?v=7"></script>
@@ -405,7 +412,7 @@ const sun=new THREE.DirectionalLight(0xfff1d6,1.0);sun.position.set(-300,500,200
 // tone mapping. It never touches shadow settings; shadow code aims from SKYS.sunDir (and SKYS.onChange for time of day).
 const SKY_AT={morning:'morning',midday:'midday',golden:'golden'};
 const SKYS=window.GPSky?GPSky.create(THREE,renderer,scene,{sun,hemi,preset:SKY_AT[SET.sky]||'morning',sunIntensity:1.95,hemiIntensity:0.5}):null;
-// visuals/speed-feel.js: wind streaks, edge blur boost, top-speed buzz, looser chase cam, extra FOV (SPEED FX in View)
+// visuals/speed-feel.js: wind streaks, edge blur boost, extra FOV (SPEED FX in View)
 const SFX=window.GPSpeedFeel?GPSpeedFeel.create(THREE,scene):null;if(SFX)SET.speedfx=SFX.level;
 const renderLook=window.GPVisuals?GPVisuals.createRenderer(THREE,renderer,scene,camera):()=>renderer.render(scene,camera);
 // Sun shadows, set up the same way as race.html (PR 44): a 56 m box that follows the car, aimed from SKYS.sunDir.
@@ -1228,14 +1235,13 @@ function step(dt,inp){
   if(Math.abs(st.d)>lim){const side=Math.sign(st.d),into=Math.max(0,Math.sin(st.psi*side));
     st.d=side*lim;
     if(st.psi*side>0){
-      if(st.wallT<=0&&v>4){st.v*=1-Math.min(0.45,0.04+into*1.4);st.wallT=0.5;run.hits++;shake=Math.min(0.5,0.08+v*0.003+into*0.6);thud(v*(0.3+into*3));try{navigator.vibrate&&navigator.vibrate(35);}catch(_){}}
+      if(st.wallT<=0&&v>4){st.v*=1-Math.min(0.45,0.04+into*1.4);st.wallT=0.5;run.hits++;thud(v*(0.3+into*3));try{navigator.vibrate&&navigator.vibrate(35);}catch(_){}}
       st.psi=-side*0.01;st.yaw*=0.5;}
     st.v=Math.max(0,st.v-3.5*dt);}
   if(st.s>=END-8){st.s=END-8;st.v=0;}
 
   // ---- body on its springs: braking, cornering and the road surface feed the corners; their loads feed next step's grip ----
   CH.step(dt,st.aRaw,st.aLat,v,cornerS,cornerSurf);bodyPose();
-  if(CH.out.rumble>0.05)shake=Math.max(shake,CH.out.rumble*Math.min(1,v/30)*0.05);
   if(!(T.lockF&&T.lockR))st.spin+=v*dt;
   gearFor(v);
 
@@ -1274,8 +1280,8 @@ const orbitHeld=()=>[...pointers.values()].some(p=>p.type==='orbit');
 addEventListener('wheel',e=>{if(e.target.closest('.panel'))return;orbitInput(0,0,Math.exp(e.deltaY*0.001));},{passive:true});
 function refreshPedals(){let g=0,b=0;for(const p of pointers.values())if(p.type==='pedal'){if(p.kind==='gas')g=Math.max(g,p.val);else b=Math.max(b,p.val);}IN.gasT=g;IN.brakeT=b;}
 addEventListener('pointerdown',e=>{
-  if(e.target.closest('.panel,#btns,#ebrake,#shifter'))return;
-  if(SET.ctl==='pocket'){if(e.target.closest('#stage'))orbitStart(e);return;}   // Pocket: drag the game screen to look around
+  if(e.target.closest('.panel,#btns,#menuBtn,#ctlBtn,#ebrake,#shifter'))return;
+  if(SET.ctl==='pocket'||SET.ctl==='external'){if(e.target.closest('#stage'))orbitStart(e);return;}   // Pocket: drag the game screen to look around
   audioInit();
   const pr=pedalsEl.getBoundingClientRect();
   if(e.clientX>=pr.left-12&&e.clientY>=pr.top-30){
@@ -1315,8 +1321,10 @@ function endPointer(e){const p=pointers.get(e.pointerId);if(!p)return;pointers.d
   if(p.type==='orbit'){const now=performance.now();if(now-ORBIT.tapAt<300&&Math.hypot(e.clientX-p.x0,e.clientY-p.y0)<12)Object.assign(ORBIT,{yaw:0,pitch:0,zoom:1});ORBIT.tapAt=now;return;}
   if(p.type==='steer'){if(![...pointers.values()].some(q=>q.type==='steer')){IN.touchActive=false;IN.touchSteer=0;knob.style.display='none';stickEl.classList.remove('on');wheelFace.style.transform='';}}else refreshPedals();}
 addEventListener('pointerup',endPointer);addEventListener('pointercancel',endPointer);
+let releaseEBrake;
 { // e-brake: held while the finger is down
   const eb=$('ebrake'),ids=new Set(),sync=()=>{IN.ebT=ids.size?1:0;eb.classList.toggle('on',!!ids.size);};
+  releaseEBrake=()=>{ids.clear();sync();};
   eb.addEventListener('pointerdown',e=>{audioInit();ids.add(e.pointerId);try{eb.setPointerCapture(e.pointerId);}catch(_){}sync();try{navigator.vibrate&&navigator.vibrate(30);}catch(_){}e.preventDefault();},{passive:false});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])eb.addEventListener(ev,e=>{ids.delete(e.pointerId);sync();});
   eb.addEventListener('contextmenu',e=>e.preventDefault());
@@ -1330,14 +1338,34 @@ addEventListener('keydown',e=>{audioInit();if(KEYMAP[e.code]){IN[KEYMAP[e.code]]
 addEventListener('keyup',e=>{if(KEYMAP[e.code])IN[KEYMAP[e.code]]=0;if(e.key==='Shift')IN.kHalf=false;});
 // Pocket Player deck: its own pointers; the page only reads the result
 const POCKET=window.GPPocketDeck?GPPocketDeck.mount({stage:stageEl,
+  sysRight:[['doors','DOORS'],['start','PAUSE']],
   steerCurve:thumbSteer,
   reach:()=>(REACH[SET.reach]||130)/1.3,   // MID = 1x the well's own travel; SHORT / LONG scale it
   pedalValue:(kind,t)=>kind==='gas'&&SET.pedal==='tap'?1:0.15+0.85*t,
   onTouch:()=>{audioInit();document.body.classList.remove('pad');},
   ebrake:true,onShift:d=>{audioInit();shift(d);},
   buttons:{reset:()=>restart(run.mode),view:()=>cycleCam(),doors:()=>{if(DOORS.L)setDoors(!DOORS.want);},start:()=>toggleMenu()}}):null;
-function applyCtl(){const pk=SET.ctl==='pocket'&&!!POCKET;document.body.classList.toggle('pocket',pk);
-  if(POCKET){POCKET.setOn(pk);POCKET.showShifter(GEARBOX==='manual');}if(pk){pointers.clear();refreshPedals();IN.touchActive=false;IN.touchSteer=0;knob.style.display='none';}}
+const controlModes=POCKET?['touch','pocket','external']:['touch','external'];
+const controlLabels={touch:'Touch',pocket:'Pocket',external:'External'};
+function nextControl(){return controlModes[(controlModes.indexOf(SET.ctl)+1)%controlModes.length];}
+function applyCtl(){
+  if(!controlModes.includes(SET.ctl))SET.ctl='touch';
+  const pk=SET.ctl==='pocket';
+  // Don't carry held pedals, steering or camera drags into the next layout.
+  pointers.clear();refreshPedals();releaseEBrake();
+  IN.touchActive=false;IN.touchSteer=0;knob.style.display='none';
+  stickEl.classList.remove('on');wheelFace.style.transform='';
+  document.body.classList.remove('pad');
+  document.body.classList.toggle('pocket',pk);
+  document.body.classList.toggle('external',SET.ctl==='external');
+  if(POCKET){POCKET.setOn(pk);POCKET.showShifter(GEARBOX==='manual');}
+  $('ctlLabel').textContent=controlLabels[SET.ctl];
+  $('ctlBtn').setAttribute('aria-label',controlLabels[SET.ctl]+' controls. Switch to '+controlLabels[nextControl()]+' controls');
+  fitView();
+}
+$('ctlBtn').onclick=()=>{
+  SET.ctl=nextControl();applyCtl();saveSet();syncMenu();
+};
 let padPrev={};
 function readInput(){
   let steer=0,gas=IN.gasT,brake=IN.brakeT,digital=false,ebrake=!!(IN.ebT||IN.kE);
@@ -1465,7 +1493,7 @@ function audioUpdate(){
 
 // ======================= CAMERA =======================
 const CAMS=[{d:7.4,h:2.3,look:7,fov:58},{d:5.2,h:1.55,look:9,fov:64},{hood:true,eye:[0,1.01,1.14],look:40,fov:70},{hood:true,cockpit:true,eye:[.18,1.12,.94],look:40,fov:72}];
-let camIdx=+SET.cam||0,camYaw=0,camInit=false,shake=0;const camPos=new THREE.Vector3(),camLook=new THREE.Vector3();
+let camIdx=+SET.cam||0,camYaw=0,camInit=false;const camPos=new THREE.Vector3(),camLook=new THREE.Vector3();
 function cycleCam(){camIdx=(camIdx+1)%CAMS.length;SET.cam=String(camIdx);saveSet();syncMenu();camInit=false;}
 let inspectKey=false,inspectTouch=false,suppressCycle=false,holdTimer;
 const cameraButton=$('camBtn');
@@ -1509,13 +1537,11 @@ function updateCamera(dt,pos,h){
   const ky=1-Math.exp(-dt*12);
   camPos.set(want.x,camPos.y+(want.y-camPos.y)*ky,want.z);camLook.set(look.x,camLook.y+(look.y-camLook.y)*ky,look.z);
   camera.position.copy(camPos);
-  if(!c.hood&&shake>0.01){camera.position.x+=(Math.random()-.5)*shake*0.5;camera.position.y+=(Math.random()-.5)*shake*0.5;shake*=0.88;}
-  if(c.hood)shake*=.88;
   // speed feel: FOV opens with speed, and a hint of a push-back on hard acceleration
   const target=c.fov+(c.hood?5:15)*Math.pow(st.v/VTOP,1.3)+clamp(st.aLong*0.25,-3,2.5)+(SFX?SFX.fov(c.hood):0);
   camera.fov+=(target-camera.fov)*Math.min(1,dt*5);camera.updateProjectionMatrix();
   camera.lookAt(camLook);
-  if(SFX){SFX.update(dt,st.v/VTOP,{paused:run.paused,speed:st.v});SFX.apply(camera,camLook,{hood:c.hood});}
+  if(SFX){SFX.update(dt,st.v/VTOP,{paused:run.paused,speed:st.v});SFX.apply(camera);}
 }
 
 // ======================= HUD =======================
@@ -1633,7 +1659,7 @@ function tryFullscreen(){const el=document.documentElement;try{if(!document.full
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menuP').hidden&&$('startP').hidden&&$('resP').hidden)toggleMenu();});
 function fitView(){const w=viewW(),h=viewH();renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();sizeTrace();}
 addEventListener('resize',fitView);if(window.ResizeObserver)new ResizeObserver(fitView).observe(stageEl);
-syncMenu();applyCtl();sizeStick();fitView();
+applyCtl();syncMenu();sizeStick();
 
 // Wheels hang from the body, so undo the body's travel at each corner: the tyres stay on the road (and ride over kerbs)
 // while the body pitches, rolls and bounces on the springs above them.

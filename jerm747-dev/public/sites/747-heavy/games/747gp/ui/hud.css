@@ -1,5 +1,5 @@
 /* 747 GP · driving HUD (proving straight)
-   One 4-ish px unit (--u) that scales with the screen, an 8-unit safe margin,
+   Compact driving readouts with independently sized touch targets,
    slanted -4deg panels with a light engraved edge, two fonts:
    HudNum (Saira Condensed) for numbers, HudLabel (Chakra Petch italic) for labels.
    2026-12-15: every box has a fixed size, so changing text never makes it grow, shrink or hop.
@@ -10,9 +10,10 @@
 @font-face{font-family:HudLabel;src:url(fonts/chakra-petch-latin-500-italic.woff2) format('woff2');font-weight:500;font-style:italic;font-display:swap}
 
 #hud{position:absolute;inset:0;pointer-events:none;
-  --u:clamp(4px,1.1vmin,12px);--m:calc(var(--u)*2);
-  --lb:clamp(11px,1.7vmin,19px);--sv:clamp(13px,2.3vmin,26px);--tm:clamp(19px,3.8vmin,42px);
-  --sp:clamp(36px,7.6vmin,84px);--gr:clamp(21px,4.4vmin,48px);
+  --u:clamp(2.6px,.76vmin,8px);--m:clamp(8px,1.6vmin,18px);
+  --lb:clamp(9px,1.33vmin,15px);--sv:clamp(11px,1.75vmin,20px);--tm:clamp(15px,2.9vmin,32px);
+  --sp:clamp(27px,5.65vmin,64px);--gr:clamp(16px,3.3vmin,36px);
+  --pauseSpace:104px;
   --rpmH:calc(var(--u)*2.5 + 2px);
   --spdH:calc(var(--u)*2 + 2px + var(--sp)*.9 + var(--lb)*1.2);
   --hink:#f4f4f2;--hdim:#b9bcb6;--hlow:#6e716c}
@@ -22,7 +23,7 @@
   border:1px solid;border-color:rgba(255,255,255,.16) rgba(0,0,0,.35) rgba(0,0,0,.55) rgba(255,255,255,.07);
   transform:skewX(-4deg);font-variant-numeric:tabular-nums;color:var(--hink);
   text-shadow:0 1px 0 rgba(0,0,0,.75),0 -1px 0 rgba(255,255,255,.06)}
-.hl{font:italic 500 var(--lb)/1.2 HudLabel,BarlowC,Arial,sans-serif;letter-spacing:.12em;color:var(--hdim);text-transform:uppercase}
+.hl{font:italic 500 var(--lb)/1.2 HudLabel,BarlowC,Arial,sans-serif;letter-spacing:.06em;color:var(--hdim);text-transform:uppercase}
 .hn{font-family:HudNum,BarlowC,'Arial Narrow',Arial,sans-serif;font-weight:500}
 .hn small{font-size:.66em;color:var(--hdim);font-weight:400}
 
@@ -32,7 +33,7 @@
 .hr{display:grid;grid-template-columns:calc(var(--lb)*3.3) calc(var(--tm)*3.6);align-items:baseline;column-gap:var(--u)}
 #time{font-size:var(--tm);line-height:1.05}
 #bestT,#dist{font-size:var(--sv);line-height:1.3}
-#where{display:flex;flex-direction:column;gap:2px;width:min(44vw,calc(var(--u)*50))}
+#where{display:flex;flex-direction:column;gap:2px;width:min(40vw,calc(var(--lb)*15))}
 #where>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sec{color:var(--hink)}
 #next{font:italic 500 var(--lb)/1.25 HudLabel,BarlowC,Arial;letter-spacing:.08em;color:var(--accent)}
@@ -40,21 +41,34 @@
 
 /* ---- shift lights ---- */
 #rpmBar{display:flex;gap:calc(var(--u)*.5);padding:calc(var(--u)*.75) var(--u);
-  top:calc(var(--m) + var(--st));right:calc(var(--m) + var(--sr))}
+  top:calc(var(--m) + var(--st));right:calc(var(--m) + var(--sr) + var(--pauseSpace))}
 #rpmBar i{display:block;width:calc(var(--u)*1.5);height:var(--u);background:rgba(135,135,135,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
 #rpmBar i.g{background:#1d9e75}#rpmBar i.a{background:#ef9f27}#rpmBar i.r{background:#e24b4a}
 #rpmBar.flash i{background:#e24b4a;animation:hudShift .14s steps(2) infinite}
 @keyframes hudShift{50%{background:rgba(135,135,135,.38)}}
 
 /* ---- speed + gear ---- */
-#spdBox{top:calc(var(--m) + var(--st) + var(--rpmH) + var(--u));right:calc(var(--m) + var(--sr));text-align:right}
+#spdBox{top:calc(var(--m) + var(--st) + var(--rpmH) + var(--u));right:calc(var(--m) + var(--sr) + var(--pauseSpace));text-align:right}
 #spdBox .sv{display:flex;align-items:flex-end;justify-content:flex-end;gap:var(--u)}
 #spd{font-size:var(--sp);line-height:.9;width:3ch;text-align:right}
 #gear{font:italic 500 var(--gr)/1 HudLabel,BarlowC,Arial;color:var(--hink);width:1.3ch;text-align:center}
 #spdBox .sl{display:flex;justify-content:flex-end;gap:calc(var(--u)*2)}
 
 /* ---- buttons: same slant + engraved edge, still thumb-sized ---- */
-#btns{position:absolute;right:calc(var(--m) + var(--sr));top:calc(var(--m) + var(--st) + var(--rpmH) + var(--spdH) + var(--u)*2);display:flex;gap:var(--u);pointer-events:auto}
+#menuBtn,#ctlBtn{position:absolute;top:calc(var(--m) + var(--st));right:calc(var(--m) + var(--sr));
+  width:46px;height:44px;display:grid;place-content:center;justify-items:center;gap:5px;
+  color:#fff8ed;background:#101214b3;border:1px solid #ffffff60;border-radius:6px;
+  font:700 10px/1 BarlowC,Arial,sans-serif;letter-spacing:.06em;pointer-events:auto;touch-action:manipulation}
+#menuBtn i{width:13px;height:14px;border-inline:4px solid var(--accent)}
+#ctlBtn{right:calc(var(--m) + var(--sr) + 52px);text-transform:uppercase;font-size:9px;padding:0;letter-spacing:.02em}
+#ctlBtn svg{color:var(--accent)}
+#menuBtn:active,#ctlBtn:active{background:#854410}
+body.pocket #menuBtn{display:none}
+body.pocket #hud{--pauseSpace:52px}
+body.pocket #ctlBtn{right:var(--m)}
+body.external :is(#stick,#steerZone,#knob,#pedals,#ebrake,#shifter,#btns){display:none!important}
+body.pocket .pp-sys button.start{color:#ffc273}
+#btns{position:absolute;right:calc(var(--m) + var(--sr));top:calc(var(--m) + var(--st) + max(48px,var(--rpmH) + var(--spdH) + var(--u)*2));display:flex;gap:var(--u);pointer-events:auto}
 #btns button{width:44px;height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font-size:15px;line-height:1;border-radius:0;transform:skewX(-4deg);
   background:rgba(8,9,10,.2);border:1px solid;border-color:rgba(255,255,255,.16) rgba(0,0,0,.35) rgba(0,0,0,.55) rgba(255,255,255,.07)}
 #btns button:active{background:rgba(255,255,255,.16)}
@@ -63,16 +77,19 @@
 #btns button small{font:italic 500 9px/1 HudLabel,BarlowC,Arial;letter-spacing:.08em;color:var(--hink)}
 #btns button[hidden]{display:none}
 /* landscape: buttons go up on the top edge, left of the shift lights, so the right edge is free down to the pedals */
-@media (orientation:landscape){#btns{top:calc(var(--m) + var(--st));right:calc(var(--m) + var(--sr) + var(--u)*23 + 10px)}}
+@media (orientation:landscape) and (min-width:620px){
+  #btns{top:calc(var(--m) + var(--st));right:calc(var(--m) + var(--sr) + var(--pauseSpace) + max(80px,var(--u)*24))}
+  body.hud-sim #btns{right:calc(var(--m) + var(--sr) + var(--pauseSpace))}
+}
 
 /* ---- left side: telemetry gauges, slanted like everything else ---- */
 #tele{display:flex;flex-direction:column;gap:calc(var(--u)*.8)}
 #tele .trow{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*1.6)}
 #tele.off{display:none}
-#gTxt{font:500 var(--sv)/1 HudNum,BarlowC,Arial;letter-spacing:.04em;width:7.6em;white-space:nowrap}
-.bars{display:flex;gap:calc(var(--u)*1.5);align-items:flex-end}
+#gTxt{font:500 var(--sv)/1 HudNum,BarlowC,Arial;letter-spacing:.04em;width:6.6em;white-space:nowrap}
+.bars{display:flex;gap:var(--u);align-items:flex-end}
 .vb{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.5)}
-.vb>div{position:relative;width:var(--u);height:calc(var(--u)*8);background:rgba(135,135,135,.38);
+.vb>div{position:relative;width:var(--u);height:calc(var(--u)*7);background:rgba(135,135,135,.38);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 1px rgba(0,0,0,.4)}
 .vb>div>i{position:absolute;left:0;right:0;bottom:0;height:0}
 .vb>div>em{position:absolute;left:-2px;right:-2px;top:50%;height:1px;background:rgba(255,255,255,.55)}
@@ -80,15 +97,18 @@
 #tFill{background:var(--accent)}#bFill{background:var(--brake)}
 #assistTag{color:var(--hlow);transition:color .15s}
 #assistTag.on{color:#8fe0ff}
-#trace{width:100%;height:calc(var(--u)*5);display:block;background:rgba(255,255,255,.04)}
+#trace{width:100%;height:calc(var(--u)*4);display:block;background:rgba(255,255,255,.04)}
 
 /* ---- SIM CENTER layout ---- */
 body.hud-sim #rpmBar{right:auto;left:50%;transform:translateX(-50%) skewX(-4deg)}
-body.hud-sim #rpmBar i{width:calc(var(--u)*2.6)}
+body.hud-sim #rpmBar i{width:calc(var(--u)*2.2)}
 body.hud-sim #spdBox{top:auto;right:auto;left:50%;bottom:calc(var(--m) + var(--sb) + var(--u)*5);transform:translateX(-50%) skewX(-4deg);text-align:center}
 body.hud-sim #spdBox .sv,body.hud-sim #spdBox .sl{justify-content:center}
-body.hud-sim #btns{top:calc(var(--m) + var(--st));right:calc(var(--m) + var(--sr))}
 @media (orientation:portrait){
   body.hud-sim #spdBox{bottom:calc(var(--sb) + var(--pedH,clamp(170px,40vmin,300px)) + 14px + 46px + var(--m)*2)}
 }
-body.pocket.hud-sim #spdBox{bottom:var(--m)}
+body.pocket.hud-sim #spdBox,body.external.hud-sim #spdBox{bottom:var(--m)}
+@media(max-width:360px){
+  body.hud-sim #rpmBar i{width:calc(var(--u)*1.55)}
+  #btns button{width:40px}
+}
