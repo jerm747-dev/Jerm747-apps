@@ -1,0 +1,11 @@
+{
+  "id":"monticello",
+  "palette":{"navy":"#2a3036","yellow":"#b8743a","concrete":"#e6e1d8","steel":"#8d969b"},
+  "props":[
+    {"prop":"CV01","s":0.02,"side":"left","offset":55,"height":9},
+    {"prop":"CV04","s":0.08,"side":"left","offset":36,"height":4.5},
+    {"prop":"CV03","s":0.035,"side":"right","offset":40,"height":9},
+    {"prop":"CV02","s":0.55,"side":"left","offset":60,"length":20},
+    {"prop":"CV05","s":0.75,"side":"left","offset":50,"height":6}
+  ]
+}

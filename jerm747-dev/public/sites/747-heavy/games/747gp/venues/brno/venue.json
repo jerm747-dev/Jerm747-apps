@@ -1,0 +1,12 @@
+{
+  "id":"brno",
+  "palette":{"navy":"#24323d","yellow":"#c8402e","concrete":"#ece8e0","steel":"#98a1a6"},
+  "props":[
+    {"prop":"MR04","s":0.008,"side":"left","offset":40,"height":20},
+    {"prop":"MR05","s":0.97,"side":"left","offset":55,"count":3,"step":0.006,"length":16,"face":90},
+    {"prop":"MR01","s":0.035,"side":"right","offset":45,"length":12},
+    {"prop":"MR01","s":0.3,"side":"right","offset":45,"length":12},
+    {"prop":"MR02","s":0.55,"side":"right","offset":170,"height":16},
+    {"prop":"MR03","s":0.45,"side":"left","offset":120,"height":25}
+  ]
+}

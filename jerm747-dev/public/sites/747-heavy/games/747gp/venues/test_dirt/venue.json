@@ -1,0 +1,10 @@
+{
+  "id":"test_dirt",
+  "models":"dirt",
+  "palette":{"navy":"#3b2a20","yellow":"#c46a33","concrete":"#e4d6c0","steel":"#8a7f74"},
+  "props":[
+    {"prop":"DT02","s":0.015,"side":"left","offset":28,"height":3.2,"face":90},
+    {"prop":"DT03","s":0.0,"side":"right","offset":16,"height":5,"block":[2.5,2.5]},
+    {"prop":"DT01","s":0.05,"side":"right","offset":13,"count":18,"step":0.05,"length":2.6}
+  ]
+}
