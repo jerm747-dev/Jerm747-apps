@@ -1,11 +1,14 @@
 // Packs Meshy Studio prop GLBs into one JS file for the proving straight, with game-sized textures.
-// usage: node pack-props.mjs <out.js> <name=file.glb@texSize[@maxTris]> ...
+// usage: node pack-props.mjs [--venue=<trackId>] <out.js> <name=file.glb@texSize[@maxTris]> ...
+// With --venue the file fills window.__VENUE_PROPS[<trackId>] (venues/<trackId>/props.js, loaded by visuals/venue.js)
+// instead of window.__QC_PROPS.
 import fs from 'fs';
 import sharp from 'sharp';
 import { MeshoptSimplifier as S } from 'meshoptimizer';
 await S.ready; S.useExperimentalFeatures = true;
 
-const [out, ...jobs] = process.argv.slice(2);
+const args = process.argv.slice(2), venue = (args.find(a => a.startsWith('--venue=')) || '').slice(8);
+const [out, ...jobs] = args.filter(a => !a.startsWith('--'));
 function readGLB(buf) {
   const jl = buf.readUInt32LE(12), js = JSON.parse(buf.subarray(20, 20 + jl).toString()), bs = 20 + jl + 8;
   const P = js.meshes[0].primitives[0], A = js.accessors, bv = js.bufferViews;
@@ -58,6 +61,9 @@ for (const job of jobs) {
   res[name] = { b: glb.toString('base64'), min: m.min.map(v => +v.toFixed(4)), max: m.max.map(v => +v.toFixed(4)), maps: ['base', m.mr && 'mr', m.normal && 'normal'].filter(Boolean) };
   lines.push(`${name}: ${before} -> ${m.icount / 3} tris, ${T}px, ${(glb.length / 1e6).toFixed(2)} MB`);
 }
-fs.writeFileSync(out, `// Queen City props generated in Meshy Studio (meshy-studio/output/747GP), packed by pack-props.mjs.\n` +
-  `window.__QC_PROPS=Object.assign(window.__QC_PROPS||{},${JSON.stringify(res)});\n`);
+fs.writeFileSync(out, venue
+  ? `// ${venue} venue props generated in Meshy Studio (meshy-studio/output/50_Venue_Props), packed by pack-props.mjs.\n` +
+    `(window.__VENUE_PROPS=window.__VENUE_PROPS||{})[${JSON.stringify(venue)}]=${JSON.stringify(res)};\n`
+  : `// Queen City props generated in Meshy Studio (meshy-studio/output/747GP), packed by pack-props.mjs.\n` +
+    `window.__QC_PROPS=Object.assign(window.__QC_PROPS||{},${JSON.stringify(res)});\n`);
 console.log(lines.join('\n') + `\nwrote ${out} ${(fs.statSync(out).size / 1e6).toFixed(2)} MB`);

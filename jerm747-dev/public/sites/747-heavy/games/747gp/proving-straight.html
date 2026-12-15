@@ -824,6 +824,22 @@ async function buildQCProps(){
   QC.props=Object.keys(M).length;
 }
 loadScript('qc/kit.js').then(buildQueenCity).then(buildQCProps).catch(e=>console.warn('Queen City not loaded',e));
+// ---- proving straight furniture from Meshy (venues/proving-straight/props.js): speed trap gantries and telemetry huts ----
+const PS_TRAPS=[1*MI+25,3*MI+25,4.5*MI+25];   // just past the mile boards; mile 5 already carries the CHICANES gantry
+async function buildPSProps(){
+  await loadScript('venues/proving-straight/props.js?v=1340');
+  const PR=(window.__VENUE_PROPS||{})['proving-straight']||{},M={};
+  for(const k of ['PS01','PS02'])if(PR[k]){try{M[k]=await propModel(PR[k]);}catch(e){console.warn('prop',k,e);}}
+  delete window.__VENUE_PROPS['proving-straight'];
+  const add=(name,mats)=>{if(!M[name])return;for(const m of mats){const o=new THREE.Mesh(M[name].geo,M[name].mat);o.matrixAutoUpdate=false;o.matrix.copy(m);o.castShadow=true;trackG.add(o);}};
+  // gantry: stretched across both walls (the model's 16 m span is narrower than the road), 7.5 m tall, panel toward the cars
+  if(M.PS01){const G=M.PS01,span=2*WALL+2.4,k=7.5/(G.max[1]-G.min[1]),kx=span/(G.max[0]-G.min[0]);
+    add('PS01',PS_TRAPS.map(s=>{const p=world(s,0);return new THREE.Matrix4().makeTranslation(p.x,0,p.z).multiply(new THREE.Matrix4().makeRotationY(p.th+Math.PI))
+      .multiply(new THREE.Matrix4().makeScale(kx,k,k)).multiply(new THREE.Matrix4().makeTranslation(-(G.min[0]+G.max[0])/2,-G.min[1],-(G.min[2]+G.max[2])/2));}));}
+  // huts: just past each trap on the right verge, and one where the straight ends at the finish
+  add('PS02',[...PS_TRAPS.map(s=>propAt(s+30,WALL+7,'track')),propAt(FIN+40,WALL+9,'track')].map(m=>m.multiply(propLocal(M.PS02,6.5))));
+}
+buildPSProps().catch(e=>console.warn('proving straight props not loaded',e));
 async function parseStaticGLB(buf,maps){   // maps: order of the embedded images (default base + normal)
   const dv=new DataView(buf),jl=dv.getUint32(12,true);
   const js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),bs=20+jl+8,bv=js.bufferViews,a=js.accessors;

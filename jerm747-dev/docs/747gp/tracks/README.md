@@ -60,8 +60,10 @@ Update this table as each venue moves through the pipeline.
 | Track | List | Concepts | 3D | In game |
 |---|---|---|---|---|
 | [Queen City](queen-city.md) | done | crowd and sky masters pending | tunnel needs pass 2 | Race garage kit + selected Meshy props, shared procedural spectators. Mobile review pending |
-| [747 Test Circuit](747-test-circuit.md) | done | airfield layout under review | initial shapes | Tower, hangars, runway, windsocks, fin and radar |
-| [Piedmont Run](piedmont-run.md) | done | estate layout under review | initial shapes | Lodge, oak, barn, silos, bales and fences |
-| Proving straight | done | done | done | yes |
+| [747 Test Circuit](747-test-circuit.md) | done | airfield layout under review | TC01-05 built | Meshy tower, fin, radar, windsocks and fuel bowsers (`venues/test/props.js`); hangars and runway still blocks |
+| [Piedmont Run](piedmont-run.md) | done | estate layout under review | PR01-05 built | Meshy lodge, barn, silos, hay bales and giant oak (`venues/vir/props.js`); fences still blocks |
+| Proving straight | done | done | done | yes, plus PS01 speed trap gantries (miles 1, 3, 4.5) and PS02 telemetry huts (`venues/proving-straight/props.js`) |
+| [Peachline](peachline.md) | done | | PL01-03 built | Ticket gate, three turn-one condos, water tower (`venues/atlanta/props.js`) |
+| [Coatl Canyon](coatl-canyon.md) | done | | CC01-06 built | Hacienda, gateway, food stalls, serpent, boulders, two pinnacles (`venues/coatl_canyon/props.js`) |
 | Shared kit | this PR | | | |
 | All other tracks | this PR | | | |

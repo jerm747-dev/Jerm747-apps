@@ -2,11 +2,11 @@
   "id":"vir",
   "palette":{"navy":"#234438","yellow":"#a2382d","concrete":"#ffefd1","steel":"#797f79"},
   "props":[
-    {"prop":"PR01","s":0.013,"side":"left","offset":41},
-    {"prop":"PR02","s":0.581,"side":"right","offset":50},
-    {"prop":"PR03","s":0.585,"side":"right","offset":51},
-    {"prop":"PR04","s":0.564,"side":"right","offset":35,"count":3,"step":0.012},
-    {"prop":"PR05","s":0.163,"side":"left","offset":35},
+    {"prop":"PR01","s":0.013,"side":"left","offset":41,"height":10.5},
+    {"prop":"PR02","s":0.581,"side":"right","offset":50,"height":10},
+    {"prop":"PR03","s":0.585,"side":"right","offset":51,"height":16},
+    {"prop":"PR04","s":0.564,"side":"right","offset":35,"count":3,"step":0.012,"height":2.9},
+    {"prop":"PR05","s":0.163,"side":"left","offset":35,"height":17},
     {"prop":"PR-K01","s":0.542,"side":"right","offset":26,"length":430},
     {"prop":"PR-K01","s":0.031,"side":"left","offset":27,"length":280}
   ]

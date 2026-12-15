@@ -1,0 +1,9 @@
+{
+  "id":"atlanta",
+  "palette":{"navy":"#2b2f3a","yellow":"#f29b6b","concrete":"#e6ddd0","steel":"#9aa3a8"},
+  "props":[
+    {"prop":"PL01","s":0.0,"side":"out","offset":125,"height":6.2},
+    {"prop":"PL03","s":0.14,"side":"out","offset":48,"count":3,"step":0.035,"height":17},
+    {"prop":"PL02","s":0.42,"side":"out","offset":130,"height":40}
+  ]
+}

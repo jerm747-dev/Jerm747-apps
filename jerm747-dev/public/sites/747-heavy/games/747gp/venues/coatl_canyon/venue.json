@@ -1,0 +1,13 @@
+{
+  "id":"coatl_canyon",
+  "palette":{"navy":"#3a2a22","yellow":"#c8552b","concrete":"#e9d6b4","steel":"#8b7b6a"},
+  "props":[
+    {"prop":"CC01","s":0.02,"side":"left","offset":55,"height":14},
+    {"prop":"CC03","s":0.06,"side":"left","offset":30,"height":8},
+    {"prop":"CC04","s":0.035,"side":"left","offset":34,"count":2,"step":0.006,"height":3.2},
+    {"prop":"CC02","s":0.66,"side":"right","offset":32,"height":12},
+    {"prop":"CC05","s":0.3,"side":"right","offset":24,"count":4,"step":0.11,"height":5},
+    {"prop":"CC06","s":0.5,"side":"right","offset":120,"height":30},
+    {"prop":"CC06","s":0.56,"side":"left","offset":95,"height":34,"face":40}
+  ]
+}
