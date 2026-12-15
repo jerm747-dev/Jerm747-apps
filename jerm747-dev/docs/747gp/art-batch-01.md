@@ -14,6 +14,8 @@ One checklist of all the 2D art the per-track spec asks for: skies, skylines, cr
 
 [Meshy Studio PR #11](https://github.com/jerm747-dev/meshy-studio/pull/11) adds seven entries each for Coatl Canyon and Glenhaven plus five shared vegetation cards. [Compare the two venues and 21 PNG masters](https://github.com/jerm747-dev/meshy-studio/blob/734ec0f1717f5a2d49322cd9c197e70a37af836b/C_Venues/747GP_Venue_Art_05.jpg).
 
+[Meshy Studio PR #12](https://github.com/jerm747-dev/meshy-studio/pull/12) adds Coquina, Crown Valley and Kasumi plus six shared plant cards. [Compare the three venues and 29 PNG masters](https://github.com/jerm747-dev/meshy-studio/blob/a3bc794e237f74eb66dbe49d2a3a374af78e7560/C_Venues/747GP_Venue_Art_06.jpg).
+
 ## How to deliver
 
 - Save each master as a PNG at the **Save master as** path in the `jerm747-dev/meshy-studio` repo (create the folders). Queen City uses its existing `B_Queen_City` folder; every other venue uses `C_Venues/<CODE>_<Name>/`.
@@ -148,13 +150,13 @@ Source folder: `meshy-studio/C_Venues/CQ_Coquina/` · Game folder: `747gp/venues
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | CQ-C01 | Billboard set (two: surf shop, sunscreen) | 1024 x 384, fictional | `C_Venues/CQ_Coquina/03_Cards/CQ-C01_Billboard_<1-2>.png` | `venues/daytona/cards/billboard-<1-2>.webp` | Backstretch, turns |
-| ☐ | CQ-C02 | Crowd atlas | Tank tops, sun hats, coral and white | `C_Venues/CQ_Coquina/03_Cards/CQ-C02_Crowd_Atlas.png` | `venues/daytona/cards/crowd.webp` | `qcFans()` |
-| ☐ | CQ-S01 | Sky dome, coastal afternoon | Towering cumulus building inland, clear toward the sea | `C_Venues/CQ_Coquina/04_Sky/CQ-S01_Dome_Day.png` | `venues/daytona/sky/dome-day.webp` | GPSky |
-| ☐ | CQ-S02 | Sky dome, sunset | Pink and violet | `C_Venues/CQ_Coquina/04_Sky/CQ-S02_Dome_Sunset.png` | `venues/daytona/sky/dome-sunset.webp` | GPSky |
-| ☐ | CQ-S03 | Beachfront panorama (near) | Palms all round; beachfront hotel blocks in one 50 degree arc (east); a red-brick lighthouse far south | `C_Venues/CQ_Coquina/04_Sky/CQ-S03_Beachfront_Near.png` | `venues/daytona/bg/skyline-near.webp` | `buildRidges()` near |
-| ☐ | CQ-S04 | Ocean horizon (far) | Flat sea-haze line to the east, flat scrubland inland | `C_Venues/CQ_Coquina/04_Sky/CQ-S04_Ocean_Far.png` | `venues/daytona/bg/skyline-far.webp` | `buildRidges()` far |
-| ☐ | CQ-G01 | Sand and shell ground | 1024 seamless | `C_Venues/CQ_Coquina/05_Ground/CQ-G01_Sand_Shell.png` | `venues/daytona/ground/sand-shell.jpg` | Infield paths, lake shore |
+| ☑ | CQ-C01 | Billboard set (two: surf shop, sunscreen) | 1024 x 384, fictional | `C_Venues/CQ_Coquina/03_Cards/CQ-C01_Billboard_<1-2>.png` | `venues/daytona/cards/billboard-<1-2>.webp` | Backstretch, turns |
+| ☑ | CQ-C02 | Crowd atlas | Tank tops, sun hats, coral and white | `C_Venues/CQ_Coquina/03_Cards/CQ-C02_Crowd_Atlas.png` | `venues/daytona/cards/crowd.webp` | `qcFans()` |
+| ☑ | CQ-S01 | Sky dome, coastal afternoon | Towering cumulus building inland, clear toward the sea | `C_Venues/CQ_Coquina/04_Sky/CQ-S01_Dome_Day.png` | `venues/daytona/sky/dome-day.webp` | GPSky |
+| ☑ | CQ-S02 | Sky dome, sunset | Pink and violet | `C_Venues/CQ_Coquina/04_Sky/CQ-S02_Dome_Sunset.png` | `venues/daytona/sky/dome-sunset.webp` | GPSky |
+| ☑ | CQ-S03 | Beachfront panorama (near) | Palms all round; beachfront hotel blocks in one 50 degree arc (east); a red-brick lighthouse far south | `C_Venues/CQ_Coquina/04_Sky/CQ-S03_Beachfront_Near.png` | `venues/daytona/bg/skyline-near.webp` | `buildRidges()` near |
+| ☑ | CQ-S04 | Ocean horizon (far) | Flat sea-haze line to the east, flat scrubland inland | `C_Venues/CQ_Coquina/04_Sky/CQ-S04_Ocean_Far.png` | `venues/daytona/bg/skyline-far.webp` | `buildRidges()` far |
+| ☑ | CQ-G01 | Sand and shell ground | 1024 seamless | `C_Venues/CQ_Coquina/05_Ground/CQ-G01_Sand_Shell.png` | `venues/daytona/ground/sand-shell.jpg` | Infield paths, lake shore |
 
 ## Crown Valley Motor Club (`monticello`) · 5 items
 
@@ -162,11 +164,11 @@ Source folder: `meshy-studio/C_Venues/CV_Crown_Valley/` · Game folder: `747gp/v
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | CV-C01 | Club signage set (three: clubhouse, paddock, corner names) | 1024 x 384, minimal black and white, fictional crest | `C_Venues/CV_Crown_Valley/03_Cards/CV-C01_Club_Signs.png` | `venues/monticello/cards/club-<1-3>.webp` | Paddock, clubhouse, corners |
-| ☐ | CV-C02 | Member crowd atlas | Sparse: 50 % empty seats, smart casual | `C_Venues/CV_Crown_Valley/03_Cards/CV-C02_Crowd_Atlas.png` | `venues/monticello/cards/crowd.webp` | Clubhouse terrace and the one bleacher |
-| ☐ | CV-S01 | Sky dome, early summer | Fresh blue, fair-weather cumulus | `C_Venues/CV_Crown_Valley/04_Sky/CV-S01_Dome_Day.png` | `venues/monticello/sky/dome-day.webp` | GPSky |
-| ☐ | CV-S02 | Foothills (near) | Wooded hills, meadows, a barn roof or two | `C_Venues/CV_Crown_Valley/04_Sky/CV-S02_Foothills_Near.png` | `venues/monticello/bg/skyline-near.webp` | `buildRidges()` near |
-| ☐ | CV-S03 | Catskill ridges (far) | Taller layered blue ridges than Piedmont | `C_Venues/CV_Crown_Valley/04_Sky/CV-S03_Catskills_Far.png` | `venues/monticello/bg/skyline-far.webp` | `buildRidges()` far |
+| ☑ | CV-C01 | Club signage set (three: clubhouse, paddock, corner names) | 1024 x 384, minimal black and white, fictional crest | `C_Venues/CV_Crown_Valley/03_Cards/CV-C01_Club_Signs_<1-3>.png` | `venues/monticello/cards/club-<1-3>.webp` | Paddock, clubhouse, corners |
+| ☑ | CV-C02 | Member crowd atlas | Sparse: 50 % empty seats, smart casual | `C_Venues/CV_Crown_Valley/03_Cards/CV-C02_Crowd_Atlas.png` | `venues/monticello/cards/crowd.webp` | Clubhouse terrace and the one bleacher |
+| ☑ | CV-S01 | Sky dome, early summer | Fresh blue, fair-weather cumulus | `C_Venues/CV_Crown_Valley/04_Sky/CV-S01_Dome_Day.png` | `venues/monticello/sky/dome-day.webp` | GPSky |
+| ☑ | CV-S02 | Foothills (near) | Wooded hills, meadows, a barn roof or two | `C_Venues/CV_Crown_Valley/04_Sky/CV-S02_Foothills_Near.png` | `venues/monticello/bg/skyline-near.webp` | `buildRidges()` near |
+| ☑ | CV-S03 | Catskill ridges (far) | Taller layered blue ridges than Piedmont | `C_Venues/CV_Crown_Valley/04_Sky/CV-S03_Catskills_Far.png` | `venues/monticello/bg/skyline-far.webp` | `buildRidges()` far |
 
 ## Kasumi Circuit (`suzuka`) · 7 items
 
@@ -174,13 +176,13 @@ Source folder: `meshy-studio/C_Venues/KC_Kasumi/` · Game folder: `747gp/venues/
 
 | Done | ID | Draw | Size and notes | Save master as | Game file | Where it shows |
 |---|---|---|---|---|---|---|
-| ☐ | KC-C01 | Billboard set (two) | 1024 x 384, fictional brands, Latin text only (no invented Japanese) | `C_Venues/KC_Kasumi/03_Cards/KC-C01_Billboard_<1-2>.png` | `venues/suzuka/cards/billboard-<1-2>.webp` | Main straight, hairpin |
-| ☐ | KC-C02 | Vertical banner flags (team colours) | 256 x 1024 atlas of four designs | `C_Venues/KC_Kasumi/03_Cards/KC-C02_Banners.png` | `venues/suzuka/cards/banners.webp` | Rows behind the stands and along the paddock |
-| ☐ | KC-C03 | Crowd atlas | Team shirts, caps, small flags | `C_Venues/KC_Kasumi/03_Cards/KC-C03_Crowd_Atlas.png` | `venues/suzuka/cards/crowd.webp` | `qcFans()` |
-| ☐ | KC-S01 | Sky dome, misty morning | Soft pale sky, high thin cloud | `C_Venues/KC_Kasumi/04_Sky/KC-S01_Dome_Morning.png` | `venues/suzuka/sky/dome-day.webp` | GPSky (raise fog near the paddies) |
-| ☐ | KC-S02 | Paddies and bay panorama (near) | Paddies, tea rows, cedar hills; banded factory chimneys in one 30 degree arc toward the bay | `C_Venues/KC_Kasumi/04_Sky/KC-S02_Paddies_Near.png` | `venues/suzuka/bg/skyline-near.webp` | `buildRidges()` near |
-| ☐ | KC-S03 | Mountains (far) | Steep blue-green range | `C_Venues/KC_Kasumi/04_Sky/KC-S03_Mountains_Far.png` | `venues/suzuka/bg/skyline-far.webp` | `buildRidges()` far |
-| ☐ | KC-G01 | Rice paddy ground | 1024 seamless, green rows with water glints | `C_Venues/KC_Kasumi/05_Ground/KC-G01_Paddy.png` | `venues/suzuka/ground/paddy.jpg` | Fields beyond the run-off |
+| ☑ | KC-C01 | Billboard set (two) | 1024 x 384, fictional brands, Latin text only (no invented Japanese) | `C_Venues/KC_Kasumi/03_Cards/KC-C01_Billboard_<1-2>.png` | `venues/suzuka/cards/billboard-<1-2>.webp` | Main straight, hairpin |
+| ☑ | KC-C02 | Vertical banner flags (team colours) | 256 x 1024 atlas of four designs | `C_Venues/KC_Kasumi/03_Cards/KC-C02_Banners.png` | `venues/suzuka/cards/banners.webp` | Rows behind the stands and along the paddock |
+| ☑ | KC-C03 | Crowd atlas | Team shirts, caps, small flags | `C_Venues/KC_Kasumi/03_Cards/KC-C03_Crowd_Atlas.png` | `venues/suzuka/cards/crowd.webp` | `qcFans()` |
+| ☑ | KC-S01 | Sky dome, misty morning | Soft pale sky, high thin cloud | `C_Venues/KC_Kasumi/04_Sky/KC-S01_Dome_Morning.png` | `venues/suzuka/sky/dome-day.webp` | GPSky (raise fog near the paddies) |
+| ☑ | KC-S02 | Paddies and bay panorama (near) | Paddies, tea rows, cedar hills; banded factory chimneys in one 30 degree arc toward the bay | `C_Venues/KC_Kasumi/04_Sky/KC-S02_Paddies_Near.png` | `venues/suzuka/bg/skyline-near.webp` | `buildRidges()` near |
+| ☑ | KC-S03 | Mountains (far) | Steep blue-green range | `C_Venues/KC_Kasumi/04_Sky/KC-S03_Mountains_Far.png` | `venues/suzuka/bg/skyline-far.webp` | `buildRidges()` far |
+| ☑ | KC-G01 | Rice paddy ground | 1024 seamless, green rows with water glints | `C_Venues/KC_Kasumi/05_Ground/KC-G01_Paddy.png` | `venues/suzuka/ground/paddy.jpg` | Fields beyond the run-off |
 
 ## Duas Represas (`interlagos`) · 7 items
 
@@ -243,22 +245,22 @@ Source folder: `meshy-studio/C_Venues/SH_Shared/07_Vegetation/` · Game folder: 
 | Done | File | Plant | Size | Save master as | Game file | First venue |
 |---|---|---|---|---|---|---|
 | ☑ | tree-peach-orchard | Peach tree (orchard rows) | 3 to 5 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-peach-orchard.png` | `veg/tree-peach-orchard.webp` | Peachline first |
-| ☐ | tree-sabal-palm | Sabal (cabbage) palm | 8 to 15 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-sabal-palm.png` | `veg/tree-sabal-palm.webp` | Coquina first |
-| ☐ | tree-live-oak-moss | Live oak with Spanish moss | 10 to 15 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-live-oak-moss.png` | `veg/tree-live-oak-moss.webp` | Coquina first |
+| ☑ | tree-sabal-palm | Sabal (cabbage) palm | 8 to 15 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-sabal-palm.png` | `veg/tree-sabal-palm.webp` | Coquina first |
+| ☑ | tree-live-oak-moss | Live oak with Spanish moss | 10 to 15 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-live-oak-moss.png` | `veg/tree-live-oak-moss.webp` | Coquina first |
 | ☑ | tree-sugar-maple-fall | Sugar maple (autumn colour) | 15 to 22 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-sugar-maple-fall.png` | `veg/tree-sugar-maple-fall.webp` | Glenhaven first |
 | ☑ | tree-eastern-hemlock | Eastern hemlock | 15 to 25 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-eastern-hemlock.png` | `veg/tree-eastern-hemlock.webp` | Glenhaven first |
 | ☐ | tree-norway-spruce | Norway spruce | 20 to 35 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-norway-spruce.png` | `veg/tree-norway-spruce.webp` | Burgwald first |
 | ☐ | tree-european-beech | European beech | 20 to 30 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-european-beech.png` | `veg/tree-european-beech.webp` | Burgwald first |
 | ☐ | tree-scots-pine | Scots pine | 15 to 25 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-scots-pine.png` | `veg/tree-scots-pine.webp` | Morava first |
-| ☐ | tree-japanese-cedar | Japanese cedar (sugi) | 20 to 35 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-japanese-cedar.png` | `veg/tree-japanese-cedar.webp` | Kasumi first |
-| ☐ | tree-cherry-blossom | Cherry in blossom (optional spring variant) | 6 to 10 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-cherry-blossom.png` | `veg/tree-cherry-blossom.webp` | Kasumi first |
-| ☐ | tree-japanese-black-pine | Japanese black pine | 6 to 15 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-japanese-black-pine.png` | `veg/tree-japanese-black-pine.webp` | Kasumi first |
+| ☑ | tree-japanese-cedar | Japanese cedar (sugi) | 20 to 35 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-japanese-cedar.png` | `veg/tree-japanese-cedar.webp` | Kasumi first |
+| ☑ | tree-cherry-blossom | Cherry in blossom (optional spring variant) | 6 to 10 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-cherry-blossom.png` | `veg/tree-cherry-blossom.webp` | Kasumi first |
+| ☑ | tree-japanese-black-pine | Japanese black pine | 6 to 15 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-japanese-black-pine.png` | `veg/tree-japanese-black-pine.webp` | Kasumi first |
 | ☐ | tree-jacaranda | Jacaranda | 8 to 14 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-jacaranda.png` | `veg/tree-jacaranda.webp` | Duas Represas first |
 | ☐ | tree-eucalyptus | Eucalyptus | 20 to 35 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-eucalyptus.png` | `veg/tree-eucalyptus.webp` | Duas Represas first |
 | ☐ | tree-araucaria | Paraná pine (araucaria) | 15 to 30 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-araucaria.png` | `veg/tree-araucaria.webp` | Duas Represas first |
 | ☑ | tree-ahuehuete | Montezuma cypress | 15 to 25 m tall in game | `C_Venues/SH_Shared/07_Vegetation/tree-ahuehuete.png` | `veg/tree-ahuehuete.webp` | Coatl Canyon first |
 | ☑ | shrub-agave | Agave, prickly pear | 1 to 2.5 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-agave.png` | `veg/shrub-agave.webp` | Coatl Canyon first |
 | ☑ | shrub-nopal | Agave, prickly pear | 1 to 2.5 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-nopal.png` | `veg/shrub-nopal.webp` | Coatl Canyon first |
-| ☐ | shrub-saw-palmetto | Saw palmetto | 1 to 2 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-saw-palmetto.png` | `veg/shrub-saw-palmetto.webp` | Coquina first |
+| ☑ | shrub-saw-palmetto | Saw palmetto | 1 to 2 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-saw-palmetto.png` | `veg/shrub-saw-palmetto.webp` | Coquina first |
 | ☐ | shrub-hedge-row | Field hedge (hawthorn/hazel) | 2 to 4 m tall in game | `C_Venues/SH_Shared/07_Vegetation/shrub-hedge-row.png` | `veg/shrub-hedge-row.webp` | Burgwald first |
 | ☐ | grass-pampas | Pampas-style plume grass | 1.5 to 3 m tall in game | `C_Venues/SH_Shared/07_Vegetation/grass-pampas.png` | `veg/grass-pampas.webp` | Duas Represas first |
