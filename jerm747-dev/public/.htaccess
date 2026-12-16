@@ -3,6 +3,27 @@ RewriteEngine On
 RewriteCond %{HTTPS} off
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
+# Short links for 747 GP. The game lives at /sites/747-heavy/games/747gp/.
+#   gp.jerm747.dev            -> the game (needs the gp subdomain in cPanel, see jerm747-dev/docs/short-links.md in the repo)
+#   gp.jerm747.dev/race       -> race.html (also proving, showroom, tracks, livery, controls, play)
+#   gp.jerm747.dev/<file>     -> the same file inside the game folder
+#   jerm747.dev/gp, jerm747.dev/gp/race ... the same shortcuts as short paths (no DNS needed)
+# 302 while we try them out, so browsers don't cache them for good.
+RewriteRule ^gp/?$ /sites/747-heavy/games/747gp/ [L,R=302]
+RewriteRule ^gp/proving/?$ /sites/747-heavy/games/747gp/proving-straight.html [L,R=302]
+RewriteRule ^gp/livery/?$ /sites/747-heavy/games/747gp/livery-workshop.html [L,R=302]
+RewriteRule ^gp/(race|showroom|tracks|controls|play)/?$ /sites/747-heavy/games/747gp/$1.html [L,R=302]
+RewriteCond %{HTTP_HOST} ^gp\.jerm747\.dev$ [NC]
+RewriteRule ^/?$ https://jerm747.dev/sites/747-heavy/games/747gp/ [L,R=302]
+RewriteCond %{HTTP_HOST} ^gp\.jerm747\.dev$ [NC]
+RewriteRule ^proving/?$ https://jerm747.dev/sites/747-heavy/games/747gp/proving-straight.html [L,R=302]
+RewriteCond %{HTTP_HOST} ^gp\.jerm747\.dev$ [NC]
+RewriteRule ^livery/?$ https://jerm747.dev/sites/747-heavy/games/747gp/livery-workshop.html [L,R=302]
+RewriteCond %{HTTP_HOST} ^gp\.jerm747\.dev$ [NC]
+RewriteRule ^(race|showroom|tracks|controls|play)/?$ https://jerm747.dev/sites/747-heavy/games/747gp/$1.html [L,R=302]
+RewriteCond %{HTTP_HOST} ^gp\.jerm747\.dev$ [NC]
+RewriteRule ^(.*)$ https://jerm747.dev/sites/747-heavy/games/747gp/$1 [L,R=302]
+
 # Games moved to jerm747.games; forward any old sandbox links there
 RewriteRule ^sandbox(/.*)?$ https://jerm747.games/ [L,R=301]
 
