@@ -296,6 +296,7 @@
 <script src="hazards/feedback.js?v=20261215"></script>
 <script src="hazards/classification.js?v=20261215"></script>
 <script src="ui/gp-ui.js?v=20261215"></script>
+<script src="ui/keys-card.js?v=20261216"></script>
 <style>
 /* ===== 1.2.17: shared button kit in the race ===== */
 .topBtn,#menuBtn{border-radius:0 !important;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));border:0 !important;
@@ -318,6 +319,10 @@
 #pEndBtn{display:none}body.trial #pEndBtn{display:block}
 body.paused #joyPanel,body.paused #btnPanel,body.paused #strip,body.paused #mini,body.paused #corner,body.paused #mWheel,body.paused #msg,body.paused #dash,body.paused #meters,body.paused #hud,body.paused .gp-wallet{visibility:hidden !important}
 body.paused #pauseOv{background:linear-gradient(90deg,#07080af5 0%,#07080ae6 42%,#07080ab3 75%,#07080a99) !important}
+/* keyboard card beside the pause plates (ui/keys-card.js), when you drive on the keyboard */
+#pauseOv>#pKeys[hidden]{display:none!important}
+#pauseOv>#pKeys{text-align:left;width:min(330px,32vw);margin-left:clamp(16px,4vw,64px);max-height:86vh;overflow:auto;padding:12px 14px;background:rgba(8,9,10,.4);border-left:3px solid var(--orange,#ffac54)}
+@media (max-width:760px),(orientation:portrait){#pauseOv>#pKeys{display:none!important}}
 @media (max-height:520px){#pauseOv>.pwrap{gap:5px}#pauseOv .pwrap img{display:none}#pauseOv .gp-button{min-height:33px}#pauseOv .pwrap big{font-size:26px}#pauseOv .gp-stack{gap:4px}}
 /* GP wallet: not during the race, only on the results sheet */
 .gp-wallet.at-race{display:none;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));left:auto}
@@ -471,10 +476,10 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
     <button class="gp-button gp-custom" id="pMainBtn"><span class="gp-marks"></span><span class="gp-caption">Main menu</span></button>
   </div>
   <small>P / Esc / Start to resume · ↑ ↓ / D-pad to choose</small>
-</div></div>
+</div><div id="pKeys" hidden></div></div>
 <div id="trackList" class="carbon"></div>
 <div id="menu" class="carbon">
-  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.31</small></div><button id="menuX" aria-label="Close">✕</button></div>
+  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.32</small></div><button id="menuX" aria-label="Close">✕</button></div>
   <div class="ctlrow">
     <div class="ctlgrp">
       <div class="ctlpair">
@@ -3534,6 +3539,7 @@ $('sndBtn').addEventListener('click',()=>setSound(!soundOn));setSound(soundOn,tr
  pop.addEventListener('pointerdown',e=>{e.stopPropagation();show();});}
 let pauseT=0;
 function setPause(on){const now=performance.now();if(on!==paused&&now-pauseT<350)return;pauseT=now;paused=on;if(on)rumble.stop();document.body.classList.toggle('paused',on);notifyPocketControls();$('pauseBtn').textContent=on?'▶':'❚❚';
+  if(on&&typeof syncKeysCard==='function')syncKeysCard();
   if(typeof pauseNav!=='undefined'){pauseNav.active=on&&!finished;if(on&&!finished)setTimeout(()=>pauseNav.focus(0),0);}
   for(const k of ['kL','kR','kU','kD'])input[k]=false;
   if(audio){if(on)audio.ac.suspend();else if(soundOn)audio.ac.resume();}
@@ -3576,6 +3582,7 @@ function applyBind(){
   $('gasVal').textContent=optOf(GAS_OPTS,BIND.gas).n;$('brakeVal').textContent=optOf(BRAKE_OPTS,BIND.brake).n;$('steerVal').textContent=optOf(STEER_OPTS,BIND.steer).n;
   $('steerSub').textContent=BIND.steer==='mouse'?'click the track to grab the mouse · Esc lets go':BIND.steer==='mousefree'?'cursor position across the screen = wheel':BIND.steer==='tilt'?'turn the phone like a wheel · tap STEER label to centre':BIND.steer==='zc'?'Z = left · C = right (camera moves to V)':'also ← → · A / D · left stick · touch stick';
   try{localStorage.setItem('heavy-gp747bind',JSON.stringify(BIND));}catch(_){}
+  if(paused)syncKeysCard();
 }
 function cycleOpt(list,cur,skip){let i=list.findIndex(o=>o.id===cur);for(let n=0;n<list.length;n++){i=(i+1)%list.length;if(!skip||!skip(list[i]))return list[i].id;}return cur;}
 $('gasCtl').addEventListener('click',()=>{BIND.gas=cycleOpt(GAS_OPTS,BIND.gas);applyBind();});
@@ -3793,6 +3800,7 @@ function ctlApply(){
   const pb=CTL.pad&&CTL.pad.binds;if(pb)for(const a in PAD_BIND)if(pb[a]!=null)PAD_BIND[a]=pb[a];
   PAD_DZ=CTL.pad&&CTL.pad.deadzone!=null?CTL.pad.deadzone/100:0.12;PAD_DPAD=!!(CTL.pad&&CTL.pad.steer==='dpad');PAD_STICKONLY=!!(CTL.pad&&CTL.pad.steer==='ls'&&CTL.pad.steerPicked);   // older saves picked 'ls' by default: they get Stick + D-pad
   if(sch==='controller'&&CTL.pad)rumble.enabled=CTL.pad.rumble!==false;
+  if(paused)syncKeysCard();
   else if(sch==='touch')rumble.enabled=t.haptics!==false;
   ctlPlace();
 }
@@ -3804,6 +3812,7 @@ addEventListener('keydown',e=>{
   const a=CTL_KEYS.get(e.code);if(!a||ctlOpen)return;
   if(a==='pause'){if(!finished&&!e.repeat)setPause(!paused);}
   else if(paused||finished){return;}
+  else if((a==='up'||a==='down')&&GEARBOX!=='manual')return;   // automatic: let E reach the e-brake
   else if(KMAP[a])input[KMAP[a]]=true;
   else if(a==='cam'&&!e.repeat)cycleCam();
   else if(a==='up'&&GEARBOX==='manual'&&!e.repeat)input.shiftUp=true;
@@ -3812,6 +3821,26 @@ addEventListener('keydown',e=>{
   e.preventDefault();e.stopImmediatePropagation();
 },true);
 addEventListener('keyup',e=>{const a=CTL_KEYS.get(e.code);if(a&&KMAP[a]){input[KMAP[a]]=false;e.stopImmediatePropagation();}},true);
+// Keyboard card on the pause screen: the keys that drive this race right now (Controls remaps first,
+// then the built-in keys and the Settings extras they leave alone). Shown when Keyboard is the picked scheme
+// or the keyboard has driven the car this visit.
+function syncKeysCard(){
+  const el=$('pKeys');if(!el||!window.GPKeys)return;
+  const on=GPKeys.wanted();el.hidden=!on;if(!on)return;
+  const A={},add=(a,c)=>{(A[a]=A[a]||[]).push(c);},free=c=>!CTL_KEYS.has(c),man=GEARBOX==='manual';
+  for(const [c,a] of CTL_KEYS)add(a,c);
+  const KM={kU:'gas',kD:'brake',kL:'left',kR:'right'};
+  for(const c in keymap)if(free(c))add(KM[keymap[c]],c);
+  if(BIND.gas==='click')add('gas','Click');if(BIND.brake==='rclick')add('brake','RClick');
+  if(keySet==='mouse'){add('left','Mouse');add('right','Mouse');}
+  if(free('KeyV'))add('cam','KeyV');if(free('KeyC')&&keymap.KeyC!=='kR')add('cam','KeyC');
+  if(man){if(free('KeyE'))add('up','KeyE');if(free('PageUp'))add('up','PageUp');if(free('KeyQ'))add('down','KeyQ');if(free('PageDown'))add('down','PageDown');}
+  const eb=!man&&(free('KeyE')||/^(up|down)$/.test(CTL_KEYS.get('KeyE')))?['KeyE']:[];
+  for(const c of ['KeyP','Escape'])if(free(c))add('pause',c);
+  GPKeys.render(el,[['Gas',A.gas],['Brake',A.brake],['Steer left',A.left],['Steer right',A.right],['E-brake',eb,'hold'],
+    ['Shift up',man?A.up:[]],['Shift down',man?A.down:[]],['Camera',A.cam],['Restart',free('KeyR')?['KeyR']:[]],['Sound',free('KeyM')?['KeyM']:[]],
+    ['Pause',A.pause],['Pause menu',['ArrowUp','ArrowDown','Enter']]],{sub:(TRK&&TRK.name)||'Race',note:'Change keys in Controls.'});
+}
 // the controls page over the paused race
 function ctlShow(on,hash){
   ctlOpen=on;document.body.classList.toggle('ctl-open',on);pauseNav.active=!on&&paused;
