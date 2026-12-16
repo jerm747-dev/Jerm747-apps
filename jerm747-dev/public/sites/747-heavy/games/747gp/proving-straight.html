@@ -168,6 +168,12 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <link rel="stylesheet" href="ui/hud.css?v=4">
 <link rel="stylesheet" href="ui/pause.css?v=1">
 <style>
+/* keyboard card in the pause screen's action column (ui/keys-card.js); shown when keyboard is the way you drive */
+#pKeys{margin-top:auto;min-height:0;overflow:auto;padding:calc(var(--u)*1.2) calc(var(--u)*.4) 0 0}
+#pKeys:not([hidden])~.pz-keys{display:none}
+@media (orientation:portrait){#pKeys{display:none!important}}
+</style>
+<style>
 /* end-of-run results: pause-screen look, stats as big slanted chips */
 .gp-result .rz-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--u)*1.2);align-content:start}
 .gp-result .pz-chip{align-items:flex-start;min-width:0;padding:calc(var(--u)*1.2) calc(var(--u)*1.8)}
@@ -284,6 +290,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
     <button class="pz-btn" id="mFull">Restart · full 7 mi</button>
     <button class="pz-btn" id="mChi">Restart · chicanes</button>
     <button class="pz-btn quiet" id="mExit">Back to 747 GP</button>
+    <div id="pKeys" hidden></div>
     <div class="pz-keys pz-l">Esc · P · Start&nbsp;&nbsp;resume<br>Q / E · LB / RB&nbsp;&nbsp;tabs</div>
   </nav>
   <section class="pz-body">
@@ -367,6 +374,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <script src="ui/pocket-deck.js?v=7"></script>
 <script src="sound/spatial.js?v=1"></script>
 <script src="ui/pause.js?v=1"></script>
+<script src="ui/keys-card.js?v=1"></script>
 <script src="physics/chassis.js?v=2"></script>
 <script src="cars/assembled-car.js?v=2"></script>
 <script>
@@ -1731,7 +1739,7 @@ function syncTune(){const D=CH.describe(),T=CH.tune;
   const o=k=>document.querySelector(`output[data-o=${k}]`);
   o('fs').textContent=sp('front');o('rs').textContent=sp('rear');o('fd').textContent=dm('front');o('rd').textContent=dm('rear');}
 document.querySelectorAll('input.tune').forEach(r=>r.addEventListener('input',()=>{setTune({[r.dataset.t]:r.value/100});SET.susp='custom';saveSet();syncMenu();}));
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else if(ASM[SET.model]&&!MODEL[SET.model]){$('load').textContent='LOADING '+SET.model.toUpperCase()+'…';loadAssembled(SET.model).then(showPlayerModel).catch(e=>{console.warn('car '+SET.model,e);$('load').textContent='';});}else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl')applyCtl();if(k==='stick'||k==='reach')sizeStick();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();if(k==='speedfx'&&SFX)SFX.setLevel(SET.speedfx);syncTune();}));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else if(ASM[SET.model]&&!MODEL[SET.model]){$('load').textContent='LOADING '+SET.model.toUpperCase()+'…';loadAssembled(SET.model).then(showPlayerModel).catch(e=>{console.warn('car '+SET.model,e);$('load').textContent='';});}else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl'){applyCtl();syncKeysCard();}if(k==='stick'||k==='reach')sizeStick();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();if(k==='speedfx'&&SFX)SFX.setLevel(SET.speedfx);syncTune();}));
 function applyAudioPref(){saveAudioPref();if(AU.kit){AU.kit.setStage(SET.stage);AU.kit.setLowEnd(SET.bass);}else if(AU.stage)AU.stage.setMode(SET.stage);syncStage();}
 const STAGE_TXT={'mono-out':'one speaker','phone-portrait':'phone, upright: narrow stereo','phone-landscape':'phone, sideways: full stereo',desk:'laptop / desktop speakers: wide stereo',speakers:'speakers: wide stereo',headphones:'headphones: 3D (HRTF)',mono:'folded to mono'};
 function syncStage(){const i=AU.stage&&AU.stage.info,el=$('stageNote');if(!el)return;
@@ -1739,7 +1747,17 @@ function syncStage(){const i=AU.stage&&AU.stage.info,el=$('stageNote');if(!el)re
 const PAUSE=window.GPPause?GPPause.mount($('menuP'),{id:'proving',onTab:t=>{if(t==='sound')syncStage();},onOpen:()=>{
   const u=SET.units==='kmh'?'KM/H':'MPH',sec=SECTIONS.find(x=>st.s>=x.from&&st.s<x.to);
   PAUSE&&PAUSE.stats([['Run',$('time').textContent],['Best',$('bestT').textContent],['Speed',String(spdTxt(st.v)),u],
-    ['Dist',$('dist').textContent],['Where',sec?sec.name:st.s>FIN?'Finish':'The straight']]);syncStage();}}):null;
+    ['Dist',$('dist').textContent],['Where',sec?sec.name:st.s>FIN?'Finish':'The straight']]);syncStage();syncKeysCard();}}):null;
+// Keyboard card on the pause screen: the keys this page really uses (KEYMAP + the keydown handler above).
+// Shown when Keyboard is picked in Controls, EXTERNAL is picked here, or the keyboard has driven the car.
+function syncKeysCard(){
+  const el=$('pKeys');if(!el||!window.GPKeys)return;
+  const on=GPKeys.wanted(SET.ctl==='external');el.hidden=!on;if(!on)return;
+  const by=a=>Object.keys(KEYMAP).filter(c=>KEYMAP[c]===a),man=GEARBOX==='manual';
+  GPKeys.render(el,[['Gas',by('kG')],['Half gas',['Shift'],'hold'],['Brake',by('kB')],['Steer left',by('kL')],['Steer right',by('kR')],['E-brake',by('kE'),'hold'],
+    ['Shift up',man?['KeyX','PageUp']:[]],['Shift down',man?['KeyZ','PageDown']:[]],['Camera',['KeyC']],['Look down',['KeyV'],'driver cam'],['Doors',['KeyO']],['Lights',['KeyL']],
+    ['Restart',['KeyR']],['Pause',['Escape','KeyP']],['Tabs',['KeyQ','KeyE']]],{sub:'Proving straight'});
+}
 $('goFull').onclick=()=>{restart('full');tryFullscreen();};
 $('goChi').onclick=()=>{restart('chi');tryFullscreen();};
 $('resume').onclick=()=>toggleMenu();
