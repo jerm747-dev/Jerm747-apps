@@ -27,14 +27,14 @@ body #strip,body.wheel-on #strip{display:block;position:fixed;inset:0;width:auto
 #raceCtl,body #pauseBtn{top:calc(var(--raceM) + env(safe-area-inset-top))!important}
 #raceCtl{right:calc(var(--raceM) + env(safe-area-inset-right) + 52px)}
 body #pauseBtn{right:calc(var(--raceM) + env(safe-area-inset-right))!important;width:44px;height:44px;font-size:17px;color:#ffc16a}
-#raceView,body #menuBtn,body #muteBtn,body #fsBtn{top:calc(var(--raceM) + env(safe-area-inset-top) + 49px)!important;width:44px;height:35px}
+#raceView,body #menuBtn,body #muteBtn,body #fsBtn{top:calc(var(--raceM) + env(safe-area-inset-top) + 61px)!important;width:44px;height:35px}
 body #menuBtn{right:calc(var(--raceM) + env(safe-area-inset-right))!important}
 #raceView{right:calc(var(--raceM) + env(safe-area-inset-right) + 52px)}
 body #muteBtn{right:calc(var(--raceM) + env(safe-area-inset-right) + 104px)!important;font-size:13px}
 body #fsBtn{right:calc(var(--raceM) + env(safe-area-inset-right) + 156px)!important;font-size:16px}
-body #menu{top:calc(97px + env(safe-area-inset-top))!important}
+body #menu{top:calc(109px + env(safe-area-inset-top))!important}
 body #mini,body.wheel-on #mini{top:calc(var(--raceM) + env(safe-area-inset-top) + 90px);width:clamp(76px,24vmin,142px);height:clamp(58px,17vmin,104px);opacity:.85}
-body #posHud{top:calc(98px + env(safe-area-inset-top));left:auto;right:var(--raceM);transform:none;background:#16181c45}
+body #posHud{top:calc(110px + env(safe-area-inset-top));left:auto;right:var(--raceM);transform:none;background:#16181c45}
 body #corner{top:calc(135px + env(safe-area-inset-top));background:var(--raceBox)}
 body #wheelBtn,body #touchStyleBtn{display:none!important}
 
@@ -60,4 +60,4 @@ body.race-sim #strip .raceRpm{right:auto;left:50%;transform:translateX(-50%) ske
 body.race-sim #strip .raceSpeed{top:auto;right:auto;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) skewX(-4deg)}
 @media (orientation:portrait){body.race-sim:not(.pp-deck):not(.no-touch) #strip .raceSpeed{bottom:calc(clamp(125px,38vmin,260px) + 72px + env(safe-area-inset-bottom))}}
 body #err a{color:#ffe0a0;text-decoration:underline}
-@media(max-width:360px){:root{--raceQuick:40px}#strip .raceTimes{padding:4px 5px;column-gap:4px}#strip .raceSpeed,#strip .raceRpm{right:100px}}
+@media(max-width:360px){body #fsBtn,body #muteBtn{top:calc(var(--raceM) + env(safe-area-inset-top) + 98px)!important}:root{--raceQuick:40px}#strip .raceTimes{padding:4px 5px;column-gap:4px}#strip .raceSpeed,#strip .raceRpm{right:100px}}
