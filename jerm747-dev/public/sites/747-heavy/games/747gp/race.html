@@ -280,9 +280,9 @@
 <script src="ui/pad-nav.js?v=1"></script>
 <link rel="stylesheet" href="visuals/look.css?v=20261215">
 <script src="visuals/look.js?v=20261215"></script>
-<script src="visuals/race-render.js?v=20261216"></script>
+<script src="visuals/render.js?v=3"></script>
 <script src="visuals/speed-feel.js?v=20261216"></script>
-<script src="visuals/sky.js?v=20261215"></script>
+<script src="visuals/sky.js?v=20261216b"></script>
 <script src="visuals/surface.js?v=20261215"></script>
 <script src="physics/chassis.js?v=20261215"></script>
 <script src="ui/pocket-deck.js?v=20261215"></script>
@@ -385,9 +385,9 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </style>
 <link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
 <link rel="stylesheet" href="ui/one-hand.css">
-<link rel="stylesheet" href="ui/race-cockpit.css?v=1">
-<script src="ui/drive-ui.js?v=1"></script>
-<script src="ui/one-hand.js"></script>
+<link rel="stylesheet" href="ui/race-cockpit.css?v=2">
+<script src="ui/drive-ui.js?v=2"></script>
+<script src="ui/one-hand.js?v=2"></script>
 </head>
 <body>
 <div id="gpLoad" class="gp-loader on"></div>
@@ -564,16 +564,14 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 
 <div class="panel carbon" id="joyPanel">
   <div class="fb" id="steerBar"><i class="ctr"></i><b id="steerFill"></b><u id="steerRaw"></u></div>
-  <div id="joy" aria-label="Touch steering wheel"><svg id="raceWheelFace" aria-hidden="true" viewBox="0 0 200 200" fill="none">
-    <circle cx="100" cy="100" r="88" stroke="#121519" stroke-opacity=".68" stroke-width="20"/>
-    <circle cx="100" cy="100" r="97" stroke="#fff8" stroke-width="2"/>
-    <circle cx="100" cy="100" r="79" stroke="#fff5" stroke-width="2"/>
-    <path d="M20 85L100 95L180 85M100 100V181" stroke="#16181bc9" stroke-width="17"/>
-    <path d="M20 78L100 88L180 78M93 120V180" stroke="#fff7" stroke-width="2"/>
-    <circle cx="100" cy="100" r="25" fill="#101215cd" stroke="#fff8" stroke-width="2"/>
-    <path d="M90 107L97 93M97 107L104 93M104 107L111 93" stroke="#ffad4d" stroke-width="4"/>
-    <path d="M100 2V22" stroke="#ffad4d" stroke-width="8"/>
-  </svg><div id="stem"></div><div id="knob"></div></div>
+  <div id="joy" aria-label="Touch joystick"><svg class="gp-stick" aria-hidden="true" viewBox="0 0 200 200" fill="none">
+    <circle cx="100" cy="100" r="72" fill="#09121d55" stroke="#deefff99" stroke-width="1.5"/>
+    <path d="M38 100H162M100 38V162" stroke="#deefff66" stroke-dasharray="2 6"/>
+    <g id="thumbCap">
+      <circle cx="100" cy="100" r="25" fill="#12202de0" stroke="#deefff" stroke-width="2"/>
+      <path d="M90 107L97 93M97 107L104 93M104 107L111 93" stroke="#ffad4d" stroke-width="4"/>
+    </g>
+  </svg></div>
   <div class="label">STEER</div>
 </div>
 <div class="panel carbon" id="btnPanel">
@@ -942,7 +940,7 @@ if(!window.GPSky){ // fallback reflection map; visuals/sky.js bakes one from the
 const sun=new THREE.DirectionalLight(0xfff2d8,1.0*LIGHT_K);sun.position.set(-300,500,200);scene.add(sun);
 // visuals/sky.js: sky dome, sun disc and glare, horizon fog, sky-baked reflections, light colours and filmic tone mapping,
 // shared with the proving straight. The light keeps its aim relative to sun.target, so shadowGP() can park it on the car.
-const SKYS=window.GPSky?GPSky.create(THREE,renderer,scene,{sun,hemi,sunIntensity:1.6,hemiIntensity:0.5,exposure:0.85,shafts:false,radius:3500}):null;
+const SKYS=window.GPSky?GPSky.create(THREE,renderer,scene,{sun,hemi,sunIntensity:1.95,hemiIntensity:0.5,preset:'morning',radius:3500}):null;
 
 // size from the view box, not the window: the Pocket Player deck shrinks the view into its screen
 function fitView(){const w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
@@ -976,7 +974,7 @@ function ribbon(off0,off1,dy0,dy1,mat,vScale,filter){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.setIndex(idx);geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,mat);m.receiveShadow=RENDER_LABEL==='WEBGL';trackGroup.add(m);return m;
+  const m=new THREE.Mesh(geo,mat);m.receiveShadow=true;trackGroup.add(m);return m;
 }
 // Raised curbs are batched into one indexed geometry per track side.
 // Cross-section is approximately 4.5 cm above the old curb surface.
@@ -1003,13 +1001,13 @@ function raisedCurb(inner,outer,filter){
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   geo.setIndex(idx);geo.computeVertexNormals();
-  trackGroup.add(new THREE.Mesh(geo,curbMat));
+  const kerb=new THREE.Mesh(geo,curbMat);kerb.receiveShadow=true;trackGroup.add(kerb);
 }
 
 const DS2=THREE.DoubleSide;
 // Asphalt is a rough PBR surface with a generated normal map (visuals/surface.js), so grain, low bumps
-// and raised paint lines catch the sun. envMapIntensity keeps the sky reflection from washing it out.
-const roadMat=new THREE.MeshStandardMaterial({map:roadTex,roughness:0.9,metalness:0,envMapIntensity:0.2,side:DS2});
+// catch the sun. Keep paint and rubber out of the relief to avoid sparkling stripes.
+const roadMat=new THREE.MeshStandardMaterial({map:roadTex,roughness:0.8,metalness:0,envMapIntensity:0.4,side:DS2});
 // ---- trackside asset pack (ground textures + plant cutouts) ----
 const VEG={ready:false,tex:{},aspect:{}};
 const VEG_FILES={asphalt:'veg/asphalt-circuit.jpg',service:'veg/asphalt-service-road.jpg',mown:'veg/grass-mown-infield.jpg',rough:'veg/grass-rough-verge.jpg',
@@ -1031,13 +1029,15 @@ function roadTexFor(rw, queenCity){
   const key=queenCity?`charlotte-${rw}`:rw;
   if(roadTexCache[key])return roadTexCache[key];
   const t=roadTexBase(rw,queenCity);
-  try{t.gpNormal=GPSurface.reliefTexture(t.image,{widthM:rw,lengthM:24,seed:'road-'+key,aniso:MAXANISO});}catch(e){console.warn('road relief skipped',e);}
   return roadTexCache[key]=t;
 }
 function roadTexBase(rw, queenCity){
   const img=VEG.tex.asphalt.image,tx=Math.max(3,Math.round(rw/2)),ty=12;
-  return canvasTex(1024,2048,(g,w,h)=>{
+  let normal=null;
+  const tex=canvasTex(1024,2048,(g,w,h)=>{
     const tw=w/tx,th=h/ty;for(let i=0;i<tx;i++)for(let j=0;j<ty;j++)g.drawImage(img,i*tw,j*th,tw+1,th+1);
+    try{normal=GPSurface.reliefTexture(g.canvas,{widthM:rw,lengthM:24,seed:'proving',paint:0,aniso:MAXANISO});}
+    catch(e){console.warn('road relief skipped',e);}
     const px=m=>m/rw*w;
     if(queenCity){
       // Layer feathered tire paths over the shared aggregate. Canvas Y runs along the track.
@@ -1054,8 +1054,13 @@ function roadTexBase(rw, queenCity){
     }else{
       g.fillStyle='rgba(20,20,20,.22)';g.fillRect(w*0.27,0,px(1.2),h);g.fillRect(w*0.66,0,px(1.2),h);
     }
-    g.fillStyle='#f2f2f2';g.fillRect(px(0.35),0,px(0.18),h);g.fillRect(w-px(0.53),0,px(0.18),h);         // edge lines
+    for(const x of [px(.35),w-px(.53)]){
+      g.fillStyle='rgba(242,242,242,.35)';g.fillRect(x-2,0,px(.18)+4,h);
+      g.fillStyle='#f2f2f2';g.fillRect(x,0,px(.18),h);
+    }
   },true);
+  tex.gpNormal=normal;
+  return tex;
 }
 const dirtTextures = new Map();
 function dirtTexture(color){
@@ -1078,7 +1083,10 @@ function dirtTexture(color){
   return texture;
 }
 function dressMaterials(){
-  roadMat.map=TRK.surface==='dirt'?dirtTexture(TRK.color):roadTexFor(RW,TRK.id==='charlotte');
+  const dirt=TRK.surface==='dirt';
+  roadMat.roughness=dirt ? .9 : .8;
+  roadMat.envMapIntensity=dirt ? .2 : .4;
+  roadMat.map=dirt?dirtTexture(TRK.color):roadTexFor(RW,TRK.id==='charlotte');
   roadMat.normalMap=roadMat.map.gpNormal||null;roadMat.needsUpdate=true;
   if(VEG.tex.rough){const t=VEG.tex.rough;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,5);vergeMat.map=t;vergeMat.color.setHex(0xe6ecdf);vergeMat.needsUpdate=true;}
   if(VEG.tex.service){const t=VEG.tex.service;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,5);apronMat.map=t;apronMat.color.setHex(0xb9bcc0);apronMat.needsUpdate=true;}
@@ -1143,7 +1151,7 @@ function wall(off,height=1.0,mat=railMat){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.setIndex(idx);geo.computeVertexNormals();
-  const surface=new THREE.Mesh(geo,mat);surface.receiveShadow=RENDER_LABEL==='WEBGL';trackGroup.add(surface);
+  const surface=new THREE.Mesh(geo,mat);surface.receiveShadow=true;surface.castShadow=!mat.transparent;trackGroup.add(surface);
 }
 const safer=canvasTex(128,32,(g,w,h)=>{g.fillStyle='#e9ecef';g.fillRect(0,0,w,h);g.fillStyle='#c9ced4';g.fillRect(0,h-6,w,6);g.fillStyle='#9aa1a8';g.fillRect(0,0,2,h);},true);
 const saferMat=new THREE.MeshLambertMaterial({map:safer,side:DS2});
@@ -1191,7 +1199,7 @@ function seamCue(driving,speed){
   }
 }
 option('pixels','RESOLUTION',['AUTO','NATIVE','LIGHT']);
-option('sunset','LIGHTING',['DAY','DAY TO DUSK','DUSK']);
+option('sunset','LIGHTING',['DAY','DAY TO DUSK','DUSK','PROVING'],3);
 option('detail','RIVAL DETAIL',['AUTO','FULL']);
 option('fans','CROWD',['ANIMATED','STILL','OFF'],matchMedia('(prefers-reduced-motion: reduce)').matches?1:0);
 if(RENDER_LABEL==='WEBGL')option('mirrorGP','REFLECTIONS',['STUDIO','LIVE']);
@@ -1225,8 +1233,23 @@ const sunDir=new THREE.Vector3(),startSun=new THREE.Vector3(),baseSky=new THREE.
 let lastLight=-1,daySeconds=0;
 function daylight(dt){
   daySeconds+=dt;
-  const t=quality.sunset==='DAY'?0:quality.sunset==='DUSK'?1:Math.min(1,daySeconds/150);
-  if(SKYS)SKYS.update(camera);else dome.position.copy(camera.position);
+  const proving=quality.sunset==='PROVING'&&SKYS;
+  const t=proving?-2:quality.sunset==='DAY'||quality.sunset==='PROVING'?0:quality.sunset==='DUSK'?1:Math.min(1,daySeconds/150);
+  if(SKYS){
+    camera.updateMatrixWorld();
+    // The same sky drives reflection, flare and shafts. Rotate the preset
+    // with the grid so the morning sun grazes each opening straight.
+    if(proving){
+      if(lastLight!==t){
+        const sky=SKYS.presets[GPDriveUI.read().sky]||SKYS.presets.morning;
+        SKYS.setSun({...sky,az:sky.az+Math.atan2(T[0].tx,T[0].tz)*180/Math.PI,
+          grass:TRK.env?.grass||[.27,.50,.20],tint:null});
+        sunDir.copy(SKYS.sunDir);lastLight=t;
+      }
+      SKYS.update(camera);return;
+    }
+    SKYS.update(camera);
+  }else dome.position.copy(camera.position);
   if(Math.abs(lastLight-t)<.003&&!(t===1&&lastLight!==1))return;
   const fresh=lastLight<0;lastLight=t;
   sun.position.copy(startSun).applyAxisAngle(new THREE.Vector3(0,1,0),t*.85);
@@ -1234,7 +1257,7 @@ function daylight(dt){
   if(SKYS){ // the sky model warms and dims the light itself as the sun drops; re-bake reflections every ~1.5 degrees
     const tr=TRK.env||{},dir=sun.position.clone();
     const el=Math.asin(dir.y/dir.length())*180/Math.PI,bake=fresh||Math.abs(el-SKYS.lastBakeEl)>1.5||t===1;
-    SKYS.setSun({dir,tint:tr.sky!=null?tr.sky:SKY,haze:tr.fogDensity?0.6:0.35,exposure:1+0.35*t},{bake});
+    SKYS.setSun({dir,grass:tr.grass||[.27,.50,.20],tint:tr.sky!=null?tr.sky:SKY,haze:tr.fogDensity?0.6:0.35,exposure:1+0.35*t},{bake});
     sunDir.copy(SKYS.sunDir);return;
   }
   sun.color.setHex(0xfff2d8).lerp(glow,t);sun.intensity=(1-.35*t)*LIGHT_K;
@@ -1290,6 +1313,7 @@ function projectGP(car,p,lat){
   const dx=-sunDir.x/Math.max(.27,sunDir.y)*.24,dz=-sunDir.z/Math.max(.27,sunDir.y)*.24;
   const x=dx*co-dz*si,z=dx*si+dz*co,sx=1+Math.abs(x)*.45,sz=1+Math.abs(z)*.2;
   mesh.matrix.set(sx,0,0,x,u*sx,1,v*sz,.043+u*x+v*z,0,0,sz,z,0,0,0,1);
+  mesh.material.opacity=quality.shadeGP==='DYNAMIC' ? .55 : 1;
   mesh.matrixWorldNeedsUpdate=true;
 }
 // Sample the loaded body by longitudinal station. Reuse the silhouette for all liveries.
@@ -1335,28 +1359,29 @@ function rivalDetail(){
       const geo=new THREE.BoxGeometry(w,h,l),pos=geo.attributes.position;
       for(let j=0;j<pos.count;j++)if(pos.getY(j)>0){pos.setX(j,pos.getX(j)*.7);pos.setZ(j,pos.getZ(j)*.54);}
       const shape=M.model&&!bike&&MODEL_READY[M.kind]?.geo?silhouette(MODEL_READY[M.kind].geo):null;
-      proxy=new THREE.Mesh(shape||geo,new THREE.MeshLambertMaterial({color:new THREE.Color(...SKINS[i%SKINS.length].c)}));
+      proxy=new THREE.Mesh(shape||geo,new THREE.MeshLambertMaterial({color:new THREE.Color(...SKINS[i%SKINS.length].c).convertSRGBToLinear()}));
       proxy.name='gp-distant';proxy.position.y=shape?0:h*.53;g.add(proxy);distant.set(g,proxy);
     }
     if(proxy)for(const o of g.children)o.visible=o===proxy?far:!far;
     if(!far)projectGP(g,T[g.userData.fi!=null&&RSS.active?(Math.floor(g.userData.fi)%S+S)%S:AI.cars[i]?.frame?.i??st.idx],-(AI.cars[i]?.lat||0));
   });
 }
-// Classic WebGL only. Shadow bounds follow the player instead of covering the entire circuit.
+// Shadow bounds follow the player instead of covering the entire circuit.
 const castSet=new WeakSet(),lightVector=new THREE.Vector3();
-if(RENDER_LABEL==='WEBGL'){
-  option('shadeGP','SHADOWS',['CONTACT','DYNAMIC']);
+const canShadow=!!(renderer.shadowMap&&sun.shadow);
+if(canShadow){
+  option('shadeGP','SHADOWS',['CONTACT','DYNAMIC'],window.GP_BASIC||GPDriveUI.read().shadows==='off'?0:1);
   Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:180});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1024,1024);
   sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;
   scene.add(sun.target);
 }else document.getElementById('shadeGP').style.display='none';
 function shadowGP(){
-  if(RENDER_LABEL!=='WEBGL')return;
+  if(!canShadow)return;
   const on=quality.shadeGP==='DYNAMIC';
   if(!on&&!sun.castShadow)return;
   if(sun.castShadow!==on){
-    renderer.shadowMap.enabled=on;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled=on;renderer.shadowMap.type=NEW3?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
     sun.castShadow=on;
     scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.isMaterial&&m.lights!==false)m.needsUpdate=true;});
   }
@@ -1366,7 +1391,7 @@ function shadowGP(){
   sun.position.copy(lightVector.setLength(85)).add(sun.target.position);
   function cast(car){
     if(castSet.has(car))return;
-    car.traverse(o=>{if(o.isMesh&&o.name!=='gp-contact')o.castShadow=true;});
+    car.traverse(o=>{if(o.isMesh&&o.name!=='gp-contact'){o.castShadow=true;o.receiveShadow=true;}});
     castSet.add(car);
   }
   cast(M.car);ghosts.forEach(cast);
@@ -1619,7 +1644,7 @@ function buildTrackMeshes(){
     geo.computeVertexNormals();
     const tmat=new THREE.MeshLambertMaterial({vertexColors:true});
     if(VEG.tex.mown){const t=VEG.tex.mown.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set((x1-x0)/3,(z1-z0)/3);tmat.map=t;}
-    trackGroup.add(new THREE.Mesh(geo,tmat));
+    const ground=new THREE.Mesh(geo,tmat);ground.receiveShadow=true;trackGroup.add(ground);
   }
   window.GPVenue?.load(THREE,trackGroup,TRK.id,{T,DS,terrainY,loadScript,outer:TRK.outSide,
     parse:p=>parseStaticGLB(b64buf(p.b),p.maps)}).catch(e=>console.warn('Optional venue details',e));
@@ -1774,7 +1799,11 @@ function buildRidges(){
       for(let x=0;x<=w;x+=4){const t=x/w*Math.PI*2;const y=h*(0.42+0.18*Math.sin(t*3+seed)+0.1*Math.sin(t*7+seed*2)+0.05*Math.sin(t*19+seed*3));g.lineTo(x,y);}
       g.lineTo(w,h);g.closePath();g.fill();});
     const m=new THREE.Mesh(new THREE.CylinderGeometry(R,R,H,96,1,true),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.BackSide,fog:false,depthWrite:false}));
-    m.position.set(cx,(bz0+bz1)*0+H/2-30+ (T.reduce((a,p)=>a+p.y,0)/T.length),cz);m.renderOrder=-1;trackGroup.add(m);
+    m.position.set(cx,H/2-30+T.reduce((a,p)=>a+p.y,0)/T.length,cz);
+    // Transparent cylinders sort by projected centre, which flips with pitch.
+    // Keep distant hills behind the treeline even when only one texture has loaded.
+    m.renderOrder=layer==='far'?-2:-1;
+    trackGroup.add(m);
     if(PANO)new THREE.TextureLoader().load(PANO+layer+'.webp?v=1',t=>{setSRGB(t);t.wrapS=THREE.RepeatWrapping;t.anisotropy=MAXANISO;m.material.map=t;m.material.needsUpdate=true;tex.dispose();});
   });
 }
@@ -1906,7 +1935,7 @@ async function parseGLB(buf){
   // polished paint: a smooth clear-coat layer (no normal map, so it stays glassy) over the base paint.
   // Texture 2 packs R = clear-coat mask (paint 1, rubber 0), G = roughness, B = metal.
   const mat=new THREE.MeshPhysicalMaterial({map:tex[0],normalMap:tex[1],metalnessMap:tex[2],roughnessMap:tex[2],metalness:1,roughness:1,
-    clearcoat:1,clearcoatMap:tex[2],clearcoatRoughness:0.035,envMapIntensity:1.35});
+    clearcoat:1,clearcoatMap:tex[2],clearcoatRoughness:0.085,envMapIntensity:1.52});
   mat.normalScale.set(0.6,-0.6);   // glTF normal-map convention with flipY=false; softened
   return {geo,mat};
 }
@@ -1960,7 +1989,14 @@ function requestModel(kind){
       const sc=document.createElement('script');sc.src=CAR_FILES[kind];sc.onload=()=>res();sc.onerror=()=>rej(new Error('load '+kind));document.head.appendChild(sc);})
     .then(()=>{const b64=window.__CARS[kind],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);delete window.__CARS[kind];return u.buffer;}).then(parseGLB)
     .then(m=>requestRider(kind).then(()=>m))   // bikes: the model counts as ready once its rider is in too
-    .then(m=>{MODEL_READY[kind]=m;return m;}).catch(e=>{console.warn('model load failed',kind,e);MODEL_LOADING[kind]=null;});
+    .then(m=>{
+      // Only the player's Cinder uses the black finish. Other vehicles retain their own albedo.
+      if(kind==='hyper'&&!window.GP_BASIC&&RENDER_LABEL==='WEBGL'&&window.GPVisuals?.jetBlack){
+        m.factory=m.mat.clone();
+        GPVisuals.jetBlack(m.mat);
+      }
+      MODEL_READY[kind]=m;return m;
+    }).catch(e=>{console.warn('model load failed',kind,e);MODEL_LOADING[kind]=null;});
   return MODEL_LOADING[kind];
 }
 function buildCar(kind){
@@ -2007,7 +2043,7 @@ function buildCar(kind){
     return {car,body,wheels:mwheels,fronts:mfronts,brakeLight,rimMat:null,barrelMat:null,brushed:null,kind,model:true,wheeled:withWheels,wheelMat:sp?WHEEL_MAT[kind]:null};
   }
   car.add(body);
-  const paint=new THREE.MeshPhysicalMaterial({color:0x0e0f11,metalness:0.5,roughness:0.18,clearcoat:1,clearcoatRoughness:0.035,envMapIntensity:1.35});   // gloss black, clear-coated
+  const paint=new THREE.MeshPhysicalMaterial({color:0x0e0f11,metalness:0.5,roughness:0.18,clearcoat:1,clearcoatRoughness:0.085,envMapIntensity:1.52});   // gloss black, clear-coated
   const carbon=new THREE.MeshStandardMaterial({color:0x15171b,metalness:0.2,roughness:0.6});
   const accent=new THREE.MeshPhysicalMaterial({color:0xd3161b,metalness:0.35,roughness:0.2,clearcoat:1,clearcoatRoughness:0.04,envMapIntensity:1.3});    // race red, clear-coated
   const tyre=new THREE.MeshStandardMaterial({color:0x111111,roughness:0.9});
@@ -2226,6 +2262,9 @@ function buildCar(kind){
 }
 
 let M=buildCar('f1');scene.add(M.car);
+// Keep one rear spill light in the scene, outside the car cloned for rivals.
+const brakeGlow=new THREE.PointLight(0xff2a1a,0,6);
+if(!window.GP_BASIC)scene.add(brakeGlow);
 
 // ================= PHYSICS =================
 // engine classes: 100cc kart = 1x, 600cc = 2x, 1200cc = 3x, 1800cc = 4x
@@ -2653,81 +2692,30 @@ function trackFrame(fi,lat){
 // ---- grid opponents: copies of your ride in other liveries (they line up and fade at the green until racing lands in 1.3) ----
 // Falls back to simple box cars while your ride's model is still downloading.
 const ghostGroup=new THREE.Group();scene.add(ghostGroup);let ghosts=[];
-// 1.3.23 liveries: each rival gets a colour-wheel palette instead of one flat colour —
-// a body colour (c), a twin pinstripe colour (s) and a curved side accent (a) in a shape (style):
-//   rear  = sweep over the lower back / tail     front = sweep over the nose
-//   rocker = wavy lower-third band               blade = curved slash across the door (over the numbers)
-const SKINS=[   // r19 house rule: no cyan, yellow or magenta paint (same family as visuals/liveries.js)
-  {n:'azure',c:[0.18,0.42,0.90],a:[1.00,0.54,0.12],s:[0.95,0.95,0.93],style:'rear'},
-  {n:'verde',c:[0.06,0.29,0.17],a:[0.90,0.85,0.74],s:[0.79,0.52,0.23],style:'blade'},
-  {n:'ember',c:[0.79,0.34,0.10],a:[0.07,0.07,0.09],s:[0.95,0.95,0.93],style:'front'},
-  {n:'pearl',c:[0.91,0.91,0.92],a:[0.77,0.07,0.18],s:[0.07,0.14,0.31],style:'rocker'},
-  {n:'gunmetal',c:[0.23,0.25,0.28],a:[0.18,0.44,0.88],s:[0.95,0.95,0.93],style:'blade'},
-  {n:'bordeaux',c:[0.34,0.06,0.13],a:[0.78,0.80,0.82],s:[0.79,0.52,0.23],style:'rear'},
-  {n:'onyx',c:[0.07,0.07,0.09],a:[0.83,0.16,0.16],s:[0.83,0.16,0.16],style:'front'},
-  {n:'violet',c:[0.29,0.16,0.55],a:[0.95,0.95,0.93],s:[1.00,0.45,0.09],style:'rocker'},
-  {n:'steel',c:[0.30,0.44,0.55],a:[0.95,0.95,0.93],s:[0.07,0.14,0.31],style:'rear'}];
+// Match the score markers and fallback cars to the sRGB body finish.
+// Keep the model's original graphic design and hardware on every rival.
+const SKINS=[
+  ['azure',0x2459ab], ['verde',0x176451], ['ember',0xc35a29],
+  ['pearl',0xe6e5df], ['gunmetal',0x545b66], ['bordeaux',0x852337],
+  ['onyx',0x24262c], ['violet',0x604687], ['steel',0x7994a8]
+].map(([n,hex])=>({n,c:[hex>>16,(hex>>8)&255,hex&255].map(v=>v/255)}));
 // rival names follow the livery (same order as SKINS and the race-setup grid)
 const RIVALS=[{tag:'AZR',n:'Azure'},{tag:'VRD',n:'Verde'},{tag:'EMB',n:'Ember'},{tag:'PRL',n:'Pearl'},{tag:'GUN',n:'Gunmetal'},{tag:'BDX',n:'Bordeaux'},{tag:'ONX',n:'Onyx'},{tag:'VIO',n:'Violet'},{tag:'STL',n:'Steel'}];
 const LIVERY_CSS=SKINS.map(k=>'#'+k.c.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join(''));
 const boxGhosts=[];
 {const blk=new THREE.MeshStandardMaterial({color:0x111214,roughness:.7});
- for(let k=1;k<GRID_N;k++){const sk=SKINS[(k-1)%SKINS.length],m=new THREE.MeshStandardMaterial({color:new THREE.Color(...sk.c),roughness:.35,metalness:.2}),
-  ac=new THREE.MeshStandardMaterial({color:new THREE.Color(...sk.a),roughness:.4,metalness:.1}),g=new THREE.Group();
+ for(let k=1;k<GRID_N;k++){const sk=SKINS[(k-1)%SKINS.length],m=new THREE.MeshStandardMaterial({color:new THREE.Color(...sk.c).convertSRGBToLinear(),roughness:.35,metalness:.2}),
+  ac=new THREE.MeshStandardMaterial({color:0x22262d,roughness:.4,metalness:.1}),g=new THREE.Group();
   const add=(geo,mat,x,y,z)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);g.add(o);return o;};
   add(new THREE.BoxGeometry(0.85,0.42,3.6),m,0,0.42,0);add(new THREE.BoxGeometry(0.45,0.25,1.4),m,0,0.36,2.4);
   add(new THREE.BoxGeometry(1.9,0.05,0.45),ac,0,0.16,3.1);add(new THREE.BoxGeometry(1.2,0.05,0.4),ac,0,0.95,-2.1);
   add(new THREE.BoxGeometry(1.5,0.45,0.9),m,0,0.45,-0.6);
   for(const [x,z,r] of [[0.95,1.75,0.33],[-0.95,1.75,0.33],[0.98,-1.45,0.36],[-0.98,-1.45,0.36]]){const w=add(new THREE.CylinderGeometry(r,r,0.38,14),blk,x,r,z);w.rotation.z=Math.PI/2;}
   g.userData.mats=[m,blk,ac];boxGhosts.push(g);}}
-// Recolour a livery: only the clear-coated paint (MR red channel) changes; saturated stripes and bright decals stay.
-const SKIN_TEX={},LIV_MAP={};
-// Where each texel sits on the car: rasterise the model's triangles into UV space (512²) so the
-// recolour pass knows height (y 0..1), front-ness (f 0 = tail .. 1 = nose) and how side-facing it is.
-function liveryMap(kind,geo){
-  if(LIV_MAP[kind])return LIV_MAP[kind];
-  if(!geo||!geo.attributes.uv)return null;
-  const R=512,P=geo.attributes.position.array,Nn=geo.attributes.normal.array,U=geo.attributes.uv.array,I=geo.index?geo.index.array:null;
-  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;
-  for(let i=0;i<P.length;i+=3){const x=P[i],y=P[i+1],z=P[i+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}
-  // nose direction: front wheels when we know them, else +z (the drawn cars put the tail at -z)
-  let fwd=1;const cut=window.__CARCUT&&window.__CARCUT[kind];
-  if(cut&&cut.wheels){let fz=0,rz=0,nf=0,nr=0;for(const w of cut.wheels){if(w.front){fz+=w.z;nf++;}else{rz+=w.z;nr++;}}if(nf&&nr)fwd=fz/nf>=rz/nr?1:-1;}
-  const ys=1/Math.max(1e-3,y1-y0),zs=1/Math.max(1e-3,z1-z0);
-  const Y=new Float32Array(R*R),F=new Float32Array(R*R),S=new Float32Array(R*R),has=new Uint8Array(R*R);
-  const nt=(I?I.length:P.length/3)/3;
-  for(let t=0;t<nt;t++){
-    const a=I?I[t*3]:t*3,b=I?I[t*3+1]:t*3+1,c=I?I[t*3+2]:t*3+2;
-    const ua=(U[a*2]%1+1)%1*R,va=(U[a*2+1]%1+1)%1*R,ub=(U[b*2]%1+1)%1*R,vb=(U[b*2+1]%1+1)%1*R,uc=(U[c*2]%1+1)%1*R,vc=(U[c*2+1]%1+1)%1*R;
-    const den=(vb-vc)*(ua-uc)+(uc-ub)*(va-vc);if(Math.abs(den)<1e-9)continue;
-    const ya=(P[a*3+1]-y0)*ys,yb=(P[b*3+1]-y0)*ys,yc=(P[c*3+1]-y0)*ys;
-    const fa=fwd>0?(P[a*3+2]-z0)*zs:(z1-P[a*3+2])*zs,fb=fwd>0?(P[b*3+2]-z0)*zs:(z1-P[b*3+2])*zs,fc=fwd>0?(P[c*3+2]-z0)*zs:(z1-P[c*3+2])*zs;
-    const sd=(Math.abs(Nn[a*3])+Math.abs(Nn[b*3])+Math.abs(Nn[c*3]))/3;
-    const px0=Math.max(0,Math.floor(Math.min(ua,ub,uc))),px1=Math.min(R-1,Math.ceil(Math.max(ua,ub,uc))),py0=Math.max(0,Math.floor(Math.min(va,vb,vc))),py1=Math.min(R-1,Math.ceil(Math.max(va,vb,vc)));
-    for(let py=py0;py<=py1;py++)for(let px=px0;px<=px1;px++){
-      const qx=px+0.5,qy=py+0.5,l1=((vb-vc)*(qx-uc)+(uc-ub)*(qy-vc))/den,l2=((vc-va)*(qx-uc)+(ua-uc)*(qy-vc))/den,l3=1-l1-l2;
-      if(l1<-0.02||l2<-0.02||l3<-0.02)continue;
-      const o=py*R+px;Y[o]=l1*ya+l2*yb+l3*yc;F[o]=l1*fa+l2*fb+l3*fc;S[o]=sd;has[o]=1;}
-  }
-  return LIV_MAP[kind]={R,Y,F,S,has};
-}
-const livSmooth=(e0,e1,x)=>{const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t);};
-// signed distance (in car-height units) inside the accent shape: > 0 inside, < 0 outside
-function accentEdge(style,f,y){
-  if(style==='front')f=1-f;
-  if(style==='rear'||style==='front'){
-    // tall at the tail, sweeping down in a curve to a thin line that runs out before the middle
-    const c=f<0.52?0.16+0.6*Math.pow(1-f/0.52,1.3):0.16*Math.max(0,1-(f-0.52)/0.22);
-    return c-y;}
-  if(style==='rocker'){
-    const env=Math.max(0,1-Math.pow(Math.abs(f-0.5)/0.42,6));
-    return (0.32+0.05*Math.sin(f*Math.PI*2.2))*Math.sqrt(env)-y;}
-  // blade: a curved slash climbing from low-front to high-rear across the door
-  const g=(f-0.22)/0.58;if(g<=0||g>=1)return -1;
-  const mid=0.62-0.46*g+0.08*Math.sin(g*Math.PI),w=0.14*Math.sin(Math.PI*Math.pow(g,0.8));
-  return w-Math.abs(y-mid);
-}
-function skinTexture(kind,mat,skin,geo){
+// Repaint only the dominant clear-coated finish. Avoid overprinting UV
+// seams, glass and factory graphics with procedural stripes.
+const SKIN_TEX={};
+function skinTexture(kind,mat,skin){
   const key=kind+'|'+skin.n;if(SKIN_TEX[key])return SKIN_TEX[key];
   const src=mat.map&&mat.map.image,mk=mat.metalnessMap&&mat.metalnessMap.image;
   const drawable=i=>i&&(i instanceof HTMLImageElement||i instanceof HTMLCanvasElement||(typeof ImageBitmap!=='undefined'&&i instanceof ImageBitmap));
@@ -2741,46 +2729,31 @@ function skinTexture(kind,mat,skin,geo){
   for(let i=0;i<d.length;i+=16){if(md[i]<128)continue;tot++;const q=((d[i]>>4)<<8)|((d[i+1]>>4)<<4)|(d[i+2]>>4);hist.set(q,(hist.get(q)||0)+1);
     const mx=Math.max(d[i],d[i+1],d[i+2]),mn=Math.min(d[i],d[i+1],d[i+2]);if(mx>40&&(mx-mn)/mx>0.35){satTot++;const q2=((d[i]>>5)<<6)|((d[i+1]>>5)<<3)|(d[i+2]>>5);hsat.set(q2,(hsat.get(q2)||0)+1);}}
   let bq=0,bn=-1;for(const [q,n] of hist)if(n>bn){bn=n;bq=q;}
-  if(satTot>tot*0.15){let sq=0,sn=-1;for(const [q,n] of hsat)if(n>sn){sn=n;sq=q;}bq=(((sq>>6)*2+1)<<8)|((((sq>>3)&7)*2+1)<<4)|((sq&7)*2+1);}
+  if(satTot>tot*0.36){let sq=0,sn=-1;for(const [q,n] of hsat)if(n>sn){sn=n;sq=q;}bq=(((sq>>6)*2+1)<<8)|((((sq>>3)&7)*2+1)<<4)|((sq&7)*2+1);}
   const Dr=((bq>>8)*16+8)/255,Dg=(((bq>>4)&15)*16+8)/255,Db=((bq&15)*16+8)/255,Dl=0.299*Dr+0.587*Dg+0.114*Db,Dsum=Dr+Dg+Db+1e-3;
-  const darkBase=Dl<0.14,[tr,tg,tb]=skin.c,tl=0.299*tr+0.587*tg+0.114*tb,darkT=tl<0.12;
+  const darkBase=Dl<0.14 && Math.max(Dr,Dg,Db)-Math.min(Dr,Dg,Db)<.08;
+  const [tr,tg,tb]=skin.c;
   const simOf=(r,g,b,l,sat)=>{
     if(darkBase)return Math.max(0,1-Math.max(0,l-0.22)/0.12)*Math.max(0,1-Math.max(0,sat-0.3)/0.2);
     const sum=r+g+b+1e-3,dc=Math.hypot(r/sum-Dr/Dsum,g/sum-Dg/Dsum,b/sum-Db/Dsum);return Math.min(1,Math.max(0,1-(dc-0.07)/0.1))*(l>Dl*0.2&&l<Math.min(1,Dl*2.8+0.15)?1:0);};
-  const lm=skin.a?liveryMap(kind,geo):null;
-  // accent shapes are drawn against the painted side panel (not wheels/roof), so find where the paint sits
-  let pyLo=0,pyHi=1;
-  if(lm){const ys=[];for(let i=0;i<d.length;i+=32){if(md[i]<128)continue;const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,l=0.299*r+0.587*g+0.114*b,mx=Math.max(r,g,b),mn=Math.min(r,g,b);
-      if(simOf(r,g,b,l,mx>0?(mx-mn)/mx:0)<0.5)continue;const p=i>>2,o=((p/N|0)>>1)*lm.R+((p%N)>>1);if(lm.has[o]&&lm.S[o]>0.6)ys.push(lm.Y[o]);}
-    if(ys.length>50){ys.sort((a,b)=>a-b);pyLo=ys[Math.floor(ys.length*0.04)];pyHi=ys[Math.floor(ys.length*0.96)];if(pyHi-pyLo<0.1){pyLo=0;pyHi=1;}}}
-  const pyS=1/(pyHi-pyLo);
   for(let i=0;i<d.length;i+=4){
-    const m=md[i]/255;if(m<0.05)continue;
-    const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,l=0.299*r+0.587*g+0.114*b,mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx>0?(mx-mn)/mx:0;
-    const sim=simOf(r,g,b,l,sat);
-    // the model's own saturated pinstripes (clear-coated, not body colour) take the palette's stripe colour
-    const own=skin.s&&sim<0.3&&sat>0.45&&l>0.12?m*(1-sim):0;
-    const w=m*sim,wA=m*Math.min(1,sim*2.5);if(wA<0.01&&own<0.01)continue;
-    // keep the paint's light and shade, moved onto the new colour
-    const shL=darkBase?Math.min(1.35,Math.max(0.35,0.62+(l-Dl)*3)):Math.min(1.6,Math.max(0.25,l/Math.max(0.04,Dl)));
-    const shD=darkBase?Math.min(2,0.6+l*5):shL*0.35;
-    const shOf=c=>(0.299*c[0]+0.587*c[1]+0.114*c[2])<0.12?shD:shL;
-    let cr=tr,cg=tg,cb=tb,sh=darkT?shD:shL;
-    let ww=w;
-    if(lm&&wA>=0.01){
-      const p=(i>>2),o=((p/N|0)>>1)*lm.R+((p%N)>>1);
-      if(lm.has[o]){
-        const yy=(lm.Y[o]-pyLo)*pyS,e=accentEdge(skin.style,lm.F[o],yy),side=lm.S[o];
-        const inA=livSmooth(-0.006,0.006,e)*(side>0.3||yy<0.3?1:0);
-        // twin pinstripes just outside the accent edge (side panels only)
-        const pin=side>0.35?Math.max(livSmooth(0.03,0.037,-e)*(1-livSmooth(0.055,0.062,-e)),livSmooth(0.085,0.092,-e)*(1-livSmooth(0.11,0.117,-e))):0;
-        if(inA>0){const k=inA;cr+=(skin.a[0]-cr)*k;cg+=(skin.a[1]-cg)*k;cb+=(skin.a[2]-cb)*k;if(k>0.5)sh=shOf(skin.a);ww=Math.max(ww,wA*k);}
-        if(pin>0&&inA<0.5){const k=pin;cr+=(skin.s[0]-cr)*k;cg+=(skin.s[1]-cg)*k;cb+=(skin.s[2]-cb)*k;if(k>0.5)sh=shOf(skin.s);ww=Math.max(ww,wA*k);}
-      }}
-    if(own>w){ww=own;cr=skin.s[0];cg=skin.s[1];cb=skin.s[2];sh=shOf(skin.s)*Math.min(1.3,Math.max(0.6,l/0.5));}
-    d[i]=255*(r+(Math.min(1,cr*sh)-r)*ww);d[i+1]=255*(g+(Math.min(1,cg*sh)-g)*ww);d[i+2]=255*(b+(Math.min(1,cb*sh)-b)*ww);
+    if(md[i]<64)continue;
+    const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255;
+    const l=.299*r+.587*g+.114*b,mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+    const sat=mx>0?(mx-mn)/mx:0;
+    // Feather the coat mask and protect specular whites on darker finishes.
+    const coat=Math.min(1,(md[i]-64)/128);
+    const w=coat*simOf(r,g,b,l,sat)*(Dl<.6?Math.min(1,(1-l)/.18):1);
+    if(w<=.01)continue;
+    // Compress baked highlights so bright finishes retain detail and black
+    // paint still shows the original panel shading.
+    const shade=Math.max(.28,Math.min(1.35,1+(l-Dl)/Math.max(.14,Dl+.04)));
+    const channel=c=>shade<=1?c*shade:c+(1-c)*(shade-1)*.55;
+    d[i]=255*(r+(channel(tr)-r)*w);
+    d[i+1]=255*(g+(channel(tg)-g)*w);
+    d[i+2]=255*(b+(channel(tb)-b)*w);
   }
-  x.putImageData(im,0,0);const t=new THREE.CanvasTexture(cv);t.flipY=false;setSRGB(t);t.anisotropy=MAXANISO;
+  x.putImageData(im,0,0);const t=new THREE.CanvasTexture(cv);t.flipY=mat.map.flipY;t.wrapS=mat.map.wrapS;t.wrapT=mat.map.wrapT;setSRGB(t);t.anisotropy=MAXANISO;
   return SKIN_TEX[key]=t;
 }
 let ghostKey='';
@@ -2790,9 +2763,9 @@ function setupGhosts(){
   const mdl=M.model&&MODEL_READY[M.kind];
   for(let k=1;k<GRID_N;k++){
     let g=null;
-    if(mdl){const skin=SKINS[(k-1)%SKINS.length],tex=skinTexture(M.kind,mdl.mat,skin,mdl.geo);
+    if(mdl){const skin=SKINS[(k-1)%SKINS.length],tex=skinTexture(M.kind,mdl.mat,skin);
       if(tex){g=M.car.clone(true);g.userData.mats=[];g.userData.spins=[];
-        g.traverse(o=>{if(o.userData&&o.userData.spinR)g.userData.spins.push(o);if(!o.isMesh)return;const base=o.material===mdl.mat;o.material=o.material.clone();if(base)o.material.map=tex;if(probe&&o.material.envMap===probe.renderTarget.texture)o.material.envMap=null;g.userData.mats.push(o.material);});
+        g.traverse(o=>{if(o.userData&&o.userData.spinR)g.userData.spins.push(o);if(!o.isMesh)return;const base=o.material===mdl.mat;o.material=(base&&mdl.factory?mdl.factory:o.material).clone();if(base)o.material.map=tex;if(probe&&o.material.envMap===probe.renderTarget.texture)o.material.envMap=null;g.userData.mats.push(o.material);});
         g.traverse(o=>{if(o.userData&&o.userData.rider)o.visible=true;});
         g.rotation.set(0,0,0);}}
     if(!g)g=boxGhosts[k-1];
@@ -3260,19 +3233,19 @@ function showMsg(a,b,ms){const m=$('msg');m.innerHTML=`<big>${a}</big>${b}`;m.st
 function hideMsg(){$('msg').style.opacity=0;}
 
 // ================= CONTROLS =================
-const joy=$('joy'),knob=$('knob'),stem=$('stem'),raceWheelFace=$('raceWheelFace');let joyId=null;
+const joy=$('joy'),thumbCap=$('thumbCap');let joyId=null;
 function joyMove(e){
   const r=joy.getBoundingClientRect(),pref=GPDriveUI.read(), reach=r.width*GPDriveUI.reach(pref.reach);
   const raw=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/Math.max(1,reach)));
   input.rawX=raw;input.steerJoy=touchSteering(raw);
-  raceWheelFace.style.transform='rotate('+(input.steerJoy*110)+'deg)';
+  moveGPStick(thumbCap,raw,e.clientY,r);
 }
 function touchSteering(raw){
   return GPDriveUI.steer(raw);
 }
 joy.addEventListener('pointerdown',e=>{if(joyId!==null)return;joyId=e.pointerId;joy.setPointerCapture(e.pointerId);input.joyActive=true;joyMove(e);initAudio();});
 joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
-const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;input.joyActive=false;input.steerJoy=0;input.rawX=0;raceWheelFace.style.transform='';};
+const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;input.joyActive=false;input.steerJoy=0;input.rawX=0;thumbCap.removeAttribute('transform');};
 for(const e of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(e,joyEnd);
 addEventListener('blur',()=>{if(joyId!==null)joyEnd({pointerId:joyId});});
 // ---- Tilt steering: turn the phone like a steering wheel (best in landscape) ----
@@ -3988,6 +3961,11 @@ function frameBody(now){
   const steerVis=st.steer*0.42*(1-0.74*Math.min(1,Math.abs(st.vF)/(320*SF)));
   for(const f of M.fronts)f.rotation.y=-steerVis;
   M.brakeLight.material.color.setHex(st.braking?0xff2a1a:0x330000);
+  if(brakeGlow.parent){
+    const rear=(VEH.len||RS[M.kind]?.L||(M.kind==='kart'?1.9:4.8))*.5+.22;
+    brakeGlow.position.set(st.x-Math.sin(st.h)*rear,st.y+.8,st.z-Math.cos(st.h)*rear);
+    brakeGlow.intensity=2.2*LIGHT_K*(st.ebrake?1:input.brakeS||0);
+  }
   pollPad(dt);
   updateCamera(dt);rsCamera(dt);autoCamera(dt);
   const driving=running&&!paused&&!finished&&!RSS.active;
@@ -3995,7 +3973,7 @@ function frameBody(now){
   resolution(now,elapsedGP,driving);
   daylight(driving?dt:0);venueFrame(paused?0:dt,driving);
   projectGP(M.car,T[st.idx],st.lat);rivalDetail();shadowGP();reflectGP(now,driving);
-  if(window.GPVisuals&&RENDER_LABEL==='WEBGL'){
+  if(!SKYS&&window.GPVisuals&&RENDER_LABEL==='WEBGL'){
     camera.updateMatrixWorld();
     const pt=glarePoint.copy(sunDir).multiplyScalar(3000).add(camera.position).project(camera);
     const edge=Math.max(Math.abs(pt.x),Math.abs(pt.y));
@@ -4044,7 +4022,9 @@ window.__gpBootFail=err=>{
 };
 // a phone on a slow or blocked network can sit on the WebGPU download for ever: give it 8 s, then use the bundled WebGL build
 const webgpu=()=>Promise.race([import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.webgpu.js'),new Promise((_,rej)=>setTimeout(()=>rej(new Error('webgpu build timed out')),8000))]);
-try{ if(window.GP_BASIC) throw 'basic'; window.THREE=await webgpu(); mode='webgpu'; }
+// Touch devices use the bundled Proving Straight renderer with effects.
+try{ if(window.GP_BASIC||matchMedia('(pointer:coarse)').matches)mode=await classic();
+     else {window.THREE=await webgpu();mode='webgpu';} }
 catch(_){ try{ mode=await classic(); }catch(__){} }
 // GPU lost mid-race: the newer renderer falls back to classic WebGL once; classic WebGL waits a few
 // seconds for the browser to give the context back, then offers a reload with the reason.

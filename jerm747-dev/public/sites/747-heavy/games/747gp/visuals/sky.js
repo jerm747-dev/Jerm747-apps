@@ -55,7 +55,8 @@
     const listeners = new Set();
     const state = { el: 40, az: -35, haze: 0.4, exposure: 1, low: 0 };
     const radius = opts.radius || 2900;
-    const ground = lin(opts.ground ?? 0x2c3324);
+    const asphalt = lin(0x40444a);
+    let ground = lin(opts.ground ?? 0x477033);
 
     // ---- sky radiance in linear HDR (shared by the dome and the reflection bake) ----
     let zen, hor, sunCol, hazeCol;
@@ -66,12 +67,16 @@
         if (forEnv) { // the ground as a car sees it: dark, a touch of sun bounce, a soft horizon
           const t = ramp(0, -0.12, dy), g = 0.10 + 0.25 * Math.max(sunDir.y, 0);
           const h = mix3(hor, hazeCol, 0.5).map(c => c * 0.55);
-          return mix3(h, ground.map(c => c * g * 4), t);
+          // Shallow reflections catch the verge. Down-facing surfaces see pavement.
+          const verge = mix3(ground, asphalt, ramp(.22, .65, -dy));
+          const bounce = verge.map((c,i) => c * g * 4 * (.65 + .35 * sunCol[i]));
+          return mix3(h, bounce, t);
         }
         const t = ramp(0, -0.25, dy);
         return mix3(hazeCol.map(c => c * (0.9 + 0.2 * side)), hazeCol.map(c => c * 0.6), t);
       }
-      const h = Math.pow(dy, 0.36);
+      // Keep the blue overhead reflection visible above the bright haze band.
+      const h = Math.pow(dy, forEnv ? .23 : .36);
       let c = mix3(hor, zen, h);
       c = c.map(v => v * (0.82 + 0.36 * side * (1 - h * 0.6)));
       // haze band hugging the horizon
@@ -185,6 +190,7 @@
         zen = mix3(zen, n.map(c => c * 0.55), 0.25 * (1 - state.low));
         hazeCol = mix3(hazeCol, n.map(c => c * 0.95), 0.3 * (1 - state.low));
       }
+      if (state.grass) ground = state.grass.map(c => Math.pow(clamp(c, 0, 1), 2.2));
       paintDome();
       const fc = fogColour();
       if (scene.fog) { if (NEW3 && scene.fog.color.setRGB.length > 3) scene.fog.color.setRGB(fc[0], fc[1], fc[2], T.SRGBColorSpace); else scene.fog.color.setRGB(fc[0], fc[1], fc[2]); }
@@ -203,7 +209,7 @@
         const sky = mix3(zen, hor, 0.45), gr = ground.map(c => c * (0.6 + 1.6 * Math.max(sunDir.y, 0)));
         const m = Math.max(sky[0], sky[1], sky[2]);
         fill.color.setRGB(sky[0] / m, sky[1] / m, sky[2] / m);
-        const gm = Math.max(gr[0], gr[1], gr[2]);
+        const gm = Math.max(.001, gr[0], gr[1], gr[2]);
         fill.groundColor.setRGB(gr[0] / gm * 0.55, gr[1] / gm * 0.55, gr[2] / gm * 0.55);
         fill.intensity = (opts.hemiIntensity ?? 0.5) * mix(1, 0.8, state.low) * LIGHT_K;
       }
