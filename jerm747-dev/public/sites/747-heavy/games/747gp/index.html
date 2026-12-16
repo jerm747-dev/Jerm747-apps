@@ -18,7 +18,7 @@
 <script defer src="sound/spatial.js"></script>
 <script defer src="intro/burnout-audio.js?v=1"></script>
 <script defer src="intro/ident.js?v=3"></script>
-<script defer src="intro/launch.js?v=open6"></script>
+<script defer src="intro/launch.js?v=open7"></script>
 <style>
 #hearIntro{position:absolute;right:max(4%,env(safe-area-inset-right));bottom:max(5%,env(safe-area-inset-bottom));background:#090909aa;border:1px solid #ffffff45;color:#eee;font:600 11px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.12em;padding:13px 15px;border-radius:3px}
 /* menu plates on the intro */
@@ -35,10 +35,14 @@
 .steps{display:flex;gap:6px;align-items:center;justify-content:center;font:600 10px BarlowCondensed,Arial,sans-serif;letter-spacing:.18em;color:#6d7264;margin-top:14px}
 .steps span.on{color:#ffcf6e}.steps em{width:14px;height:1px;background:#3a3d34}
 @media (orientation:landscape) and (max-height:520px){.pick-step .gp-stack{gap:5px}.steps{margin-top:6px}#setup h1{font-size:34px;margin-bottom:6px}}
+#gameInfo{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:40;display:grid;place-items:center;min-height:44px;padding:0 12px;border:1px solid #ffffff42;border-radius:4px;background:#080a09dd;color:#f4f1e9;text-decoration:none;font:600 11px system-ui}
+#gameInfo:focus-visible{outline:2px solid #ffcf6e;outline-offset:2px}
+[data-screen="setup"] #gameInfo{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
 </style>
 <link rel="stylesheet" href="ui/compact-menu.css">
 </head>
 <body>
+<a id="gameInfo" href="play.html" target="_top">Game info</a>
 <div class="scenery" aria-hidden="true" data-gp-menu-art>
   <picture><source media="(orientation:portrait)" srcset="intro/corner-portrait.webp"><img id="art" src="intro/corner.webp" alt="" fetchpriority="high"></picture>
   <div class="sunlight"></div>
