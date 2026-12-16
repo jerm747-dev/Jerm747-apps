@@ -66,7 +66,7 @@ Update this table as each venue moves through the pipeline.
 | [Peachline](peachline.md) | done | | PL01-03 built | Ticket gate, three turn-one condos, water tower (`venues/atlanta/props.js`) |
 | [Coatl Canyon](coatl-canyon.md) | done | | CC01-06 built | Hacienda, gateway, food stalls, serpent, boulders, two pinnacles (`venues/coatl_canyon/props.js`) |
 | [Glenhaven](glenhaven.md) | done | | GH01-04 built | Timing tower, two viewing platforms, three campsites, stone bridge (`venues/watkins_glen/props.js`) |
-| [Coquina](coquina.md) | done | | CQ01-05 built, CQ03 rejected | Monument, fan stage, tiki bars, four marshal towers; the dock stays a block (Meshy result too flat) |
+| [Coquina](coquina.md) | done | | CQ01-05 built (CQ03 v2 redo) | Monument, fan stage, tiki bars, four marshal towers, dock with pontoon boat (no lake yet, it sits on the infield grass) |
 | [Crown Valley](crown-valley.md) | done | | CV01-05 built | Clubhouse, gatehouse, instructor tower, helipad, pavilion (`venues/monticello/props.js`) |
 | [Kasumi](kasumi.md) | done | | KC01-06 built | Ferris wheel and coaster by the main straight, control tower, vending rows, lantern garden, two farmhouses. Wheel doesn't turn yet |
 | [Duas Represas](duas-represas.md) | done | | DR01-06 built | Big screen, vendor carts, five hillside housing clusters, ring of seven apartment blocks, two radio masts, and five Queen City covered grandstand modules (venue colours) with the DR06 canopy on top |
