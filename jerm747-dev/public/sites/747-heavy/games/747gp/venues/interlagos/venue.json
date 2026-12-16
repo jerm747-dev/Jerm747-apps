@@ -1,6 +1,9 @@
 {
   "id":"interlagos",
   "palette":{"navy":"#203445","yellow":"#e3b22c","concrete":"#e7e2d6","steel":"#9aa2a6"},
+  "stands":[
+    {"module":"Covered_Grandstand_18m","s":0.055,"side":"left","offset":26,"count":5,"canopy":"DR06"}
+  ],
   "props":[
     {"prop":"DR05","s":0.02,"side":"left","offset":45,"length":11},
     {"prop":"DR04","s":0.04,"side":"right","offset":38,"count":3,"step":0.015,"height":2.8},

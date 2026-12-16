@@ -2,7 +2,7 @@
 (() => {
   const sessions=new WeakMap(),scripts=new Map(),manifests=new Map();
   const VENUES=['charlotte','test','vir','atlanta','coatl_canyon','watkins_glen','daytona','monticello','suzuka',
-    'interlagos','brno','nordschleife','test_dirt','coatl_dirt','piedmont_dirt'],V='1342';
+    'interlagos','brno','nordschleife','test_dirt','coatl_dirt','piedmont_dirt'],V='1343';
   const CLEAR={
     atlanta:[[-168,-354,28],[370,311,32]],
     coatl_canyon:[[-306,-58,32],[-166,-30,20],[-253,-36,13],[-232,-36,13],[0,724,22],[595,105,14],[415,363,14],
@@ -15,7 +15,7 @@
       [-339,-120,12]],
     interlagos:[[94,-32,9],[161,67,4],[239,54,4],[304,17,4],[396,-392,20],[652,-444,20],[926,-424,20],[686,-150,20],
       [390,-120,20],[923,-648,10],[421,8,10],[-380,-180,12],[-250,260,12],[620,470,12],[1420,330,12],[1500,-220,12],
-      [1100,-760,12],[380,-820,12]],
+      [1100,-760,12],[380,-820,12],[258,-22,14],[241,-16,14],[224,-9,14],[207,-3,14],[191,4,14]],
     brno:[[46,-38,12],[-162,-59,10],[-130,-58,10],[-98,-57,10],[192,52,12],[1335,-539,12],[275,-947,12],[715,-418,8]],
     nordschleife:[[2438,-1062,25],[1988,-1489,40],[384,-1430,6],[-1431,-1333,6],[-3499,-700,6],[-3152,977,6],
       [-991,1292,6],[825,1665,6],[1164,-1423,4],[-486,-1488,4],[-2154,-1030,4],[-3963,-108,4],[-2540,984,4],
@@ -181,7 +181,7 @@
     }
     // This venue's packed Meshy props (venues/<id>/props.js). A prop with no model keeps its block placeholder.
     async function models(){
-      const wanted=new Set(cfg.props.filter(v=>v.height||v.length).map(v=>v.prop)),out={};
+      const wanted=new Set([...cfg.props.filter(v=>v.height||v.length).map(v=>v.prop),...(cfg.stands||[]).map(v=>v.canopy).filter(Boolean)]),out={};
       if(!wanted.size)return out;
       const pack=cfg.models||id;   // the dirt tracks share one model file (venues/dirt/props.js)
       try{await once(scripts,'venue:'+pack,()=>loadScript('venues/'+pack+'/props.js?v='+V));}
@@ -213,6 +213,37 @@
         const mesh=new G.Mesh(M[name].geo,M[name].mat);mesh.name=id+'-'+name+'-'+i;
         mesh.matrixAutoUpdate=false;mesh.matrix.copy(f);group.add(mesh);
       });
+      // Grandstands from the Queen City kit, recoloured with this venue's palette, with an optional Meshy canopy on top.
+      if(cfg.stands?.length){
+        await script('kit');if(!active())return null;
+        const kit=window.__QC_KIT,canopies=[];
+        for(const name of new Set(cfg.stands.map(v=>v.module))){
+          const mod=kit.modules[name];if(!mod)continue;
+          const len=name.includes('18m')?18:6,matrices=[];
+          for(const row of cfg.stands.filter(v=>v.module===name)){
+            const center=base(row);
+            for(let i=0;i<(row.count||1);i++){
+              const m=center.clone().multiply(new G.Matrix4().makeTranslation((i-(row.count||1)/2)*len,0,0));
+              matrices.push(m);where.push({prop:name,x:+m.elements[12].toFixed(1),z:+m.elements[14].toFixed(1)});
+              const c=row.canopy&&M[row.canopy];
+              if(c)canopies.push([row.canopy,m.clone().multiply(new G.Matrix4().makeTranslation(len/2,row.lift??6.2,4.7))
+                .multiply(fit(c,{length:len,face:row.canopyFace??0}))]);
+            }
+          }
+          for(const [key,data] of Object.entries(mod)){
+            const geometry=new G.BufferGeometry();
+            geometry.setAttribute('position',new G.Float32BufferAttribute(data.p,3));
+            if(data.uv)geometry.setAttribute('uv',new G.Float32BufferAttribute(data.uv,2));
+            geometry.computeVertexNormals();
+            const color=P[key]?new G.Color(P[key]):new G.Color().setRGB(...kit.mats[key].kd).convertSRGBToLinear();
+            batch(id+'-'+name+'-'+key,geometry,new G.MeshStandardMaterial({color,roughness:.72,side:G.DoubleSide}),matrices);
+          }
+        }
+        canopies.forEach(([name,f],i)=>{
+          const mesh=new G.Mesh(M[name].geo,M[name].mat);mesh.name=id+'-'+name+'-'+i;
+          mesh.matrixAutoUpdate=false;mesh.matrix.copy(f);group.add(mesh);placed.set(name,placed.get(name)||[]);
+        });
+      }
       for(const name of Object.keys(M))if(!placed.has(name)){M[name].geo.dispose();M[name].mat.dispose();}
       for(const [type,entries] of shapes){
         const geo=type==='box'?new G.BoxGeometry():type==='ball'?new G.IcosahedronGeometry(.5,1):new G.CylinderGeometry(.5,.5,1,12);
