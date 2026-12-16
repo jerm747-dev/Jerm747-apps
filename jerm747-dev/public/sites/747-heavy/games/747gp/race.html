@@ -300,6 +300,7 @@
 <script src="hazards/classification.js?v=20261215"></script>
 <script src="ui/gp-ui.js?v=20261215"></script>
 <script src="ui/keys-card.js?v=20261216"></script>
+<script src="ui/screen-turn.js?v=20261216"></script>
 <style>
 /* ===== 1.2.17: shared button kit in the race ===== */
 .topBtn,#menuBtn{border-radius:0 !important;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));border:0 !important;
@@ -530,6 +531,8 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
       <button class="tog" id="whlBtn">WHEELS: …</button>
       <button class="tog" id="rimBtn">WHEELS: CHROME</button>
       <button class="tog" id="fsMenuBtn">FULL SCREEN: OFF</button>
+      <button class="tog" id="turnBtn">SCREEN TURN: LANDSCAPE</button>
+      <button class="tog" id="autoFsBtn">FULL SCREEN ON FIRST TAP: ON</button>
     </div>
     <div class="msec"><h4>SOUND</h4>
       <button class="tog" id="calPadBtn">CALIBRATE CONTROLLER ›</button>
@@ -3596,7 +3599,7 @@ $('pauseBtn').addEventListener('click',()=>setPause(!paused));$('resumeBtn').add
 $('pResetBtn').addEventListener('click',()=>{menuPaused=false;menu.classList.remove('open');setPause(false);startRace(true);});
 $('pMenuBtn').addEventListener('click',e=>{e.stopPropagation();menu.classList.add('open');});
 $('pEndBtn').addEventListener('click',()=>{setPause(false);finishRace();});
-{const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),upd=()=>{$('pFsCap').innerHTML='Full screen<small>'+(isFs()?'on':'off')+'</small>';};
+{const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),upd=()=>{$('pFsCap').innerHTML='Full screen<small>'+(isFs()?'on':'off')+' · '+(window.GPScreen?GPScreen.get():'landscape')+'</small>';};
  const de=document.documentElement;if(!(de.requestFullscreen||de.webkitRequestFullscreen))$('pFsBtn').style.display='none';
  $('pFsBtn').addEventListener('click',()=>{$('fsBtn').click();setTimeout(upd,300);});addEventListener('fullscreenchange',upd);addEventListener('webkitfullscreenchange',upd);upd();}
 $('pSetupBtn').addEventListener('click',()=>location.assign(GPLaunch.link('tracks.html')));
@@ -3675,7 +3678,14 @@ $('modeBtn').addEventListener('click',()=>setMode((MODE+1)%4,true));setMode(MODE
 {const de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,ex=document.exitFullscreen||document.webkitExitFullscreen;
  const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
  const upd=()=>{$('fsBtn').textContent=isFs()?'🗗':'⛶';$('fsMenuBtn').textContent='FULL SCREEN: '+(isFs()?'ON':'OFF');requestAnimationFrame(sizeMini);};
- const tog=()=>{try{if(isFs())ex.call(document);else{const p=req.call(de,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(_){}}).catch(()=>{});}}catch(_){}};
+ const tog=()=>{try{if(isFs())ex.call(document);else{if(window.GPScreen)GPScreen.enter();else req.call(de,{navigationUI:'hide'});}}catch(_){}};
+ // SCREEN TURN: which way full screen holds the phone (ui/screen-turn.js): LANDSCAPE → PORTRAIT → AUTO (follows the phone)
+ const turnUpd=()=>{$('turnBtn').textContent='SCREEN TURN: '+(window.GPScreen?GPScreen.label():'LANDSCAPE');const c=$('pFsCap');if(c&&c.querySelector('small'))c.querySelector('small').textContent=(isFs()?'on':'off')+' · '+(window.GPScreen?GPScreen.get():'landscape');};
+ $('turnBtn').addEventListener('click',()=>{if(window.GPScreen)GPScreen.next();turnUpd();});turnUpd();
+ const afUpd=()=>{$('autoFsBtn').textContent='FULL SCREEN ON FIRST TAP: '+(window.GPScreen&&GPScreen.auto()?'ON':'OFF');};
+ $('autoFsBtn').addEventListener('click',()=>{if(window.GPScreen)GPScreen.auto(!GPScreen.auto());afUpd();});afUpd();
+ if(!req||!window.GPScreen||!matchMedia('(pointer:coarse)').matches)$('autoFsBtn').style.display='none';
+ if(!req||!window.GPScreen||!screen.orientation||!screen.orientation.lock)$('turnBtn').style.display='none';
  if(!req){$('fsBtn').style.display='none';$('fsMenuBtn').style.display='none';}
  $('fsBtn').addEventListener('click',tog);$('fsMenuBtn').addEventListener('click',tog);
  document.addEventListener('fullscreenchange',upd);document.addEventListener('webkitfullscreenchange',upd);upd();

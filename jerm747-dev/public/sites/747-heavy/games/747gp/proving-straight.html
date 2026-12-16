@@ -328,6 +328,8 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
     </div>
     <div class="pz-page" data-tab="view" data-title="View">
       <div class="opt"><label>CAMERA</label><div class="seg" data-k="cam"><button data-v="0">CHASE</button><button data-v="1">NEAR</button><button data-v="2">HOOD</button><button data-v="3">DRIVER</button></div></div>
+      <div class="opt" id="autoFsOpt"><label>FULL SCREEN ON FIRST TAP</label><div class="seg" data-k="autofs"><button data-v="on">ON</button><button data-v="off">OFF</button></div></div>
+      <div class="opt" id="turnOpt"><label>SCREEN TURN</label><div class="seg" data-k="turn"><button data-v="landscape">LANDSCAPE</button><button data-v="portrait">PORTRAIT</button><button data-v="auto">AUTO</button></div></div>
       <div class="opt"><label>SPEED FX</label><div class="seg" data-k="speedfx"><button data-v="off">OFF</button><button data-v="low">LOW</button><button data-v="high">HIGH</button></div></div>
       <div class="note">At high speed the view widens, the edges soften and faint rays pass overhead. Choose LOW for a subtler effect or OFF to disable it.</div>
       <div class="opt"><label>HUD LAYOUT</label><div class="seg" data-k="hud"><button data-v="corners">CORNERS</button><button data-v="sim">SIM CENTER</button></div></div>
@@ -383,6 +385,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <script src="sound/spatial.js?v=1"></script>
 <script src="ui/pause.js?v=1"></script>
 <script src="ui/keys-card.js?v=1"></script>
+<script src="ui/screen-turn.js?v=1"></script>
 <script src="physics/chassis.js?v=2"></script>
 <script src="cars/assembled-car.js?v=2"></script>
 <script>
@@ -1776,7 +1779,7 @@ document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',(
     prefs.touch={...prefs.touch,hand:SET.hand};
     try{localStorage.setItem(touchKey,JSON.stringify(prefs));}catch(_){}
   }
-  if(k==='ctl'||k==='hand'){if(k==='ctl')rememberScheme();applyCtl();syncKeysCard();}if(k==='stick'||k==='reach')sizeStick();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();if(k==='speedfx'&&SFX)SFX.setLevel(SET.speedfx);syncTune();}));
+  if(k==='ctl'||k==='hand'){if(k==='ctl')rememberScheme();applyCtl();syncKeysCard();}if(k==='stick'||k==='reach')sizeStick();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();if(k==='speedfx'&&SFX)SFX.setLevel(SET.speedfx);if(k==='turn'&&window.GPScreen)GPScreen.set(SET.turn);if(k==='autofs'&&window.GPScreen)GPScreen.auto(SET.autofs==='on');syncTune();}));
 function applyAudioPref(){saveAudioPref();if(AU.kit){AU.kit.setStage(SET.stage);AU.kit.setLowEnd(SET.bass);}else if(AU.stage)AU.stage.setMode(SET.stage);syncStage();}
 const STAGE_TXT={'mono-out':'one speaker','phone-portrait':'phone, upright: narrow stereo','phone-landscape':'phone, sideways: full stereo',desk:'laptop / desktop speakers: wide stereo',speakers:'speakers: wide stereo',headphones:'headphones: 3D (HRTF)',mono:'folded to mono'};
 function syncStage(){const i=AU.stage&&AU.stage.info,el=$('stageNote');if(!el)return;
@@ -1809,7 +1812,9 @@ $('mFull').onclick=()=>restart('full');$('mChi').onclick=()=>restart('chi');$('m
 $('rAgain').onclick=()=>restart(run.mode);$('rOther').onclick=()=>restart(run.mode==='chi'?'full':'chi');
 $('rMenu').onclick=()=>{location.href='index.html#setup';};$('rTitleBtn').onclick=()=>{location.href='index.html#title';};
 $('restartBtn').onclick=()=>restart(run.mode);$('menuBtn').onclick=()=>toggleMenu();$('camBtn').onclick=()=>{if(!suppressCycle)cycleCam();suppressCycle=false;};$('doorBtn').onclick=()=>{if(DOORS.L)setDoors(!DOORS.want);};
-function tryFullscreen(){const el=document.documentElement;try{if(!document.fullscreenElement&&el.requestFullscreen&&matchMedia('(pointer:coarse)').matches)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}catch(_){}}
+function tryFullscreen(){const el=document.documentElement;try{if(!document.fullscreenElement&&el.requestFullscreen&&matchMedia('(pointer:coarse)').matches){if(window.GPScreen)GPScreen.enter();else el.requestFullscreen({navigationUI:'hide'}).catch(()=>{});}}catch(_){}}
+// SCREEN TURN (View): which way full screen holds the phone, shared with races (ui/screen-turn.js). Hidden where it can't lock.
+if(window.GPScreen){SET.turn=GPScreen.get();SET.autofs=GPScreen.auto()?'on':'off';if(!document.documentElement.requestFullscreen||!matchMedia('(pointer:coarse)').matches)$('autoFsOpt').hidden=true;if(!document.documentElement.requestFullscreen||!screen.orientation||!screen.orientation.lock||!matchMedia('(pointer:coarse)').matches)$('turnOpt').hidden=true;}else{$('turnOpt').hidden=true;$('autoFsOpt').hidden=true;}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('menuP').hidden&&$('startP').hidden&&$('resP').hidden)toggleMenu();});
 function fitView(){const w=viewW(),h=viewH();renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();sizeTrace();}
 addEventListener('resize',fitView);if(window.ResizeObserver)new ResizeObserver(fitView).observe(stageEl);
