@@ -77,7 +77,7 @@
   if(repo){$('next').textContent='Main menu';$('extra').hidden=false;}
   $('ride').onclick=()=>navigate('showroom.html');$('track').onclick=()=>navigate('tracks.html');
   const actions=Array.from(document.querySelectorAll('nav button,#extra button')).filter(b=>b.getClientRects().length);
-  const move=n=>{const current=actions.indexOf(document.activeElement);actions[(Math.max(0,current)+n+actions.length)%actions.length].focus();};
+  const move=n=>{const current=actions.indexOf(document.activeElement),t=actions[(Math.max(0,current)+n+actions.length)%actions.length];t.focus();actions.forEach(b=>b.classList.toggle('is-focused',b===t));};   // is-focused = the lifted look (ui/pad-nav.css)
   addEventListener('keydown',e=>{if(e.repeat)return;if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(e.key)){
     e.preventDefault();move(['ArrowRight','ArrowDown'].includes(e.key)?1:-1);
   }else if(e.key==='Escape')$('next').click();});

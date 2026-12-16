@@ -31,6 +31,8 @@ summary{font-weight:650;cursor:pointer;min-height:44px;align-content:center}deta
 .mark{grid-row:1/span 2;width:min(100%,15rem);margin:auto}.actions{justify-content:flex-start}details{grid-column:2;margin:.45rem 0 0}
 }
 </style>
+<link rel="stylesheet" href="ui/pad-nav.css?v=1">
+<script src="ui/pad-nav.js?v=1"></script>
 </head>
 <body>
 <main class="home" id="home">
@@ -86,6 +88,8 @@ summary{font-weight:650;cursor:pointer;min-height:44px;align-content:center}deta
   });
   // Restore the resting page when Back returns after a browser declined fullscreen.
   addEventListener('pageshow', () => { if (!frame && !player.hidden) back.click(); });
+  // controller: D-pad / stick moves, A picks (2026-12-16)
+  if (window.GPPadNav) GPPadNav.layer(home, {first: () => play});
 })();
 </script>
 </body>

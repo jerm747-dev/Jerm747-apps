@@ -1,0 +1,27 @@
+/* 747 GP — controller highlight (ui/pad-nav.js). Jeremy, 2026-12-16: the selection should look lifted, not boxed.
+   The highlighted control rises a few pixels, grows a touch, drops a deep shadow and glows warm. No outline, no border.
+   Also applied to the older menus' .is-focused rows (GPUI.menu), which the D-pad and arrow keys move. */
+.pad-lift,
+.is-focused{
+  z-index:3;outline:none !important;
+  transform:translateY(-4px) scale(1.045) !important;
+  box-shadow:0 14px 24px -6px #000e,0 4px 8px #0009,0 0 26px #ffcf6e8c !important;
+  filter:brightness(1.25) saturate(1.1);
+  transition:transform .14s cubic-bezier(.2,.9,.3,1.3),box-shadow .14s,filter .14s !important;
+}
+/* image plates (gray / yellow list plates) have transparent corners: shadow the shape, not the box */
+.gp-button.pad-lift,
+.gp-button.is-focused,
+.gp-button.is-focused:focus-visible{
+  box-shadow:none !important;
+  transform:translateY(-4px) scale(1.035) !important;
+  filter:drop-shadow(0 10px 10px #000c) drop-shadow(0 0 14px #ffd84a88) brightness(1.06) !important;
+}
+.gp-button.pad-lift{background-image:var(--focused)}
+/* tiny targets (sliders, chips, tabs) lift a bit more so they stand out */
+input[type=range].pad-lift{transform:translateY(-3px) scale(1.06) !important;border-radius:6px}
+.gp-chip.pad-lift,.pz-tab.pad-lift,.seg button.pad-lift{transform:translateY(-3px) scale(1.08) !important}
+summary.pad-lift{display:list-item;border-radius:4px;background:#ffffff14}
+@media (prefers-reduced-motion:reduce){
+  .pad-lift,.is-focused{transform:none !important;transition:none !important}
+}

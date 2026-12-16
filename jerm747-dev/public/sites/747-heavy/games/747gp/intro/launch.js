@@ -85,7 +85,8 @@
   }
   addEventListener('pageshow', () => { cancelTap(); for (const b of document.querySelectorAll('#setup .gp-button')) b.classList.remove('tapped'); });
 
-  const nav = GPUI.menu(stepButtons, {pad: false, onBack: back});
+  // 2026-12-16: the pad reaches everything on the menu: the step's plates, then Controls and Back (down past the last plate)
+  const nav = GPUI.menu(() => [...stepButtons(), byId('ctlBtn'), byId('back')], {pad: false, onBack: back});
   nav.active = false;
 
   const wallet = GPUI.gpChip({where: 'tr'});

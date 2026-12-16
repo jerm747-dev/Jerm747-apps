@@ -276,6 +276,8 @@
   #err button{font:700 14px 'Titillium Web',sans-serif;color:#111;background:var(--orange,#f29a1c);border:0;border-radius:6px;padding:10px 22px;letter-spacing:1px}
 </style>
 <link rel="stylesheet" href="ui/gp-ui.css?v=20261215">
+<link rel="stylesheet" href="ui/pad-nav.css?v=1">
+<script src="ui/pad-nav.js?v=1"></script>
 <link rel="stylesheet" href="visuals/look.css?v=20261215">
 <script src="visuals/look.js?v=20261215"></script>
 <script src="visuals/race-render.js?v=20261216"></script>
@@ -3536,6 +3538,13 @@ $('trackBtn').addEventListener('click',e=>{e.stopPropagation();
     b.addEventListener('click',ev=>{ev.stopPropagation();trackList.classList.remove('open');menu.classList.remove('open');showMsg('LOADING',TRACKS[id].name,0);setTimeout(()=>loadTrack(id,true),30);});trackList.appendChild(b);}}
   trackList.classList.add('open');});
 document.addEventListener('pointerdown',e=>{if(trackList.classList.contains('open')&&!trackList.contains(e.target))trackList.classList.remove('open');});
+// Controller drives the settings menu, the track list and the error screen too (ui/pad-nav.js, 2026-12-16):
+// D-pad / stick moves the lifted highlight, A picks, B closes. The pause list and results keep their own D-pad nav.
+if(window.GPPadNav){
+  GPPadNav.layer(menu,{open:()=>menu.classList.contains('open'),first:()=>menu.querySelector('.ctl,.tog'),onBack:()=>{menu.classList.remove('open');menuPaused=false;},z:20});
+  GPPadNav.layer(trackList,{open:()=>trackList.classList.contains('open'),onBack:()=>trackList.classList.remove('open'),z:21});
+  GPPadNav.layer($('err'),{first:()=>$('errRetry'),z:30});
+}
 $('ccBtn').addEventListener('click',()=>{const i=VEHICLES.indexOf(VEH);setVehicle(VEHICLES[(i+1)%VEHICLES.length].id,true);});
 setRims(rimChrome);
 {
