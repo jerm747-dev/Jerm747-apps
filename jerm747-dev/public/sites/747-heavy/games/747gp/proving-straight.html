@@ -12,7 +12,7 @@
 <script src="visuals/surface.js?v=140"></script><!-- reads THREE when called, so it can load before three -->
 <link rel="icon" href="intro/gsx-core.png">
 <style>
-@font-face{font-family:Heavy;src:url(../../fonts/747-Heavy-Display.ttf) format('truetype');font-display:swap}
+@font-face{font-family:Heavy;src:url(intro/747-Heavy-Display.ttf) format('truetype');font-display:swap}
 @font-face{font-family:BarlowC;src:url(finish/BarlowCondensed-Bold.woff) format('woff');font-display:swap}
 @font-face{font-family:Barlow;src:url(finish/Barlow-SemiBold.woff) format('woff');font-display:swap}
 :root{--accent:#ffac54;--brake:#ff4b3e;--coast:#9fd3ff;--ink:#f4f4f2;--dim:#9a9d98;--panel:rgba(8,9,10,.72);
@@ -165,7 +165,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
   .opt{grid-template-columns:96px 1fr}.note{margin-left:104px}
 }
 </style>
-<link rel="stylesheet" href="ui/hud.css?v=4">
+<link rel="stylesheet" href="ui/hud.css?v=rest2">
 <link rel="stylesheet" href="ui/pause.css?v=1">
 <style>
 /* keyboard card in the pause screen's action column (ui/keys-card.js); shown when keyboard is the way you drive */
@@ -395,6 +395,9 @@ const SKEY='heavy-gp747proving';
 const SET=Object.assign({ctl:'touch',stick:'stick',assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on',sky:'morning',shadows:'on',hud:'corners',susp:'medium',tune:null},
   (()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}');}catch(_){return {};}})());
 const touchKey='heavy-gp747.controls.v1';
+// Keep Touch / Pocket / External consistent with the shared Controls screen.
+const pickedScheme=(()=>{try{return JSON.parse(localStorage.getItem(touchKey)||'{}').scheme;}catch(_){return null;}})();
+if(pickedScheme)SET.ctl=pickedScheme==='pocket'?'pocket':pickedScheme==='touch'?'touch':'external';
 function touchPrefs(){try{return JSON.parse(localStorage.getItem(touchKey))||{};}catch(_){return {};}}
 SET.hand=touchPrefs().touch?.hand||'off';
 const BEST=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+'-best')||'{}');}catch(_){return {};}})();
@@ -1464,6 +1467,10 @@ const oneWheel=GPOneHand(audioInit,(active,x,gas,brake)=>{
   IN.brakeT=brake;
   if(active)document.body.classList.remove('pad');
 });
+function rememberScheme(){const prefs=touchPrefs();const old=prefs.scheme;
+  prefs.scheme=SET.ctl==='external'?(old==='keyboard'||old==='controller'?old:'controller'):SET.ctl;
+  try{localStorage.setItem(touchKey,JSON.stringify(prefs));}catch(_){}
+}
 function applyCtl(){
   if(!controlModes.includes(SET.ctl))SET.ctl='touch';
   const touch=SET.ctl==='touch',solo=touch&&SET.hand!=='off';
@@ -1486,7 +1493,7 @@ function applyCtl(){
   fitView();
 }
 $('ctlBtn').onclick=()=>{
-  SET.ctl=nextControl();applyCtl();saveSet();syncMenu();
+  SET.ctl=nextControl();rememberScheme();applyCtl();saveSet();syncMenu();
 };
 let padPrev={};
 function readInput(){
@@ -1767,7 +1774,7 @@ document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',(
     prefs.touch={...prefs.touch,hand:SET.hand};
     try{localStorage.setItem(touchKey,JSON.stringify(prefs));}catch(_){}
   }
-  if(k==='ctl'||k==='hand'){applyCtl();syncKeysCard();}if(k==='stick'||k==='reach')sizeStick();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();if(k==='speedfx'&&SFX)SFX.setLevel(SET.speedfx);syncTune();}));
+  if(k==='ctl'||k==='hand'){if(k==='ctl')rememberScheme();applyCtl();syncKeysCard();}if(k==='stick'||k==='reach')sizeStick();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();if(k==='speedfx'&&SFX)SFX.setLevel(SET.speedfx);syncTune();}));
 function applyAudioPref(){saveAudioPref();if(AU.kit){AU.kit.setStage(SET.stage);AU.kit.setLowEnd(SET.bass);}else if(AU.stage)AU.stage.setMode(SET.stage);syncStage();}
 const STAGE_TXT={'mono-out':'one speaker','phone-portrait':'phone, upright: narrow stereo','phone-landscape':'phone, sideways: full stereo',desk:'laptop / desktop speakers: wide stereo',speakers:'speakers: wide stereo',headphones:'headphones: 3D (HRTF)',mono:'folded to mono'};
 function syncStage(){const i=AU.stage&&AU.stage.info,el=$('stageNote');if(!el)return;

@@ -1,0 +1,12 @@
+/* Tappable setup trail; compact type and an independent touch target. */
+.gp-breadcrumb{display:flex!important;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 3px;grid-column:1/-1;pointer-events:auto;
+  font:650 clamp(9px,1.45vmin,11px)/1 system-ui,sans-serif;letter-spacing:.035em;text-transform:uppercase}
+.gp-breadcrumb[hidden]{display:none!important}
+.gp-breadcrumb :is(a,button,span){display:inline-flex;align-items:center;min-height:38px;padding:0 5px;white-space:nowrap}
+.gp-breadcrumb :is(a,button){color:#e4e2da;text-decoration:underline;text-underline-offset:3px;border:0;border-radius:4px;background:transparent;font:inherit;text-transform:inherit;cursor:pointer;touch-action:manipulation}
+.gp-breadcrumb [aria-current="step"]{color:#ffd17a}
+.gp-breadcrumb :is(button:disabled,span:not([aria-current])){color:#a2a6a6;cursor:default;text-decoration:none}
+.gp-breadcrumb :is(a,button):focus-visible{outline:2px solid #ffd17a;outline-offset:-1px}
+.gp-breadcrumb :is(a,button):active{background:#ffcf6e25}
+.gp-breadcrumb em{display:none}
+@media (max-height:520px) and (orientation:landscape){.gp-breadcrumb :is(a,button,span){min-height:32px}}

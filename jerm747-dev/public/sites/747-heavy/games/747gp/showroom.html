@@ -83,7 +83,9 @@ html,body{height:100%;background:#07080b;color:#e9ecf2;font-family:'Barlow',syst
 <script src="intro/session.js?v=1128"></script>
 <script src="dirt-tracks.js"></script>
 <script src="ui/gp-ui.js?v=1128"></script>
-<link rel="stylesheet" href="ui/compact-menu.css">
+<link rel="stylesheet" href="ui/compact-menu.css?v=crumbs1">
+<link rel="stylesheet" href="ui/breadcrumbs.css?v=1">
+<script defer src="ui/breadcrumbs.js?v=1"></script>
 </head>
 <body class="showroom">
 <canvas id="c"></canvas>
@@ -112,7 +114,7 @@ html,body{height:100%;background:#07080b;color:#e9ecf2;font-family:'Barlow',syst
       <div class="spec"><small>Gearbox</small><b id="ptw">–</b></div>
     </div>
     <button class="go gp-button gp-custom" id="go"><span class="gp-marks"></span><span class="gp-caption" id="goCap">Select ride</span></button>
-    <div class="steps"><span>MODE</span><em></em><span class="on">RIDE</span><em></em><span>CONTROLS</span><em></em><span>RACE SETUP</span><em></em><span>RACE</span></div>
+    <nav class="steps gp-breadcrumb" aria-label="Race setup steps"><a href="play.html" target="_top">Title</a><a href="index.html#setup" data-page="index.html#setup">Mode</a><span class="on" aria-current="step">Ride</span><span>Controls</span><span>Race setup</span></nav>
   </div>
 </div>
 <script>
