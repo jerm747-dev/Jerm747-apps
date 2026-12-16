@@ -128,7 +128,7 @@
 
   // title screen: Enter / Space / A / Start
   addEventListener('keydown', e => {
-    if (e.target === byId('hearIntro') || scene === 'setup' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target === byId('gameInfo') || e.target === byId('hearIntro') || scene === 'setup' || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); advanceOpening(); }
   });
   watchMenuPad(a => {
