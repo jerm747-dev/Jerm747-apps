@@ -381,6 +381,8 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 @media (max-height:520px){.rHead big{font-size:40px}.rTable{max-height:20vh}.rStat{padding:3px 8px}.rStat b{font-size:14px}.rLaps span{padding:2px 6px;font-size:11px}#results .rwrap{width:min(600px,60vw)}}
 </style>
 <link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
+<link rel="stylesheet" href="ui/one-hand.css">
+<script src="ui/one-hand.js"></script>
 </head>
 <body>
 <div id="gpLoad" class="gp-loader on"></div>
@@ -3015,7 +3017,7 @@ function setTab(t){RES.tab=t;$('tabOrder').classList.toggle('on',t==='order');$(
 function finishRace(){
   if(finished)return;const arcade=GAMEMODE==='arcade';
   finished=true;running=false;AI.myFin=arcade?raceTime:null;
-  document.body.classList.add('finished');
+  oneWheel.release();document.body.classList.add('finished');
   autoStart();
   const s2=arcade?standings():[{me:true}],pos=s2.findIndex(e=>e.me)+1;
   const bestLap=lapTimes.length?Math.min(...lapTimes):null;
@@ -3556,7 +3558,7 @@ $('sndBtn').addEventListener('click',()=>setSound(!soundOn));setSound(soundOn,tr
  sl.addEventListener('input',()=>{setVol(sl.value/100);if(!soundOn&&VOL>0)setSound(true);show();});
  pop.addEventListener('pointerdown',e=>{e.stopPropagation();show();});}
 let pauseT=0;
-function setPause(on){const now=performance.now();if(on!==paused&&now-pauseT<350)return;pauseT=now;paused=on;if(on)rumble.stop();document.body.classList.toggle('paused',on);notifyPocketControls();$('pauseBtn').textContent=on?'▶':'❚❚';
+function setPause(on){const now=performance.now();if(on!==paused&&now-pauseT<350)return;pauseT=now;paused=on;if(on){oneWheel.release();rumble.stop();};document.body.classList.toggle('paused',on);notifyPocketControls();$('pauseBtn').textContent=on?'▶':'❚❚';
   if(on&&typeof syncKeysCard==='function')syncKeysCard();
   if(typeof pauseNav!=='undefined'){pauseNav.active=on&&!finished;if(on&&!finished)setTimeout(()=>pauseNav.focus(0),0);}
   for(const k of ['kL','kR','kU','kD'])input[k]=false;
@@ -3737,7 +3739,7 @@ const CTL_DEF={landscape:{side:{steer:{x:14,y:72},brake:{x:74,y:78},gas:{x:88,y:
 let camPad=null;
 function ctlPlace(){
   const t=CTL&&CTL.touch,o=innerWidth>=innerHeight?'landscape':'portrait',L=t&&t.layout&&t.layout[o];
-  const placed=!!(L&&Object.keys(L).some(k=>L[k]&&L[k].x!=null))&&CTL.scheme==='touch';
+  const placed=!document.body.classList.contains('one-hand')&&!!(L&&Object.keys(L).some(k=>L[k]&&L[k].x!=null))&&CTL.scheme==='touch';
   document.body.classList.toggle('gp-placed',placed);
   const jp=$('joyPanel');
   for(const el of [jp,pedals.gas,pedals.brake,$('btnPanel').querySelector('.gearRow')])if(el)el.removeAttribute('style');
@@ -3790,9 +3792,16 @@ function deckFrame(){
   DECK.d.render(input.gasS,input.brakeS,!!st.ebrake);}
 // The jerm747.games cabinet (same origin, Pocket loaded) that hosts this page, or null when played on its own.
 function gpPocketHost(){try{const w=window.parent;if(w&&w!==window&&w.Jerm747PocketHost)return w;}catch(_){}return null;}
+const oneWheel=GPOneHand(initAudio,(active,x,gas,brake)=>{
+  input.joyActive=active;
+  input.rawX=x;
+  input.steerJoy=touchSteering(x);
+  input.gas=gas;
+  input.brake=brake;
+});
 function ctlApply(){
   if(window.GPPad)GPPad.reload();
-  if(!ctlLoad()){ctlPlace();return;}
+  if(!ctlLoad()){oneWheel.configure('off');ctlPlace();return;}
   const t=CTL.touch||{},sch=CTL.scheme||'touch';
   // scheme: touch pads only for touch; the Pocket Player, keyboard and controller drive without them.
   // Pocket Player picked in the menus: ask the cabinet to turn the Pocket on (it used to stay off and
@@ -3806,8 +3815,9 @@ function ctlApply(){
   setTouch(sch!=='touch'&&!pocketMissing,false);
   document.body.classList.toggle('pocket-drive',sch==='pocket'&&!pocketMissing);
   if(pocketMissing&&!ctlApply.warned){ctlApply.warned=true;setTimeout(()=>showMsg('POCKET PLAYER','lives on jerm747.games · touch pedals for now',2600),900);}
+  oneWheel.configure(sch==='touch'?t.hand:'off',t.size);
   setPStack(t.pedals==='stack');
-  if(sch==='touch'){if(t.steering==='tilt'&&!TILT.on)setTilt(true,false);else if(t.steering!=='tilt'&&TILT.on)setTilt(false);}
+  if(sch==='touch'){const tilt=t.steering==='tilt'&&!document.body.classList.contains('one-hand');if(tilt!==TILT.on)setTilt(tilt,false);}
   document.documentElement.style.setProperty('--ctl-op',String((t.opacity||90)/100));
   document.documentElement.style.setProperty('--ctl-zoom',String((t.size||100)/100));
   // keyboard remap

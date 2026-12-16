@@ -1,0 +1,15 @@
+#oneWheel{display:none;position:fixed;bottom:calc(14px + env(safe-area-inset-bottom));left:calc(16px + env(safe-area-inset-left));width:clamp(116px,var(--diameter),200px);aspect-ratio:1;z-index:4;touch-action:none;user-select:none;pointer-events:auto;border-radius:50%;background:#101e30a8;opacity:var(--ctl-op,.9)}
+.one-right #oneWheel{left:auto;right:calc(16px + env(safe-area-inset-right))}
+body.one-hand:not(.paused,.finished,.no-touch,.rs-loading,.rs-intro) #oneWheel{display:block}
+#oneWheel svg{display:block;width:100%;height:100%}
+#oneWheel .rim{transform-origin:center}
+#oneWheel :is(.gas,.brake){stroke-width:8;stroke-linecap:round}
+#oneWheel text{fill:white;font:bold 9px Arial}
+body.one-hand :is(#joyPanel,#btnPanel .pedalRow,#stick,#steerZone,#pedals){display:none!important}
+body.one-hand.one-right #btnPanel{left:calc(14px + env(safe-area-inset-left));right:auto}
+body.one-hand:not(.one-right) #btnPanel{right:calc(14px + env(safe-area-inset-right));left:auto}
+body.one-hand.one-right :is(#ebrake,#shifter){left:calc(14px + env(safe-area-inset-left));right:auto}
+body.one-hand #ebrake{bottom:calc(14px + env(safe-area-inset-bottom))}
+body.one-hand #shifter{bottom:calc(98px + env(safe-area-inset-bottom))}
+body.one-hand:not(.one-right) :is(#ebrake,#shifter){right:calc(14px + env(safe-area-inset-right))}
+body.one-hand:not(.gp-placed) #btnPanel{zoom:1}
