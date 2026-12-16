@@ -382,6 +382,8 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </style>
 <link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
 <link rel="stylesheet" href="ui/one-hand.css">
+<link rel="stylesheet" href="ui/race-cockpit.css?v=1">
+<script src="ui/drive-ui.js?v=1"></script>
 <script src="ui/one-hand.js"></script>
 </head>
 <body>
@@ -425,17 +427,18 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div>
 <div id="corner"></div>
 <div id="msg"><big>747 GP</big>Top of a pedal = full · bottom = light</div>
-<div id="err"><span id="errMsg">This needs WebGL. Try opening the page in Chrome or Safari.</span><small id="errWhy"></small><button type="button" id="errRetry">RELOAD RACE</button></div>
+<div id="err"><span id="errMsg">This needs WebGL. Try opening the page in Chrome or Safari.</span><small id="errWhy"></small><button type="button" id="errRetry">Reload race</button><button type="button" id="errBasic">Try basic graphics</button><a href="play.html" target="_top">Title page</a></div>
 
-<div id="strip" class="carbon">
-  <div class="w-cc"><b>CLASS</b><span id="sCC" class="og">1800</span></div>
-  <div class="w-gear"><b>GEAR</b><span id="sGear" class="og">N</span></div>
-  <div class="w-mph"><b>MPH</b><span id="sSpd">0</span></div>
-  <div class="w-lap"><b>LAP</b><span id="sLap">1</span></div>
-  <div class="w-time"><b>TIME</b><span id="sTime">0:00.00</span></div>
-  <div class="w-best"><b>PB</b><span id="sBest">--</span></div>
+<div id="strip" aria-label="Race instruments">
+  <section class="raceTimes raceGlass">
+    <span>Lap</span><b id="sLap">1</b><span>Time</span><b id="sTime">0:00.00</b><span>Best</span><b id="sBest">--</b>
+    <span>Class</span><b id="sCC">1800</b>
+  </section>
+  <section class="raceRpm raceGlass" id="raceRpm" aria-label="Shift lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></section>
+  <section class="raceSpeed raceGlass"><div><b id="sSpd">0</b><b id="sGear">N</b></div><div><span id="raceUnits">MPH</span><span>Gear</span></div></section>
 </div>
-
+<button type="button" id="raceCtl" class="raceQuick">Touch</button>
+<button type="button" id="raceView" class="raceQuick" aria-label="Change camera view">View</button>
 <button id="menuBtn" class="carbon" aria-label="Menu"><i></i><i></i><i></i></button>
 <button id="pauseBtn" class="carbon topBtn" aria-label="Pause">❚❚</button>
 <button id="muteBtn" class="carbon topBtn" aria-label="Sound">🔊</button>
@@ -482,7 +485,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div><div id="pKeys" hidden></div></div>
 <div id="trackList" class="carbon"></div>
 <div id="menu" class="carbon">
-  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.32</small></div><button id="menuX" aria-label="Close">✕</button></div>
+  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.33</small></div><button id="menuX" aria-label="Close">✕</button></div>
   <div class="ctlrow">
     <div class="ctlgrp">
       <div class="ctlpair">
@@ -512,6 +515,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
       <button class="tog" id="trackBtn">TRACK: 747 TEST</button>
       <button class="tog" id="trackSelBtn">RACE SETUP ›</button>
       <button class="tog" id="mainBtn">MAIN MENU ›</button>
+      <button class="tog" id="raceTitle">TITLE PAGE ›</button>
       <button class="tog" id="showBtn">SHOWROOM: PICK YOUR CAR ›</button>
       <button class="tog" id="ccBtn">ENGINE: 1800cc</button>
       <button class="tog" id="modeBtn">MODE: RACE (100%)</button>
@@ -555,7 +559,16 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 
 <div class="panel carbon" id="joyPanel">
   <div class="fb" id="steerBar"><i class="ctr"></i><b id="steerFill"></b><u id="steerRaw"></u></div>
-  <div id="joy"><div id="stem"></div><div id="knob"></div></div>
+  <div id="joy" aria-label="Touch steering wheel"><svg id="raceWheelFace" aria-hidden="true" viewBox="0 0 200 200" fill="none">
+    <circle cx="100" cy="100" r="88" stroke="#121519" stroke-opacity=".68" stroke-width="20"/>
+    <circle cx="100" cy="100" r="97" stroke="#fff8" stroke-width="2"/>
+    <circle cx="100" cy="100" r="79" stroke="#fff5" stroke-width="2"/>
+    <path d="M20 85L100 95L180 85M100 100V181" stroke="#16181bc9" stroke-width="17"/>
+    <path d="M20 78L100 88L180 78M93 120V180" stroke="#fff7" stroke-width="2"/>
+    <circle cx="100" cy="100" r="25" fill="#101215cd" stroke="#fff8" stroke-width="2"/>
+    <path d="M90 107L97 93M97 107L104 93M104 107L111 93" stroke="#ffad4d" stroke-width="4"/>
+    <path d="M100 2V22" stroke="#ffad4d" stroke-width="8"/>
+  </svg><div id="stem"></div><div id="knob"></div></div>
   <div class="label">STEER</div>
 </div>
 <div class="panel carbon" id="btnPanel">
@@ -573,7 +586,8 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div>
 
 <div hidden id="qcPit" style="position:fixed;top:16%;left:50%;transform:translateX(-50%);background:#101824ed;color:#ffcd48;border-bottom:2px solid;padding:6px 12px;font:bold 12px sans-serif;pointer-events:none;z-index:4">PIT LIMIT · 45 MPH</div>
-<script>window.GP_VERSION="1.3.32";window.GP_BUILD=32;console.log("747 GP v"+GP_VERSION);
+<script>window.GP_VERSION="1.3.33";window.GP_BUILD=33;console.log("747 GP v"+GP_VERSION);
+window.GP_BASIC=GPDriveUI.basicGraphics();
 window.__startGame=async (RENDER_MODE)=>{
 'use strict';
 if(!window.THREE){document.getElementById('err').style.display='flex';return;}
@@ -886,7 +900,7 @@ if(THREE.WebGPURenderer){
   renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   RENDER_LABEL='WEBGL';
 }
-if(!THREE.WebGPURenderer){
+if(RENDER_LABEL!=='WEBGPU'){
   const cv=renderer.domElement;
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();window.__gpGpuLost&&window.__gpGpuLost('webgl','graphics context lost');});
   cv.addEventListener('webglcontextrestored',()=>{window.__gpGpuBack&&window.__gpGpuBack();});
@@ -3225,7 +3239,10 @@ function hud(){
   pressFill.style.width=((useB?ba:ga)*100).toFixed(0)+'%';pressFill.classList.toggle('brk',useB);pLab.textContent=useB?'BRK':'GAS';
   if(++tick%3)return;
   GPLapClock.update(raceTime);
-  const kmh=Math.round(v*2.23694),tm=fmt(lapTime),bs=best===null?'--':fmt(best);
+  const pref=GPDriveUI.read(),kmh=Math.round(v*(pref.units==='kmh'?3.6:2.23694)),tm=fmt(lapTime),bs=best===null?'--':fmt(best);
+  $('raceUnits').textContent=pref.units==='kmh'?'KM/H':'MPH';
+  $('spd').nextElementSibling.textContent=$('raceUnits').textContent;
+  $('raceRpm').style.setProperty('--shift',Math.max(0,Math.min(100,Math.round(rpm*10)*10))+'%');
   $('spd').textContent=kmh;$('gear').textContent=g;$('lap').textContent=GAMEMODE==='arcade'?Math.min(lap,ARCADE_LAPS)+'/'+ARCADE_LAPS:lap;$('time').textContent=tm;$('best').textContent=bs;
   $('sSpd').textContent=kmh;$('sGear').textContent=g;if(GEARBOX==='manual'){const gn=$('gNow');if(gn.textContent!==g)gn.textContent=g;}$('sLap').textContent=GAMEMODE==='arcade'?Math.min(lap,ARCADE_LAPS)+'/'+ARCADE_LAPS:lap;$('sTime').textContent=tm;$('sBest').textContent=bs;
     drawMini();
@@ -3238,24 +3255,21 @@ function showMsg(a,b,ms){const m=$('msg');m.innerHTML=`<big>${a}</big>${b}`;m.st
 function hideMsg(){$('msg').style.opacity=0;}
 
 // ================= CONTROLS =================
-const joy=$('joy'),knob=$('knob'),stem=$('stem');let joyId=null;
+const joy=$('joy'),knob=$('knob'),stem=$('stem'),raceWheelFace=$('raceWheelFace');let joyId=null;
 function joyMove(e){
-  const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,rad=r.width*0.36;
-  let dx=e.clientX-cx,dy=e.clientY-cy;const L=Math.hypot(dx,dy);if(L>rad){dx*=rad/L;dy*=rad/L;}
-  knob.style.transform=`translate(${dx}px,${dy}px)`;stem.style.transform=`translate(${dx*0.4}px,${dy*0.4}px)`;
-  input.rawX=dx/rad;
-  input.steerJoy=touchSteering(input.rawX);
+  const r=joy.getBoundingClientRect(),pref=GPDriveUI.read(), reach=r.width*GPDriveUI.reach(pref.reach);
+  const raw=Math.max(-1,Math.min(1,(e.clientX-r.left-r.width/2)/Math.max(1,reach)));
+  input.rawX=raw;input.steerJoy=touchSteering(raw);
+  raceWheelFace.style.transform='rotate('+(input.steerJoy*110)+'deg)';
 }
 function touchSteering(raw){
-  // Shared by the in-race thumbstick and the Pocket Player.
-  const deadZone=0.12, expo=0.7;
-  const travel=Math.max(0,(Math.abs(raw)-deadZone)/(1-deadZone));
-  return Math.sign(raw)*((1-expo)*travel+expo*travel**3);
+  return GPDriveUI.steer(raw);
 }
-joy.addEventListener('pointerdown',e=>{joyId=e.pointerId;joy.setPointerCapture(e.pointerId);input.joyActive=true;joyMove(e);initAudio();});
+joy.addEventListener('pointerdown',e=>{if(joyId!==null)return;joyId=e.pointerId;joy.setPointerCapture(e.pointerId);input.joyActive=true;joyMove(e);initAudio();});
 joy.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e);});
-const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;input.joyActive=false;input.steerJoy=0;input.rawX=0;knob.style.transform='';stem.style.transform='';};
-joy.addEventListener('pointerup',joyEnd);joy.addEventListener('pointercancel',joyEnd);
+const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;input.joyActive=false;input.steerJoy=0;input.rawX=0;raceWheelFace.style.transform='';};
+for(const e of ['pointerup','pointercancel','lostpointercapture'])joy.addEventListener(e,joyEnd);
+addEventListener('blur',()=>{if(joyId!==null)joyEnd({pointerId:joyId});});
 // ---- Tilt steering: turn the phone like a steering wheel (best in landscape) ----
 // Uses gravity projected onto the screen plane, so it works whatever the phone's pitch.
 // Angle is measured relative to a neutral captured on enable / rotation / tap on STEER,
@@ -3308,7 +3322,13 @@ function samplePedal(x,y){
   const rect=el=>{let x=el.offsetLeft,yy=el.offsetTop,p=el.offsetParent;while(p&&p!==pedalPanel){x+=p.offsetLeft;yy+=p.offsetTop;p=p.offsetParent;}
     const left=pr.left+bl+x,top=pr.top+bt+yy;return {left,top,right:left+el.offsetWidth,bottom:top+el.offsetHeight,height:el.offsetHeight};};
   const g=rect(pedals.gas),b=rect(pedals.brake);
-  if(y<$('meters').getBoundingClientRect().bottom)return null;
+  if(!document.body.classList.contains('pstack')){
+    const gas=y>=g.top&&y<=g.bottom&&x>=g.left&&x<=g.right;
+    const brake=y>=b.top&&y<=b.bottom&&x>=b.left&&x<=b.right;
+    if(gas)return {g:GPDriveUI.pedal('gas',(g.bottom-y)/g.height),b:0};
+    if(brake)return {g:0,b:GPDriveUI.pedal('brake',(b.bottom-y)/b.height)};
+    return null;
+  }
   if(document.body.classList.contains('pstack')){
     // gas stacked above brake: one vertical slider. Top of gas = full gas, fading to light gas at its
     // bottom edge, then light brake at the top of the brake growing to full brake at its bottom.
@@ -3318,11 +3338,7 @@ function samplePedal(x,y){
     const lb=Math.ceil((0.25+0.75*Math.min(1,Math.max(0,(y-b.top)/b.height)))*10-1e-6)/10;
     return {g:lg*ss2((midY-y)/ZV),b:lb*ss2((y-midY)/ZV)};
   }
-  const mid=(b.right+g.left)/2, ZH=(g.left-b.right)/2+30;    // blend zone: gap + 30px into each pedal's inner edge
-  const lvl=r=>{const t=Math.min(1,Math.max(0,1-(y-r.top)/r.height));return Math.ceil((0.25+0.75*t)*10-1e-6)/10;};
-  const ss=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t);};
-  // two-way map: each pedal's level comes from your height on it; your sideways position fades one out and the other in
-  return {g:lvl(g)*ss((x-mid)/ZH), b:lvl(b)*ss((mid-x)/ZH)};
+  return null;
 }
 function applyPedals(){
   let g=0,b=0;for(const v of ptrs.values()){if(!v)continue;g=Math.max(g,v.g);b=Math.max(b,v.b);}
@@ -3359,7 +3375,7 @@ pedalPanel.addEventListener('contextmenu',e=>e.preventDefault());
 const BASEKEYS={ArrowLeft:'kL',KeyA:'kL',ArrowRight:'kR',KeyD:'kR',ArrowUp:'kU',KeyW:'kU',ArrowDown:'kD',KeyS:'kD',Space:'kD'};let keymap=Object.assign({},BASEKEYS);
 addEventListener('keydown',e=>{if(finished&&(e.code==='KeyP'||e.code==='Escape'))return;if(e.code==='Escape'&&menu.classList.contains('open')){menu.classList.remove('open');menuPaused=false;e.preventDefault();return;}if(e.code==='KeyP'||e.code==='Escape'){if(!e.repeat)setPause(!paused);e.preventDefault();return;}if(e.code==='KeyM'&&!e.repeat){setSound(!soundOn);return;}if(paused)return;if(GEARBOX==='manual'&&!e.repeat&&(e.code==='KeyE'||e.code==='PageUp')){input.shiftUp=true;e.preventDefault();return;}
   if(GEARBOX==='manual'&&!e.repeat&&(e.code==='KeyQ'||e.code==='PageDown')){input.shiftDown=true;e.preventDefault();return;}
-  if(e.code==='KeyE')input.kE=true;   // e-brake (hold)
+  if(e.code==='KeyE'&&GEARBOX!=='manual')input.kE=true;   // e-brake (hold)
   const k=keymap[e.code];if(k){input[k]=true;e.preventDefault();initAudio();}if(e.code==='KeyR'&&!RSS.active&&!finished)startRace(false);if(e.code==='KeyV'||(e.code==='KeyC'&&keymap.KeyC!=='kR'))cycleCam();});
 addEventListener('keyup',e=>{const k=keymap[e.code];if(k){input[k]=false;e.preventDefault();}if(e.code==='KeyE')input.kE=false;});
 function cycleCam(){camIdx=(camIdx+1)%CAMS.length;$('camBtn').textContent='CAM: '+CAMS[camIdx].n;M.body.visible=true;}
@@ -3398,6 +3414,8 @@ $('menuBtn').addEventListener('click',e=>{e.stopPropagation();menu.classList.tog
 $('showBtn').addEventListener('click',()=>{location.assign(GPLaunch.link('showroom.html'));});
 $('trackSelBtn').addEventListener('click',()=>{location.assign(GPLaunch.link('tracks.html'));});
 $('mainBtn').addEventListener('click',()=>{location.assign(GPLaunch.link('index.html#setup'));});
+$('raceTitle').onclick=()=>{window.top.location.href=new URL('play.html',location.href).href;};
+$('raceView').onclick=()=>cycleCam();
 function updGame(){$('gameBtn').textContent='GAME: '+(GAMEMODE==='arcade'?'ARCADE ('+ARCADE_LAPS+' LAPS)':'TIME TRIAL');}
 // TRACK GRIP ASSIST levels. When race difficulty lands (easy / medium / hard) it picks HIGH / MEDIUM / LOW;
 // hard keeps the minimum. For now it's your choice here (OFF turns it off completely).
@@ -3442,7 +3460,7 @@ function setTouchStyle(usePro) {
 }
 let savedTouchStyle;
 try { savedTouchStyle = localStorage.getItem('heavy-gp747touchStyle'); } catch (_) {}
-setTouchStyle(savedTouchStyle !== 'classic');   // 1.3: Pro is the default; Classic (original) stays one tap away
+setTouchStyle(true);   // 1.3: Pro is the default; Classic (original) stays one tap away
 touchStyleBtn.addEventListener('click', () => {
   setTouchStyle(!proTouch);
   try { localStorage.setItem('heavy-gp747touchStyle', proTouch ? 'pro' : 'classic'); } catch (_) {}
@@ -3662,9 +3680,9 @@ function updStartBtn(){$('startBtn').textContent='RACE START: '+START_TYPES.find
 $('startBtn').addEventListener('click',()=>{const i=START_TYPES.findIndex(s=>s.id===startType);startType=START_TYPES[(i+1)%START_TYPES.length].id;
   try{localStorage.setItem('heavy-gp747start',startType);}catch(_){}updStartBtn();menuPaused=false;menu.classList.remove('open');if(paused)setPause(false);startRace(true);});updStartBtn();
 $('resetBtn').addEventListener('click',()=>{startRace(false);tiltRecenter();menu.classList.remove('open');});
-{const forced=(()=>{try{return localStorage.getItem('heavy-gp747renderer')==='webgl';}catch(_){return false;}})();
- $('rendBtn').textContent='RENDERER: '+RENDER_LABEL+(forced?' (FORCED)':'');
- $('rendBtn').addEventListener('click',()=>{try{if(forced)localStorage.removeItem('heavy-gp747renderer');else localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){}location.reload();});}
+{const basic=window.GP_BASIC;
+ $('rendBtn').textContent='GRAPHICS: '+(basic?'BASIC':'AUTO')+' · '+RENDER_LABEL;
+ $('rendBtn').onclick=()=>{const u=new URL(location.href);u.searchParams.set('graphics',basic?'auto':'basic');try{localStorage.setItem('heavy-gp747renderer',basic?'auto':'webgl');}catch(_){}location.replace(u);};}
 
 // ================= CAMERA GESTURES =================
 const viewEl=document.getElementById('view'),gp=new Map();let pinch0=0,zoom0=1;
@@ -3777,10 +3795,10 @@ const DECK={d:null,stage:null,moved:[],on:false,
 function pocketDeck(){
   if(DECK.d)return DECK.d;if(!window.GPPocketDeck)return null;
   const stage=document.createElement('div');stage.id='stage';document.body.appendChild(stage);DECK.stage=stage;
-  for(const id of ['view','mini','hud','corner','msg','strip','posHud','lapClock','qcPit','menuBtn','pauseBtn','muteBtn','fsBtn','volPop','mWheel','mCentre']){
+  for(const id of ['view','mini','hud','corner','msg','strip','raceCtl','raceView','posHud','lapClock','qcPit','menuBtn','pauseBtn','muteBtn','fsBtn','volPop','mWheel','mCentre']){
     const el=$(id);if(el)DECK.moved.push({el,parent:el.parentNode,next:el.nextSibling});}
   DECK.d=GPPocketDeck.mount({stage,title:'747 GP · '+((TRK&&TRACK_DB[TRK.id]&&TRACK_DB[TRK.id].game_name)||(TRK&&TRK.name)||'RACE').toUpperCase(),ebrake:true,
-    reach:()=>100,pedalValue:(k,t)=>0.25+0.75*t,
+    steerCurve:GPDriveUI.steer,reach:()=>({short:95,mid:130,long:170}[GPDriveUI.read().reach]||130)/1.3,pedalValue:GPDriveUI.pedal,
     onTouch:()=>{initAudio();if(audio&&audio.ac.state==='suspended')audio.ac.resume();rsSkip();},
     sysLeft:[['reset','RESET'],['view','VIEW']],sysRight:[['start','START']],onShift:d=>{if(d<0)input.shiftDown=true;else input.shiftUp=true;},
     buttons:{reset:()=>{if(!RSS.active&&!finished)startRace(false);},view:()=>cycleCam(),down:()=>{input.shiftDown=true;},up:()=>{input.shiftUp=true;},
@@ -3795,14 +3813,16 @@ function gpPocketHost(){try{const w=window.parent;if(w&&w!==window&&w.Jerm747Poc
 const oneWheel=GPOneHand(initAudio,(active,x,gas,brake)=>{
   input.joyActive=active;
   input.rawX=x;
-  input.steerJoy=touchSteering(x);
+  input.steerJoy=touchSteering(Math.sign(x)*Math.max(0,(Math.abs(x)-.1)/.9));
   input.gas=gas;
   input.brake=brake;
 });
 function ctlApply(){
   if(window.GPPad)GPPad.reload();
-  if(!ctlLoad()){oneWheel.configure('off');ctlPlace();return;}
-  const t=CTL.touch||{},sch=CTL.scheme||'touch';
+  CTL=ctlLoad()||{};
+  const t=CTL.touch||{},sch=CTL.scheme||GPDriveUI.scheme();
+  document.body.classList.toggle('race-sim',GPDriveUI.read().hud==='sim');
+  $('raceCtl').textContent=sch==='pocket'?'Pocket':sch==='touch'?'Touch':'External';
   // scheme: touch pads only for touch; the Pocket Player, keyboard and controller drive without them.
   // Pocket Player picked in the menus: ask the cabinet to turn the Pocket on (it used to stay off and
   // leave a full-screen race with no controls). Outside the cabinet there is no Pocket, so touch pads stay.
@@ -3811,6 +3831,7 @@ function ctlApply(){
   // Outside the cabinet (Hover Deck, a plain browser), the built-in 747 Pocket Player deck (ui/pocket-deck.js) takes over.
   const deck=sch==='pocket'&&!pocketHost?pocketDeck():null;
   const pocketMissing=sch==='pocket'&&!pocketHost&&!deck;
+  if(joyId!==null)joyEnd({pointerId:joyId});ptrs.clear();applyPedals();
   if(DECK.d)DECK.set(!!deck);
   setTouch(sch!=='touch'&&!pocketMissing,false);
   document.body.classList.toggle('pocket-drive',sch==='pocket'&&!pocketMissing);
@@ -3833,7 +3854,8 @@ function ctlApply(){
   ctlPlace();
 }
 addEventListener('resize',()=>{if(CTL)ctlPlace();});
-addEventListener('storage',e=>{if(e.key===CTL_KEY)ctlApply();});
+addEventListener('storage',e=>{if(e.key===CTL_KEY||e.key===GPDriveUI.key)ctlApply();});
+$('raceCtl').onclick=()=>{const current=(CTL&&CTL.scheme)||GPDriveUI.scheme();GPDriveUI.setScheme(current==='pocket'?'touch':'pocket');ctlApply();};
 // remapped keys: handled here first; keys you didn't move keep their old jobs
 const KMAP={gas:'kU',brake:'kD',left:'kL',right:'kR'};
 addEventListener('keydown',e=>{
@@ -3901,10 +3923,11 @@ startRace(true);
 loadVeg().then(ok=>{if(ok){roadTexCache[RW]=null;buildTrackMeshes();}if(!running&&!RSS.active)startRace(false);});
 // debug/test hook (harmless)
 window.__gp={finish:()=>finishRace(),AI,RL,RLV,st,CHS,input,pocketDrive,step:dt=>step(dt),green:()=>{RSS.loading=false;rsGreen();RSS.active=false;},get T(){return T;},get S(){return S;},get DS(){return DS;},get results(){return lastResult;},set noWalls(v){NOWALL=v;},get veg(){return VEG.ready;},get vegCount(){let n=0;trackGroup.children.forEach(c=>{if(c.isInstancedMesh!==undefined&&c.count)n+=0;});return trackGroup.children.length;},get M(){return M;},get st(){return st;},input,get T(){return T;},get S(){return S;},get lap(){return lap;},get best(){return best;},get RW(){return RW;},loadTrack,setClass};
-let last=performance.now(),renderFails=0,offT=0;
+let last=performance.now(),renderFails=0,offT=0,plainGraphics=window.GP_BASIC;
 function respawnAt(i){const p=T[i];Object.assign(st,{x:p.x,z:p.z,y:p.y,h:Math.atan2(p.tx,p.tz),vx:0,vz:0,vF:0,vR:0,lat:0,yawRate:0,roll:0,pitch:0,slip:0,swerve:0,unlock:0});camInit=false;}
 const glarePoint=new THREE.Vector3(),glare={x:0,y:0,amount:0,tint:[1,.94,.82]};
 const renderLook=window.GPVisuals?GPVisuals.createRenderer(THREE,renderer,scene,camera):()=>renderer.render(scene,camera);
+function drawPlain(){renderer.setRenderTarget(null);renderer.render(scene,camera);}
 // A throw inside one frame used to end the requestAnimationFrame loop for good, leaving the
 // loading screen up forever. Catch it, keep looping, and show the reason if it keeps happening.
 let frameErrs=0;
@@ -3964,12 +3987,17 @@ function frameBody(now){
   overlook?.update(camera);
   woods?.update(camera,paused?0:dt);
   turf?.update(camera,paused?0:dt);
-  try{renderLook(driving?Math.max(0,st.vF)/VMAX:0);renderFails=0;}catch(err){
-    console.error(err);
-    if(RENDER_MODE==='webgpu'&&++renderFails>3){try{localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){}location.reload();return;}
-    // classic WebGL: a render that throws every frame used to leave a black view under a live HUD
-    if(RENDER_MODE!=='webgpu'){++renderFails;try{renderer.render(scene,camera);}catch(_){}
-      if(renderFails===120)window.__gpBootFail&&window.__gpBootFail(new Error('The track could not be drawn: '+(err&&err.message||err)));}
+  try{
+    if(plainGraphics)drawPlain();else renderLook(driving?Math.max(0,st.vF)/VMAX:0);
+    renderFails=0;
+  }catch(err){
+    if(RENDER_MODE==='webgpu'){
+      if(++renderFails>3){window.__gpGpuLost('webgpu',err?.message);return;}
+    }else{
+      if(!plainGraphics){plainGraphics=true;console.warn('Optional race effects disabled',err);try{drawPlain();renderFails=0;}catch(basic){err=basic;renderFails++;}}
+      else renderFails++;
+      if(renderFails===120)window.__gpBootFail(new Error('The track could not be drawn: '+(err?.message||err)));
+    }
   }
   if(keySet==='mouse'){const g=document.getElementById('mWheelG');if(g)g.setAttribute('transform','rotate('+(st.steer*90).toFixed(1)+')');}
   hud();
@@ -3991,12 +4019,13 @@ window.__gpBootFail=err=>{
   const e=document.getElementById('err');if(!e)return;
   document.getElementById('errMsg').textContent="The race didn't start.";
   document.getElementById('errWhy').textContent=String(err&&err.message||err||'').slice(0,240);
-  document.getElementById('errRetry').onclick=()=>{try{localStorage.removeItem('heavy-gp747renderer');}catch(_){}location.reload();};
+  document.getElementById('errRetry').onclick=()=>location.reload();
+  document.getElementById('errBasic').onclick=()=>{const u=new URL(location.href);u.searchParams.set('graphics','basic');location.replace(u);};
   e.style.display='flex';
 };
 // a phone on a slow or blocked network can sit on the WebGPU download for ever: give it 8 s, then use the bundled WebGL build
 const webgpu=()=>Promise.race([import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.webgpu.js'),new Promise((_,rej)=>setTimeout(()=>rej(new Error('webgpu build timed out')),8000))]);
-try{ if(ls('heavy-gp747renderer')==='webgl') throw 'forced'; window.THREE=await webgpu(); mode='webgpu'; }
+try{ if(window.GP_BASIC) throw 'basic'; window.THREE=await webgpu(); mode='webgpu'; }
 catch(_){ try{ mode=await classic(); }catch(__){} }
 // GPU lost mid-race: the newer renderer falls back to classic WebGL once; classic WebGL waits a few
 // seconds for the browser to give the context back, then offers a reload with the reason.
@@ -4006,7 +4035,7 @@ window.__gpGpuLost=(kind,why)=>{
   console.warn('GPU lost',kind,why);
   if(kind==='webgpu'&&!ss('gp747-gpu-fallback')){
     try{sessionStorage.setItem('gp747-gpu-fallback','1');localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){}
-    location.reload();return;
+    const u=new URL(location.href);u.searchParams.set('graphics','basic');location.replace(u);return;
   }
   clearTimeout(lostT);
   lostT=setTimeout(()=>window.__gpBootFail(new Error('The graphics chip reset ('+(why||kind)+'). Close other apps or tabs, then reload.')),kind==='webgl'?4000:0);
@@ -4017,12 +4046,12 @@ window.__gpGpuBack=()=>{clearTimeout(lostT);lostT=null;};
 setTimeout(()=>{
   if(window.__gpLoopStarted)return;
   const e=document.getElementById('err');if(e&&e.style.display==='flex')return;
-  if(mode==='webgpu'&&!ss('gp747-gpu-fallback')){try{sessionStorage.setItem('gp747-gpu-fallback','1');localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){}location.reload();return;}
+  if(mode==='webgpu'&&!ss('gp747-gpu-fallback')){try{sessionStorage.setItem('gp747-gpu-fallback','1');localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){}{const u=new URL(location.href);u.searchParams.set('graphics','basic');location.replace(u);}return;}
   window.__gpBootFail(new Error('Loading took too long'+(mode?' ('+mode+')':'')+'. Check the connection, then reload.'));
 },40000);
 if(!mode) window.__gpBootFail(new Error('three.js could not load'));
 else try{ await window.__startGame(mode); }
-catch(err){ console.error(err); if(mode==='webgpu'){ try{localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){} location.reload(); } else window.__gpBootFail(err); }
+catch(err){ console.error(err); if(mode==='webgpu')window.__gpGpuLost('webgpu',err?.message);else window.__gpBootFail(err); }
 </script>
 </body>
 </html>

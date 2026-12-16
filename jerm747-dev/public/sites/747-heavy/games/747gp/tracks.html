@@ -92,7 +92,9 @@ html,body{height:100%;background:#07080b;color:#e9ecf2;font-family:Barlow,system
 }
 @media (orientation:portrait) and (max-height:740px){.panel{max-height:58vh;gap:6px;padding:9px 11px}.th{width:58px;height:34px}.rows .gp-button{min-height:32px}.note{display:none}}
 </style>
-<link rel="stylesheet" href="ui/compact-menu.css">
+<link rel="stylesheet" href="ui/compact-menu.css?v=crumbs1">
+<link rel="stylesheet" href="ui/breadcrumbs.css?v=1">
+<script defer src="ui/breadcrumbs.js?v=1"></script>
 </head>
 <body class="tracks">
 <div id="stage" data-gp-menu-art></div>
@@ -128,7 +130,7 @@ html,body{height:100%;background:#07080b;color:#e9ecf2;font-family:Barlow,system
     </div>
     <div class="fill"></div>
     <div class="trace"><button class="gp-button gp-start" id="go" aria-label="Start race"></button></div>
-    <div class="steps" aria-hidden="true"><span>MODE</span><em></em><span>RIDE</span><em></em><span>CONTROLS</span><em></em><span class="on">RACE SETUP</span><em></em><span>RACE</span></div>
+    <nav class="steps gp-breadcrumb" aria-label="Race setup steps"><a href="play.html" target="_top">Title</a><a href="index.html#setup" data-page="index.html#setup">Mode</a><a href="showroom.html" data-page="showroom.html">Ride</a><a href="controls.html" data-page="controls.html">Controls</a><span class="on" aria-current="step">Race setup</span></nav>
   </div>
 </div>
 <div id="gpLoad"></div>
