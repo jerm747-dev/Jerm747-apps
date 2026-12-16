@@ -1,0 +1,268 @@
+{
+ "_about": "S.S. 55 (Rev A truck) fit sheet for assemble-car.mjs. Car frame: metres, +x = driver's left, +y = up, +z = forward, ground at y=0. Body is the raw Meshy TR study with its wheels fused on; 'cut' removes them and the Rev A wheel parts go on in their place.",
+ "id": "truck-ss55",
+ "name": "S.S. 55",
+ "out": "cars/truck-ss55.js",
+ "body": {
+  "src": "output/40_Truck_Bodies/TR01_ss55.glb",
+  "axes": {
+   "x": "+z",
+   "y": "+y",
+   "z": "-x"
+  },
+  "length": 4.8,
+  "tex": 2048,
+  "maxTris": 72000
+ },
+ "wheels": {
+  "front": {
+   "z": 1.567,
+   "r": 0.368,
+   "w": 0.235,
+   "track": 1.44
+  },
+  "rear": {
+   "z": -1.189,
+   "r": 0.368,
+   "w": 0.235,
+   "track": 1.44
+  }
+ },
+ "cut": {
+  "wheels": {
+   "pad": 0.0,
+   "inboard": 0.05
+  }
+ },
+ "regions": {
+  "head": {
+   "mirror": true,
+   "absX": [
+    0.52,
+    0.92
+   ],
+   "y": [
+    0.55,
+    0.95
+   ],
+   "z": [
+    1.85,
+    2.4
+   ]
+  },
+  "tail": {
+   "mirror": true,
+   "absX": [
+    0.45,
+    0.85
+   ],
+   "y": [
+    0.36,
+    0.72
+   ],
+   "z": [
+    -2.4,
+    -2.0
+   ]
+  },
+  "windshield": {
+   "absX": [
+    0,
+    0.78
+   ],
+   "y": [
+    1.2,
+    1.66
+   ],
+   "z": [
+    0.55,
+    1.05
+   ],
+   "nz": [
+    0.25,
+    1
+   ]
+  },
+  "rearGlass": {
+   "absX": [
+    0,
+    0.7
+   ],
+   "y": [
+    1.22,
+    1.58
+   ],
+   "z": [
+    -0.45,
+    -0.1
+   ],
+   "nz": [
+    -1,
+    -0.5
+   ]
+  },
+  "quarter": {
+   "mirror": true,
+   "absX": [
+    0.5,
+    1.0
+   ],
+   "y": [
+    1.2,
+    1.56
+   ],
+   "z": [
+    0.03,
+    0.72
+   ],
+   "out": 0.5
+  }
+ },
+ "wheel": {
+  "rim": 0.62,
+  "rimDepth": 0.85
+ },
+ "paint": {
+  "keep": true
+ },
+ "lamps": {
+  "glowTex": 1024,
+  "head": [
+   "headL",
+   "headR"
+  ],
+  "tail": [
+   "tailL",
+   "tailR"
+  ],
+  "drl": 0.9,
+  "beam": 2.4,
+  "run": 0.5,
+  "brake": 2.6
+ },
+ "cam": {
+  "hood": [
+   0,
+   1.78,
+   0.4
+  ],
+  "cockpit": [
+   0.37,
+   1.46,
+   -0.1
+  ],
+  "inspect": [
+   [
+    0.37,
+    1.52,
+    -0.2
+   ],
+   [
+    0.2,
+    1.0,
+    0.75
+   ]
+  ]
+ },
+ "cabin": {
+  "lined": true,
+  "floor": 0.5,
+  "tubSize": [
+   1.5,
+   1.1
+  ],
+  "tubZ": 0.25
+ },
+ "parts": [
+  {
+   "id": "tire",
+   "src": "output/20_Truck_Components/SS5502_Tire.glb",
+   "tex": 1024,
+   "maxTris": 3000,
+   "attach": "wheel",
+   "spin": true,
+   "axis": "z"
+  },
+  {
+   "id": "rim",
+   "src": "output/20_Truck_Components/SS5501_Rim.glb",
+   "tex": 1024,
+   "maxTris": 5000,
+   "attach": "wheel",
+   "spin": true,
+   "axis": "z"
+  },
+  {
+   "id": "seat",
+   "src": "output/20_Truck_Components/SS5507_Bench.glb",
+   "tex": 1024,
+   "maxTris": 4000,
+   "size": 1.25,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      0,
+      0.83,
+      0.12
+     ],
+     "r": [
+      -6,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dash",
+   "src": "output/20_Truck_Components/SS5508_Dashboard.glb",
+   "tex": 1024,
+   "maxTris": 7000,
+   "size": 1.45,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      0,
+      1.08,
+      0.75
+     ],
+     "r": [
+      0,
+      180,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "steering",
+   "src": "output/20_Truck_Components/SS5509_Steering_Wheel.glb",
+   "tex": 1024,
+   "maxTris": 3000,
+   "size": 0.42,
+   "steer": "z",
+   "at": [
+    {
+     "p": [
+      0.37,
+      1.2,
+      0.5
+     ],
+     "r": [
+      -30,
+      180,
+      0
+     ]
+    }
+   ]
+  }
+ ],
+ "glass": {
+  "tex": 1024,
+  "lo": 0.19,
+  "hi": 0.3,
+  "opacity": 0.34
+ }
+}

@@ -1,0 +1,302 @@
+{
+ "_about": "P.T.O. (Rev A truck) fit sheet for assemble-car.mjs. Car frame: metres, +x = driver's left, +y = up, +z = forward, ground at y=0. Body is the raw Meshy TR study with its wheels fused on; 'cut' removes them and the Rev A wheel parts go on in their place.",
+ "id": "truck-pto",
+ "name": "P.T.O.",
+ "out": "cars/truck-pto.js",
+ "body": {
+  "src": "output/40_Truck_Bodies/TR03_pto.glb",
+  "axes": {
+   "x": "+z",
+   "y": "+y",
+   "z": "-x"
+  },
+  "length": 5.25,
+  "tex": 2048,
+  "maxTris": 72000
+ },
+ "wheels": {
+  "front": {
+   "z": 1.704,
+   "r": 0.375,
+   "w": 0.285,
+   "track": 1.45
+  },
+  "rear": {
+   "z": -1.33,
+   "r": 0.375,
+   "w": 0.285,
+   "track": 1.45
+  }
+ },
+ "cut": {
+  "wheels": {
+   "pad": 0.025,
+   "inboard": 0.05
+  }
+ },
+ "regions": {
+  "head": {
+   "mirror": true,
+   "absX": [
+    0.42,
+    0.95
+   ],
+   "y": [
+    0.52,
+    0.92
+   ],
+   "z": [
+    2.15,
+    2.65
+   ]
+  },
+  "tail": {
+   "mirror": true,
+   "absX": [
+    0.3,
+    0.8
+   ],
+   "y": [
+    0.62,
+    1.08
+   ],
+   "z": [
+    -2.65,
+    -2.2
+   ]
+  },
+  "windshield": {
+   "absX": [
+    0,
+    0.85
+   ],
+   "y": [
+    1.08,
+    1.62
+   ],
+   "z": [
+    0.85,
+    1.5
+   ],
+   "nz": [
+    0.25,
+    1
+   ]
+  },
+  "rearGlass": {
+   "absX": [
+    0,
+    0.7
+   ],
+   "y": [
+    1.1,
+    1.55
+   ],
+   "z": [
+    -0.25,
+    0.1
+   ],
+   "nz": [
+    -1,
+    -0.5
+   ]
+  },
+  "quarter": {
+   "mirror": true,
+   "absX": [
+    0.55,
+    1.05
+   ],
+   "y": [
+    1.06,
+    1.55
+   ],
+   "z": [
+    0.12,
+    0.95
+   ],
+   "out": 0.5
+  }
+ },
+ "wheel": {
+  "rim": 0.69,
+  "rimDepth": 0.85,
+  "brake": 0.5,
+  "brakeDepth": 0.35
+ },
+ "lamps": {
+  "glowTex": 1024,
+  "head": [
+   "headL",
+   "headR"
+  ],
+  "tail": [
+   "tailL",
+   "tailR"
+  ],
+  "drl": 0.9,
+  "beam": 2.4,
+  "run": 0.5,
+  "brake": 2.6
+ },
+ "cam": {
+  "hood": [
+   0,
+   1.6,
+   0.5
+  ],
+  "cockpit": [
+   0.42,
+   1.36,
+   0.28
+  ],
+  "inspect": [
+   [
+    0.42,
+    1.42,
+    0.1
+   ],
+   [
+    0.2,
+    0.95,
+    1.05
+   ]
+  ]
+ },
+ "cabin": {
+  "lined": true,
+  "floor": 0.55,
+  "tubSize": [
+   1.7,
+   1.1
+  ],
+  "tubZ": 0.45,
+  "screen": {
+   "p": [
+    0,
+    1.12,
+    0.95
+   ],
+   "r": [
+    -20,
+    180,
+    0
+   ],
+   "w": 0.3,
+   "h": 0.11
+  }
+ },
+ "parts": [
+  {
+   "id": "tire",
+   "src": "output/20_Truck_Components/PTO02_Tire.glb",
+   "tex": 1024,
+   "maxTris": 3000,
+   "attach": "wheel",
+   "spin": true,
+   "axis": "z"
+  },
+  {
+   "id": "rim",
+   "src": "output/20_Truck_Components/PTO01_Rim.glb",
+   "tex": 1024,
+   "maxTris": 5000,
+   "attach": "wheel",
+   "spin": true,
+   "axis": "z"
+  },
+  {
+   "id": "brake",
+   "src": "output/20_Truck_Components/Shared01_Brake.glb",
+   "tex": 512,
+   "maxTris": 2500,
+   "attach": "wheel",
+   "spin": false,
+   "axis": "z"
+  },
+  {
+   "id": "seat",
+   "src": "output/20_Truck_Components/PTO07_Seat.glb",
+   "tex": 1024,
+   "maxTris": 4000,
+   "size": 0.55,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      0.42,
+      0.98,
+      0.33
+     ],
+     "r": [
+      -6,
+      0,
+      0
+     ]
+    },
+    {
+     "p": [
+      -0.42,
+      0.98,
+      0.33
+     ],
+     "r": [
+      -6,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dash",
+   "src": "output/20_Truck_Components/PTO08_Dashboard.glb",
+   "tex": 1024,
+   "maxTris": 7000,
+   "size": 1.7,
+   "sizeAxis": "x",
+   "at": [
+    {
+     "p": [
+      0,
+      0.98,
+      1.05
+     ],
+     "r": [
+      0,
+      180,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "steering",
+   "src": "output/20_Truck_Components/PTO09_Steering_Wheel.glb",
+   "tex": 1024,
+   "maxTris": 3000,
+   "size": 0.38,
+   "steer": "z",
+   "at": [
+    {
+     "p": [
+      0.42,
+      1.15,
+      0.8
+     ],
+     "r": [
+      -22,
+      180,
+      0
+     ]
+    }
+   ]
+  }
+ ],
+ "glass": {
+  "tex": 1024,
+  "lo": 0.08,
+  "hi": 0.14,
+  "opacity": 0.34
+ }
+}

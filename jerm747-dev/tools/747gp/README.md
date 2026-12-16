@@ -23,3 +23,9 @@
   `lift` = Model E style), the lamp and glass maps made from the albedo (`lamps`, `glass`), the cockpit cameras (`cam`),
   the dash screen (`cabin`) and every part (`parts`: `attach` wheel / corner / doorL / doorR, `end` front / rear). `--stats`
   prints each region's box and albedo brightness; `--debug` writes the regions for a viewer.
+- The four Rev A trucks use the same tool: `truck-ss55.fit.json`, `truck-brb.fit.json`, `truck-pto.fit.json`,
+  `truck-vipgt.fit.json` -> `cars/truck-<id>.js` (the older single-mesh race trucks keep `cars/ss55.js` etc.). Bodies are
+  the TR01-TR04 studies in `output/40_Truck_Bodies` with their wheels fused on; `cut` removes them and the Rev A tire, rim
+  and Shared01 brake (BRB, PTO, VIPGT; the S.S. 55 keeps hidden brakes) go on instead, plus seats, dash and steering wheel,
+  and the B.R.B. coilovers. `paint.keep` keeps the navy and blue paint instead of the jet-black treatment.
+  Loop: `for k in ss55 brb pto vipgt; do node assemble-car.mjs <747gp> <meshy-studio> truck-$k.fit.json; done`.
