@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0c">
+<meta name="description" content="The home of 747 GP. Read about the game or jump straight to the starting grid.">
+<meta property="og:title" content="747 GP · Play">
+<meta property="og:description" content="Race the field, chase a best lap, or take the Cinder Wyvern out on Proving Straight.">
+<title>747 GP · Play</title>
+<link rel="icon" href="intro/gsx-core.png">
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0b0c0c;color:#f4f1e9}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0}.home{min-height:100svh;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 20%,#24221c,transparent 60%)}
+.panel{width:min(100%,38rem);text-align:center}.mark{display:block;width:clamp(9rem,43vw,17rem);height:auto;margin:0 auto 1rem}
+.kicker{color:#dcbb7b;text-transform:uppercase;letter-spacing:.22em;font-size:.68rem;font-weight:700}
+h1{font-size:clamp(1.9rem,6vw,3.35rem);letter-spacing:-.04em;margin:.18em 0 .3em}
+p{color:#c2beb2;line-height:1.5;margin:.4em 0 1em}.actions{display:flex;flex-wrap:wrap;gap:.55rem;justify-content:center}
+a,button{min-height:44px;color:inherit}.actions a,.back{display:inline-flex;align-items:center;justify-content:center;padding:.7rem 1rem;border:1px solid #59574d;border-radius:.35rem;text-decoration:none;font:650 .82rem system-ui;background:#161713}
+.actions .primary{background:#edbe63;color:#18150e;border-color:#edbe63}
+:focus-visible{outline:2px solid #fff;outline-offset:4px}
+details{margin:1rem auto 0;width:min(100%,28rem);border-top:1px solid #38362e;text-align:left;color:#ded9cb;font-size:.85rem}
+summary{font-weight:650;cursor:pointer;min-height:44px;align-content:center}details p{margin:0 0 .65rem}
+#player{position:fixed;inset:0;background:#080a09;display:grid;grid-template-rows:auto minmax(0,1fr);width:100%;height:100%}
+#player header{padding:env(safe-area-inset-top) max(.5rem,env(safe-area-inset-right)) 0 max(.5rem,env(safe-area-inset-left));background:#121310}
+#player iframe{border:0;width:100%;height:100%;min-height:0}
+.back{margin:.25rem 0;padding:.45rem .8rem;cursor:pointer}
+@media (orientation:landscape) and (max-height:540px){
+.panel{width:min(100%,48rem);display:grid;grid-template-columns:minmax(8rem,.75fr) minmax(0,1.25fr);gap:0 1.4rem;align-items:center;text-align:left}
+.mark{grid-row:1/span 2;width:min(100%,15rem);margin:auto}.actions{justify-content:flex-start}details{grid-column:2;margin:.45rem 0 0}
+}
+</style>
+</head>
+<body>
+<main class="home" id="home">
+  <div class="panel">
+    <img class="mark" src="intro/747-gp-mark.png" alt="">
+    <div><div class="kicker">747 Heavy · Jerm747 Games</div><h1>747 GP</h1><p>Race the field, chase your best lap, or take the Cinder Wyvern out on Proving Straight.</p></div>
+    <nav class="actions" aria-label="Launch options">
+      <a class="primary" id="play" href="index.html#setup">Play 747 GP</a>
+      <a href="index.html#setup" target="_blank" rel="noopener">Open in new tab ↗</a>
+    </nav>
+    <details><summary>About the game &amp; controls</summary>
+      <p><strong>Arcade</strong> is a three-lap race. <strong>Time Trial</strong> is for chasing lap times. <strong>Proving Straight</strong> is for getting a feel for the car.</p>
+      <p>Use touch, keyboard, or a controller. Play opens the mode menu and requests fullscreen where supported.</p>
+      <p><a href="controls.html#start">Control settings</a></p>
+    </details>
+  </div>
+</main>
+<section id="player" hidden aria-label="747 GP player">
+  <header><button class="back" id="back" type="button">‹ Title page</button></header>
+</section>
+<script>
+(() => {
+  const home = document.querySelector('#home');
+  const player = document.querySelector('#player');
+  const play = document.querySelector('#play');
+  const back = document.querySelector('#back');
+  let frame;
+  play.addEventListener('click', event => {
+    if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        !document.fullscreenEnabled || !player.requestFullscreen) return;
+    event.preventDefault();
+    home.hidden = true;
+    player.hidden = false;
+    const start = () => {
+      if (player.hidden) return;
+      frame = document.createElement('iframe');
+      frame.title = '747 GP';
+      frame.allowFullscreen = true;
+      frame.src = play.href;
+      player.append(frame);
+      back.focus();
+    };
+    const fallback = () => { if (!player.hidden) location.assign(play.href); };
+    try { player.requestFullscreen().then(start, fallback); } catch { fallback(); }
+  });
+  back.addEventListener('click', () => {
+    frame?.remove();
+    frame = null;
+    player.hidden = true;
+    home.hidden = false;
+    if (document.fullscreenElement === player) document.exitFullscreen().catch(() => {});
+    play.focus();
+  });
+  // Restore the resting page when Back returns after a browser declined fullscreen.
+  addEventListener('pageshow', () => { if (!frame && !player.hidden) back.click(); });
+})();
+</script>
+</body>
+</html>
