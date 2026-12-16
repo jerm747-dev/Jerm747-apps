@@ -175,6 +175,18 @@ h1{font:700 clamp(48px,9vw,92px)/.92 BarlowCondensed,'Arial Narrow',sans-serif;t
 .toast{position:fixed;z-index:60;left:50%;bottom:calc(110px + env(safe-area-inset-bottom));transform:translate(-50%,10px);opacity:0;transition:.25s;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 /* Pocket Player: light grey sheet, chequered flag, dark grey buttons (same plates and chips) */
+/* Compact touch settings retain separate tap targets. */
+#ctl{width:min(100%,450px)}
+#ctl h1{font-size:clamp(18px,2.9vmin,32px)}
+#ctl .nav{margin-bottom:7px}
+#ctl .nav img{height:22px}
+#ctl :is(.lede,.gp-caption,.gp-chip),.foot .gp-caption{font-size:clamp(11px,1.75vmin,15px)}
+#ctl .gp-caption small,#ctl .grp-label,#ctl .ctx,#ctl .hint{font-size:clamp(9px,1.33vmin,13px)}
+#ctl .grp-label{margin:8px 0 4px}
+#ctl .sheet{padding:9px 12px}
+#ctl .opts .gp-chip{min-width:70px;min-height:34px;padding:5px 8px}
+#ctl .gp-button,.foot .gp-button{aspect-ratio:auto;height:clamp(38px,5vh,48px)}
+.foot .in{max-width:320px}
 </style>
 </head>
 <body>
@@ -194,6 +206,9 @@ h1{font:700 clamp(48px,9vw,92px)/.92 BarlowCondensed,'Arial Narrow',sans-serif;t
 
     <button class="gp-button gp-custom scheme" role="radio" data-scheme="touch" aria-checked="false"><span class="gp-marks"></span><span class="gp-caption">Touch<small>Phone · tablet</small></span></button>
     <div class="drawer" data-for="touch"><div class="in"><div class="sheet">
+      <div class="grp-label">One-hand control</div>
+      <div class="opts" data-opt="hand"><button class="gp-chip dark opt" data-v="off">Off</button><button class="gp-chip dark opt" data-v="left">Left</button><button class="gp-chip dark opt" data-v="right">Right</button></div>
+      <p class="hint" id="handHint" hidden>Slide sideways to steer, up for gas and down to brake. Lift to coast.</p>
       <div class="grp-label">Hold the phone</div>
       <div class="opts" data-opt="orientation"><button class="gp-chip dark opt" data-v="landscape">Landscape</button><button class="gp-chip dark opt" data-v="portrait">Portrait</button></div>
       <div class="grp-label">Steering</div>
@@ -303,7 +318,7 @@ const DEF_POS={
             stack:{steer:{x:25,y:86},gas:{x:78,y:81},brake:{x:78,y:92},cam:{x:88,y:8}}}
 };
 const DEFAULTS={scheme:'touch',
-  touch:{orientation:'landscape',steering:'stick',pedals:'side',size:100,opacity:90,haptics:true,layout:{landscape:{},portrait:{}}},
+  touch:{hand:'off',orientation:'landscape',steering:'stick',pedals:'side',size:100,opacity:90,haptics:true,layout:{landscape:{},portrait:{}}},
   keyboard:{binds:clone(KB_PRESETS.wasd),sens:60},
   pad:{binds:clone(PAD_DEFAULT),steer:'both',deadzone:12,rumble:true,glyphs:'shapes'}};
 function merge(a,b){for(const k in b){const v=b[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object')merge(a[k],v);else a[k]=v;}return a;}
@@ -337,6 +352,7 @@ $$('.scheme').forEach(b=>b.addEventListener('click',()=>{const s=b.dataset.schem
 /* ---------- option chips ---------- */
 const OPT={
   orientation:{get:()=>S.touch.orientation,set:v=>S.touch.orientation=v},
+  hand:{get:()=>S.touch.hand,set:v=>S.touch.hand=v},
   steering:{get:()=>S.touch.steering,set:v=>S.touch.steering=v},
   pedals:{get:()=>S.touch.pedals,set:v=>{S.touch.pedals=v;S.touch.layout[S.touch.orientation]={...S.touch.layout[S.touch.orientation],gas:undefined,brake:undefined};}},
   haptics:{get:()=>S.touch.haptics?'on':'off',set:v=>S.touch.haptics=v==='on'},
@@ -397,7 +413,14 @@ function renderLayout(box,o,interactive){
 }
 function renderTouch(){
   const m=$('#mini');m.className='mini '+S.touch.orientation;const art=$('.scenery img');m.style.backgroundImage='linear-gradient(#0a0c0e99,#0a0c0e99),url("'+(art.currentSrc||art.src)+'")';
-  requestAnimationFrame(()=>renderLayout(m,S.touch.orientation,false));
+  const solo=S.touch.hand!=='off';
+  $('#handHint').hidden=!solo;
+  for(const name of ['orientation','steering','pedals']){
+    const group=$('.opts[data-opt="'+name+'"]');
+    group.style.display=group.previousElementSibling.style.display=solo?'none':'';
+  }
+  $('.preview-row').style.display=solo?'none':'';
+  if(!solo)requestAnimationFrame(()=>renderLayout(m,S.touch.orientation,false));
   if($('#editor').classList.contains('on'))layoutStage();
 }
 

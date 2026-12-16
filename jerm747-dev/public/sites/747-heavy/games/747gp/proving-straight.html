@@ -181,6 +181,8 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 .gp-result #rTitle.best{color:var(--pa)}
 @media (orientation:portrait){.gp-result .rz-stats{grid-template-columns:1fr 1fr}}
 </style>
+<link rel="stylesheet" href="ui/one-hand.css">
+<script src="ui/one-hand.js"></script>
 </head>
 <body>
 <div id="stage">
@@ -253,6 +255,8 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
     <h2>747 GP · CINDER WYVERN · HANDLING TEST</h2>
     <p class="route">5 miles flat out <span>·</span> 2 miles of tightening chicanes</p>
     <div class="opt"><label>CONTROLS</label><div class="seg" data-k="ctl"><button data-v="touch">TOUCH</button><button data-v="pocket">POCKET</button><button data-v="external">EXTERNAL</button></div></div>
+    <div class="opt handOpt"><label>ONE-HAND CONTROL</label><div class="seg" data-k="hand"><button data-v="off">OFF</button><button data-v="left">LEFT</button><button data-v="right">RIGHT</button></div></div>
+    <div class="note handTip">Slide sideways to steer, up for gas and down to brake. Lift to coast.</div>
     <div class="go"><button class="big" id="goFull">DRIVE 7 MILES</button>
     <button class="big alt" id="goChi">CHICANES · ROLLING START</button></div>
     <div id="load" role="status">LOADING CINDER WYVERN…</div>
@@ -305,6 +309,8 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
       <div class="note">How far your thumb travels for full lock.</div>
       <div class="opt"><label>GAS PEDAL</label><div class="seg" data-k="pedal"><button data-v="slide">SLIDER</button><button data-v="tap">TAP = FULL</button></div></div>
       <div class="opt"><label>CONTROLS</label><div class="seg" data-k="ctl"><button data-v="touch">TOUCH</button><button data-v="pocket">POCKET</button><button data-v="external">EXTERNAL</button></div></div>
+    <div class="opt handOpt"><label>ONE-HAND CONTROL</label><div class="seg" data-k="hand"><button data-v="off">OFF</button><button data-v="left">LEFT</button><button data-v="right">RIGHT</button></div></div>
+    <div class="note handTip">Slide sideways to steer, up for gas and down to brake. Lift to coast.</div>
       <div class="note">POCKET PLAYER wraps the track in the 747 GP handheld: thumb pad steers, and gas and brake are equal sliders side by side, so one thumb slides or rocks between them.</div>
       <div class="opt"><label>UNITS</label><div class="seg" data-k="units"><button data-v="mph">MPH</button><button data-v="kmh">KM/H</button></div></div>
     </div>
@@ -388,6 +394,9 @@ const MI=1609.344, MPH=2.236936, KMH=3.6;
 const SKEY='heavy-gp747proving';
 const SET=Object.assign({ctl:'touch',stick:'stick',assist:'med',steer:'normal',reach:'mid',pedal:'slide',units:'mph',cam:'0',tele:'on',sound:'on',model:'e',venue:'on',sky:'morning',shadows:'on',hud:'corners',susp:'medium',tune:null},
   (()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'{}');}catch(_){return {};}})());
+const touchKey='heavy-gp747.controls.v1';
+function touchPrefs(){try{return JSON.parse(localStorage.getItem(touchKey))||{};}catch(_){return {};}}
+SET.hand=touchPrefs().touch?.hand||'off';
 const BEST=(()=>{try{return JSON.parse(localStorage.getItem(SKEY+'-best')||'{}');}catch(_){return {};}})();
 function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET));}catch(_){}}
 // Opened from the 747 GP title menu (index.html > Proving Straight): ?model=e shows the new Cinder Wyvern (Model E),
@@ -1381,6 +1390,7 @@ function refreshPedals(){let g=0,b=0;for(const p of pointers.values())if(p.type=
 addEventListener('pointerdown',e=>{
   if(e.target.closest('.panel,#btns,#menuBtn,#ctlBtn,#ebrake,#shifter'))return;
   if(SET.ctl==='pocket'||SET.ctl==='external'){if(e.target.closest('#stage'))orbitStart(e);return;}   // Pocket: drag the game screen to look around
+  if(SET.hand!=='off'){if(e.target.closest('#stage'))orbitStart(e);return;}
   audioInit();
   const pr=pedalsEl.getBoundingClientRect();
   if(e.clientX>=pr.left-12&&e.clientY>=pr.top-30){
@@ -1447,8 +1457,21 @@ const POCKET=window.GPPocketDeck?GPPocketDeck.mount({stage:stageEl,
 const controlModes=POCKET?['touch','pocket','external']:['touch','external'];
 const controlLabels={touch:'Touch',pocket:'Pocket',external:'External'};
 function nextControl(){return controlModes[(controlModes.indexOf(SET.ctl)+1)%controlModes.length];}
+const oneWheel=GPOneHand(audioInit,(active,x,gas,brake)=>{
+  IN.touchActive=active;
+  IN.touchSteer=thumbSteer(Math.sign(x)*Math.max(0,(Math.abs(x)-.1)/.9));
+  IN.gasT=gas;
+  IN.brakeT=brake;
+  if(active)document.body.classList.remove('pad');
+});
 function applyCtl(){
   if(!controlModes.includes(SET.ctl))SET.ctl='touch';
+  const touch=SET.ctl==='touch',solo=touch&&SET.hand!=='off';
+  const prefs=touchPrefs().touch||{};
+  document.getElementById("oneWheel").style.setProperty("--ctl-op",String((prefs.opacity||90)/100));
+  oneWheel.configure(touch?SET.hand:'off',prefs.size);
+  document.querySelectorAll('.handOpt').forEach(el=>el.style.display=touch?'':'none');
+  document.querySelectorAll('.handTip').forEach(el=>el.style.display=solo?'':'none');
   const pk=SET.ctl==='pocket';
   // Don't carry held pedals, steering or camera drags into the next layout.
   pointers.clear();refreshPedals();releaseEBrake();
@@ -1729,8 +1752,8 @@ function finishRun(){
   showMsg('FINISH',fmt(t),1800);
   setTimeout(()=>{if(run.done&&!run.paused)$('resP').hidden=false;},1600);
 }
-function restart(mode){['startP','menuP','resP'].forEach(id=>$(id).hidden=true);run.paused=false;resetRun(mode);audioInit();last=performance.now();}
-function toggleMenu(){if(!$('startP').hidden)return;const open=$('menuP').hidden;$('menuP').hidden=!open;run.paused=open||!$('resP').hidden;if(!open)last=performance.now();}
+function restart(mode){oneWheel.release();['startP','menuP','resP'].forEach(id=>$(id).hidden=true);run.paused=false;resetRun(mode);audioInit();last=performance.now();}
+function toggleMenu(){if(!$('startP').hidden)return;const open=$('menuP').hidden;$('menuP').hidden=!open;if(open)oneWheel.release();run.paused=open||!$('resP').hidden;if(!open)last=performance.now();}
 function syncMenu(){document.querySelectorAll('.seg').forEach(seg=>{const k=seg.dataset.k;seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(SET[k])===b.dataset.v));});
   $('tele').classList.toggle('off',SET.tele==='off');document.body.classList.toggle('hud-sim',SET.hud==='sim');camIdx=+SET.cam||0;syncTune();}
 function syncTune(){const D=CH.describe(),T=CH.tune;
@@ -1739,7 +1762,12 @@ function syncTune(){const D=CH.describe(),T=CH.tune;
   const o=k=>document.querySelector(`output[data-o=${k}]`);
   o('fs').textContent=sp('front');o('rs').textContent=sp('rear');o('fd').textContent=dm('front');o('rd').textContent=dm('rear');}
 document.querySelectorAll('input.tune').forEach(r=>r.addEventListener('input',()=>{setTune({[r.dataset.t]:r.value/100});SET.susp='custom';saveSet();syncMenu();}));
-document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else if(ASM[SET.model]&&!MODEL[SET.model]){$('load').textContent='LOADING '+SET.model.toUpperCase()+'…';loadAssembled(SET.model).then(showPlayerModel).catch(e=>{console.warn('car '+SET.model,e);$('load').textContent='';});}else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='ctl'){applyCtl();syncKeysCard();}if(k==='stick'||k==='reach')sizeStick();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();if(k==='speedfx'&&SFX)SFX.setLevel(SET.speedfx);syncTune();}));
+document.querySelectorAll('.seg button').forEach(b=>b.addEventListener('click',()=>{const k=b.parentElement.dataset.k;SET[k]=b.dataset.v;saveSet();syncMenu();if(k==='tele')setTimeout(sizeTrace,0);if(k==='cam')camInit=false;if(k==='sky'&&SKYS)SKYS.setSun(SKY_AT[SET.sky]||'morning');if(k==='model'){if(SET.model==='e'&&!MODEL.e)loadModelE().then(showPlayerModel).catch(e=>console.warn('model e',e));else if(ASM[SET.model]&&!MODEL[SET.model]){$('load').textContent='LOADING '+SET.model.toUpperCase()+'…';loadAssembled(SET.model).then(showPlayerModel).catch(e=>{console.warn('car '+SET.model,e);$('load').textContent='';});}else showPlayerModel();}if(k==='venue')qcG.visible=SET.venue!=='off';if(k==='hand'){
+    const prefs=touchPrefs();
+    prefs.touch={...prefs.touch,hand:SET.hand};
+    try{localStorage.setItem(touchKey,JSON.stringify(prefs));}catch(_){}
+  }
+  if(k==='ctl'||k==='hand'){applyCtl();syncKeysCard();}if(k==='stick'||k==='reach')sizeStick();if(k==='susp')setTune(GPChassis.PRESETS[SET.susp]);if(k==='stage'||k==='bass')applyAudioPref();if(k==='speedfx'&&SFX)SFX.setLevel(SET.speedfx);syncTune();}));
 function applyAudioPref(){saveAudioPref();if(AU.kit){AU.kit.setStage(SET.stage);AU.kit.setLowEnd(SET.bass);}else if(AU.stage)AU.stage.setMode(SET.stage);syncStage();}
 const STAGE_TXT={'mono-out':'one speaker','phone-portrait':'phone, upright: narrow stereo','phone-landscape':'phone, sideways: full stereo',desk:'laptop / desktop speakers: wide stereo',speakers:'speakers: wide stereo',headphones:'headphones: 3D (HRTF)',mono:'folded to mono'};
 function syncStage(){const i=AU.stage&&AU.stage.info,el=$('stageNote');if(!el)return;

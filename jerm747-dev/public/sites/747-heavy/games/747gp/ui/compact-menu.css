@@ -1,0 +1,71 @@
+/* Same scale as the small HUD readouts. Keep tap areas independent of type. */
+:root{
+  --label:clamp(9px,1.33vmin,15px);
+  --value:clamp(11px,1.75vmin,20px);
+  --heading:clamp(17px,2.9vmin,32px);
+}
+#setup .setup-inner{width:min(78vw,clamp(264px,34vw,376px))}
+#setup .setup-nav{gap:12px;margin-bottom:12px;padding-bottom:6px}
+#setup .setup-nav img{width:66px}
+#setup .setup-nav .gp-chip{font-size:var(--label);padding:5px 11px;margin:0}
+#setup h1{font-size:var(--heading);margin-bottom:10px}
+#setup .gp-stack{gap:6px}
+#setup .gp-button{min-height:42px}
+#setup .gp-button:is(.is-focused,:focus-visible){outline:none;transform:scale(1.018);background-image:var(--focused)}
+#setup .gp-caption,#setup .picks b,.showroom #goCap{font-size:var(--value)}
+#setup .gp-caption small,#setup .go-note,#setup .steps{font-size:var(--label)}
+@media(orientation:portrait){#setup .setup-inner{width:100%;max-width:410px}}
+@media(max-height:350px){#setup .setup-nav{margin-bottom:4px}#setup .steps{margin-top:4px}}
+.ui .title{font-size:var(--heading);margin-top:5px}
+.ui :is(.brand,.ghost,.grp,.stat span:first-child,.spec small,.steps,.badge small,.lapsBadge small,.ph,.note,.th small){font-size:var(--label);letter-spacing:.08em}
+.ui :is(.maker,.loc,.val,.spec b,.surf button,.gp-wallet.inline){font-size:var(--value)}
+.ui :is(.badge,.lapsBadge){font-size:var(--value);min-width:44px;height:36px;padding:3px 6px}
+.ui .arrow{width:42px;height:42px;font-size:24px}
+.ui .brand #back{font-size:var(--label)!important;padding:5px 10px!important}
+.ui .spec{padding:3px 4px}
+.showroom .stat{grid-template-columns:58px 1fr 22px;gap:4px;margin:2px 0}
+.showroom .track{height:4px}
+.showroom .dots{gap:5px;margin-bottom:4px}
+.showroom .thumb{width:52px;height:32px}
+.showroom .thumb small{display:none}
+.showroom #goCap{white-space:normal;text-align:center}
+.showroom .go{aspect-ratio:auto;width:100%;max-width:230px;margin:5px auto 0;min-height:36px}
+@media(orientation:landscape) and (max-height:900px){
+  .showroom .panel{grid-template-columns:clamp(144px,22vw,222px) 1fr clamp(134px,20vw,220px)}
+  .showroom .go{margin:0 0 0 auto}
+  .showroom .dots{margin-bottom:0}
+}
+@media(orientation:portrait),(min-height:901px){
+  .showroom .panel{width:100%;max-width:410px;padding:8px 10px;margin:0 auto}
+  .showroom .specs{margin-top:5px;gap:4px}
+}
+.tracks .panel{padding:7px 9px;gap:5px;border-radius:11px}
+.tracks .surf button{min-height:28px}
+.tracks .rows{gap:3px}
+.tracks .rows .gp-button{min-height:32px;aspect-ratio:auto;height:clamp(32px,4.6vh,48px)}
+.tracks .trace{width:72%;max-width:210px;margin:auto auto 0}
+.tracks #go{min-height:32px}
+.tracks .specs{gap:3px}
+.tracks .spec b{font-size:min(var(--value),12px)}
+.tracks .steps{font-size:9px;gap:3px;letter-spacing:.06em}
+.tracks .steps em{width:7px}
+.tracks .th{width:56px;height:34px}
+@media(orientation:landscape){
+  .tracks{--panel:clamp(246px,31vw,380px);--edge:max(10px,env(safe-area-inset-right))}
+  .tracks .panel{width:var(--panel);right:var(--edge);max-height:635px;margin:auto 0}
+  .tracks :is(.side.r,.lapsBadge){right:calc(var(--panel) + var(--edge) + 12px)}
+  .tracks .head{right:calc(var(--panel) + var(--edge) + 70px)}
+}
+@media(orientation:portrait){
+  .tracks .panel{max-width:380px;margin:auto}
+}
+@media(max-height:380px) and (orientation:landscape){
+  .tracks .panel{gap:3px;padding:4px 7px}
+  .tracks .rows .gp-button{height:28px;min-height:28px}
+  .tracks .panel .fill{display:none}
+}
+/* Keep long ride names inside the plate on browsers without container units. */
+.tracks .rows .gp-caption{font-size:var(--value)}
+.tracks #rideCap small{font-size:9px;max-width:96%;overflow:hidden;text-overflow:ellipsis;margin:0}
+.tracks #rideCap{gap:0;align-content:center}
+.tracks #rideCap small,.tracks .rows .gp-val{letter-spacing:0}
