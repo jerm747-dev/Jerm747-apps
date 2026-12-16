@@ -19,7 +19,7 @@
   --hink:#f4f4f2;--hdim:#b9bcb6;--hlow:#6e716c}
 
 /* panel: barely tinted, slanted, engraved edge (light top/left, dark bottom/right) */
-.hp{position:absolute;background:rgba(8,9,10,.2);padding:var(--u) calc(var(--u)*1.5);
+.hp{position:absolute;background:rgba(8,9,10,.14);padding:var(--u) calc(var(--u)*1.5);
   border:1px solid;border-color:rgba(255,255,255,.16) rgba(0,0,0,.35) rgba(0,0,0,.55) rgba(255,255,255,.07);
   transform:skewX(-4deg);font-variant-numeric:tabular-nums;color:var(--hink);
   text-shadow:0 1px 0 rgba(0,0,0,.75),0 -1px 0 rgba(255,255,255,.06)}

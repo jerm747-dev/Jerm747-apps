@@ -18,7 +18,7 @@
 <script defer src="sound/spatial.js"></script>
 <script defer src="intro/burnout-audio.js?v=1"></script>
 <script defer src="intro/ident.js?v=3"></script>
-<script defer src="intro/launch.js?v=open7"></script>
+<script defer src="intro/launch.js?v=open8"></script>
 <style>
 #hearIntro{position:absolute;right:max(4%,env(safe-area-inset-right));bottom:max(5%,env(safe-area-inset-bottom));background:#090909aa;border:1px solid #ffffff45;color:#eee;font:600 11px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.12em;padding:13px 15px;border-radius:3px}
 /* menu plates on the intro */
@@ -39,7 +39,9 @@
 #gameInfo:focus-visible{outline:2px solid #ffcf6e;outline-offset:2px}
 [data-screen="setup"] #gameInfo{top:auto;bottom:max(8px,env(safe-area-inset-bottom))}
 </style>
-<link rel="stylesheet" href="ui/compact-menu.css">
+<link rel="stylesheet" href="ui/compact-menu.css?v=crumbs1">
+<link rel="stylesheet" href="ui/breadcrumbs.css?v=1">
+<script defer src="ui/breadcrumbs.js?v=1"></script>
 </head>
 <body>
 <a id="gameInfo" href="play.html" target="_top">Game info</a>
@@ -99,7 +101,7 @@
         <p class="go-note" id="go-note">Next: pick your ride in the showroom.</p>
       </div>
       <p id="pad-hint" class="pad-hint" hidden><b>A</b> Select <i></i><b>B</b> Back</p>
-      <div class="steps" aria-hidden="true"><span data-s="mode" class="on">MODE</span><em></em><span data-s="gear">GEARBOX</span><em></em><span data-s="go">START</span></div>
+      <nav class="steps gp-breadcrumb" aria-label="Start steps"><a href="play.html" target="_top">Title</a><button type="button" data-jump="mode">Mode</button><button type="button" data-jump="gear">Gearbox</button><button type="button" data-jump="go">Start</button></nav>
     </div>
   </section>
 </main>

@@ -42,7 +42,11 @@
   function showStep(name, focusIndex = 0) {
     step = name;
     for (const n of STEPS) stepEl(n).hidden = n !== name;
-    for (const s of document.querySelectorAll('.steps span')) s.classList.toggle('on', s.dataset.s === name);
+    for (const mark of document.querySelectorAll('.gp-breadcrumb [data-jump]')) {
+      const current = mark.dataset.jump === name;
+      mark.disabled = STEPS.indexOf(mark.dataset.jump) >= STEPS.indexOf(name);
+      if (current) mark.setAttribute('aria-current','step'); else mark.removeAttribute('aria-current');
+    }
     for (const b of document.querySelectorAll('#setup .gp-button')) b.classList.remove('tapped', 'is-focused');
     byId('back').textContent = name === 'mode' ? '‹ Title' : '‹ Back';
     if (name === 'go') {
@@ -54,12 +58,16 @@
     advancing = false;
     if (scene === 'setup') nav.focus(focusIndex);
   }
-  let advancing = false;
+  let advancing = false, tapTimer = null;
+  function cancelTap(){clearTimeout(tapTimer);tapTimer=null;advancing=false;}
+  for(const crumb of document.querySelectorAll('.gp-breadcrumb [data-jump]')){
+    crumb.onclick=()=>{cancelTap();showStep(crumb.dataset.jump);};
+  }
   function tapped(b, then) {
     if (advancing) return;
     advancing = true;
     b.classList.add('tapped');                         // a short yellow flash so the tap visibly lands
-    setTimeout(then, 180);
+    tapTimer=setTimeout(()=>{tapTimer=null;then();},180);
   }
   for (const b of document.querySelectorAll('[data-mode]')) b.addEventListener('click', () => tapped(b, () => {
     pick.mode = b.dataset.mode;
@@ -70,11 +78,12 @@
     showStep('go');
   }));
   function back() {
+    cancelTap();
     if (step === 'go') showStep('gear', pick.gear === 'manual' ? 1 : 0);
     else if (step === 'gear') showStep('mode', ['arcade', 'time-trial', 'proving'].indexOf(pick.mode));
     else show('title');
   }
-  addEventListener('pageshow', () => { advancing = false; for (const b of document.querySelectorAll('#setup .gp-button')) b.classList.remove('tapped'); });
+  addEventListener('pageshow', () => { cancelTap(); for (const b of document.querySelectorAll('#setup .gp-button')) b.classList.remove('tapped'); });
 
   const nav = GPUI.menu(stepButtons, {pad: false, onBack: back});
   nav.active = false;
@@ -122,8 +131,8 @@
     }
     GPLaunch.set('mode', pick.mode);
     // the showroom always opens on the Cinder Wyvern; swipe from there for the other rides
-    GPLaunch.set('car', 'hyper');
-    location.assign(GPLaunch.link('showroom.html', {mode: pick.mode, transmission: pick.gear, car: 'hyper'}));
+    if(!GPLaunch.car) GPLaunch.set('car', 'hyper');
+    location.assign(GPLaunch.link('showroom.html', {mode: pick.mode, transmission: pick.gear}));
   }));
 
   // title screen: Enter / Space / A / Start
