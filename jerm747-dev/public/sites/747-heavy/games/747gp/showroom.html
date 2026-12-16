@@ -78,8 +78,9 @@ html,body{height:100%;background:#07080b;color:#e9ecf2;font-family:'Barlow',syst
 </style>
 <link rel="stylesheet" href="ui/gp-ui.css?v=1128">
 <link rel="stylesheet" href="visuals/look.css">
+<script src="ui/screen-turn.js?v=1"></script>
 <script src="visuals/look.js"></script>
-<script src="visuals/render.js"></script>
+<script src="visuals/render.js?v=3"></script>
 <script src="intro/session.js?v=1128"></script>
 <script src="dirt-tracks.js"></script>
 <script src="ui/gp-ui.js?v=1128"></script>
@@ -123,6 +124,8 @@ document.getElementById('session-label').textContent = (GPLaunch.mode === 'arcad
 {const w=GPUI.gpChip({inline:document.getElementById('nm').parentNode});w.el.style.cssText='pointer-events:auto;margin:6px 0 0';document.getElementById('nm').parentNode.insertBefore(w.el,document.getElementById('nm'));}
 </script>
 <script src="vendor/three-r128.min.js"></script>
+<script src="cars/vehicle-kit.js?v=1"></script>
+<script src="cars/assembled-car.js?v=2"></script>
 <script>
 (function(){
 if(!window.THREE){document.getElementById('hint').textContent='3D LIBRARY BLOCKED';return}
@@ -210,35 +213,90 @@ const under=new THREE.PointLight(0x9cc0ff,.6,6,2);under.position.set(0,.6,0);sce
 
 /* the game's own 3D car models (cars/*.js hold each GLB as base64) */
 const MODELS={},LOADING={};
-function loadScript(src){return new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=src;sc.onload=res;sc.onerror=()=>rej(new Error(src));document.head.appendChild(sc)})}
-async function parseGLB(buf){
- const dv=new DataView(buf),jl=dv.getUint32(12,true);
- const js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),bs=20+jl+8,bv=js.bufferViews,a=js.accessors;
- const arr=(i,T,c)=>new T(buf,bs+bv[a[i].bufferView].byteOffset,a[i].count*c);
- const geo=new THREE.BufferGeometry();
- geo.setAttribute('position',new THREE.BufferAttribute(arr(0,Float32Array,3),3));
- geo.setAttribute('normal',new THREE.BufferAttribute(arr(1,Float32Array,3),3));
- geo.setAttribute('uv',new THREE.BufferAttribute(arr(2,Float32Array,2),2));
- geo.setIndex(new THREE.BufferAttribute(arr(3,Uint32Array,1),1));geo.computeBoundingBox();
- const tex=await Promise.all(js.images.map(async im=>{const v=bv[im.bufferView],url=URL.createObjectURL(new Blob([new Uint8Array(buf,bs+v.byteOffset,v.byteLength)],{type:im.mimeType}));
-  const img=new Image();img.src=url;await img.decode();const t=new THREE.Texture(img);t.flipY=false;t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.needsUpdate=true;return t}));
- tex[0].encoding=THREE.sRGBEncoding;
- const mat=new THREE.MeshPhysicalMaterial({map:tex[0],normalMap:tex[1],metalnessMap:tex[2],roughnessMap:tex[2],metalness:1,roughness:1,clearcoat:1,clearcoatMap:tex[2],clearcoatRoughness:.04,envMap:window.__ENV,envMapIntensity:1.1});
- mat.normalScale.set(.6,-.6);return {geo,mat};
+const revisions={gt:'velvet-fang',hyper:'model-e',f1:'midnight-talon',
+ ss55:'truck-ss55',brb:'truck-brb',pto:'truck-pto',vipgt:'truck-vipgt'};
+const studio={
+ ...GPVehicleKit.parsers(renderer.capabilities.getMaxAnisotropy()),
+ DS2:THREE.DoubleSide,jetBlack:GPVisuals.jetBlack,v:1,
+ state:()=>({v:0,gas:0,brake:0,steer:0,gear:1}),lights:()=>({beams:false}),
+ drawScreen(ctx,w,h){
+   ctx.fillStyle='#090d13';ctx.fillRect(0,0,w,h);
+   ctx.fillStyle='#e1f5ff';ctx.font='bold 96px sans-serif';ctx.fillText('0',60,130);
+   ctx.font='bold 32px sans-serif';ctx.fillText('MPH',145,130);
+   ctx.fillStyle='#ffae45';ctx.font='bold 96px sans-serif';ctx.fillText('N',375,130);return 'parked';
+ }
+};
+const {loadScript,parseGLB}=studio;
+async function assemble(kind){
+ const id=revisions[kind];
+ let built;
+ if(id==='model-e'){
+   const kit=GPVehicleKit.modelE(studio),root=new THREE.Group();
+   built={root,...kit.build(root,await kit.load())};
+ }else{
+   built=GPAssembledCar.build(await GPAssembledCar.load(id,studio),studio);
+ }
+ built.cabin.update(0,true);
+ const root=built.root;
+ root.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true;}});
+ // The fit sheets are in metres. Ground the car using the actual wheel centres.
+ root.updateMatrixWorld(true);
+ const floor=Math.min(...built.spins.map(w=>w.getWorldPosition(new THREE.Vector3()).y-w.userData.r));
+ if(!Number.isFinite(floor))throw Error('Missing wheel fit for '+kind);
+ root.position.y=-floor;
+ return {root};
+}
+// Retain at most two detailed assemblies. Their texture sets can be large on phones.
+const recent=[];
+function remember(kind,m){
+ if(!m.root)return m;
+ const i=recent.indexOf(kind);
+ if(i>=0)recent.splice(i,1);
+ recent.push(kind);
+ if(recent.length>2){
+   const old=recent.shift(),assets=new Set();
+   MODELS[old].root.traverse(o=>{
+     if(o.geometry&&!o.isSprite)assets.add(o.geometry);
+     if(!o.material)return;
+     for(const mat of [].concat(o.material)){
+       assets.add(mat);
+       for(const t of Object.values(mat))if(t?.isTexture&&t!==scene.environment)assets.add(t);
+     }
+   });
+   assets.forEach(a=>a.dispose());
+   delete MODELS[old];delete LOADING[old];
+ }
+ return m;
 }
 function getModel(kind){
- if(MODELS[kind])return Promise.resolve(MODELS[kind]);
+ if(MODELS[kind])return Promise.resolve(remember(kind,MODELS[kind]));
  if(LOADING[kind])return LOADING[kind];
- return LOADING[kind]=(window.__CARS&&window.__CARS[kind]?Promise.resolve():loadScript('cars/'+kind+'.js')).then(()=>{
-  const b=atob(window.__CARS[kind]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);delete window.__CARS[kind];return parseGLB(u.buffer)})
-  .then(m=>MODELS[kind]=m).catch(e=>{console.warn(e);LOADING[kind]=null;throw e});
+ return LOADING[kind]=(async()=>{
+   if(revisions[kind]){
+     try{return await assemble(kind);}
+     catch(err){console.warn('Using standard showroom model',kind,err);}
+   }
+   return standardModel(kind);
+ })().then(m=>{
+   delete LOADING[kind];
+   MODELS[kind]=m;
+   // Late loads cannot evict the model currently on the turntable.
+   const active=cars[idx].kind;
+   if(MODELS[active])remember(active,MODELS[active]);
+   return remember(kind,m);
+ }).catch(e=>{LOADING[kind]=null;throw e;});
+}
+async function standardModel(kind){
+ if(!window.__CARS?.[kind])await loadScript('cars/'+kind+'.js');
+ const data=studio.b64buf(window.__CARS[kind]);delete window.__CARS[kind];
+ const m=await parseGLB(data);m.geo.computeBoundingBox();return m;
 }
 // a simple studio reflection so the clear-coat paint has something to mirror
 (function(){const cv=document.createElement('canvas');cv.width=512;cv.height=256;const x=cv.getContext('2d');
  const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#1a1d24');g.addColorStop(.45,'#8a8f99');g.addColorStop(.5,'#f4f6fa');g.addColorStop(.56,'#4a4e57');g.addColorStop(1,'#0b0c0f');
  x.fillStyle=g;x.fillRect(0,0,512,256);x.fillStyle='rgba(255,255,255,.9)';x.fillRect(90,18,110,14);x.fillRect(310,18,110,14);
  const t=new THREE.CanvasTexture(cv);t.mapping=THREE.EquirectangularReflectionMapping;t.encoding=THREE.sRGBEncoding;
- const pm=new THREE.PMREMGenerator(renderer);window.__ENV=pm.fromEquirectangular(t).texture;})();
+ const pm=new THREE.PMREMGenerator(renderer);window.__ENV=scene.environment=pm.fromEquirectangular(t).texture;})();
 const RIDERS={},RLOAD={};
 function getRider(kind){
  if(RIDERS[kind])return Promise.resolve(RIDERS[kind]);if(RLOAD[kind])return RLOAD[kind];
@@ -258,12 +316,13 @@ function makeCar(s){
  const car=new THREE.Group();
  if(!MODELS[s.kind]){$('hint').textContent='LOADING '+s.n.toUpperCase()+'…';$('hint').style.display='block'}
  getModel(s.kind).then(m=>{
+  if(car!==current)return;
+  if(m.root){car.add(m.root);$('hint').style.display='none';return;}
   const mesh=new THREE.Mesh(m.geo,m.mat);mesh.castShadow=true;mesh.receiveShadow=true;
   const bb=m.geo.boundingBox,L=bb.max.z-bb.min.z,k=s.len/L;mesh.scale.setScalar(k);mesh.position.y=-bb.min.y*k;
   car.add(mesh);if(cars[idx]===s)$('hint').style.display='none';
   if(s.type==='Bikes')getRider(s.kind).then(r=>{if(!r)return;const rm=new THREE.Mesh(r.geo,r.mat);rm.castShadow=true;mesh.add(rm);});   // bike coordinates, so it rides the same scale
-  const i=cars.indexOf(s);[cars[(i+1)%cars.length],cars[(i-1+cars.length)%cars.length]].forEach(c=>getModel(c.kind).catch(()=>{}));
- }).catch(()=>{$('hint').textContent='COULD NOT LOAD '+s.n.toUpperCase();$('hint').style.display='block'});
+ }).catch(err=>{console.warn(err);if(car===current){$('hint').textContent='COULD NOT LOAD '+s.n.toUpperCase();$('hint').style.display='block'}});
  car.position.y=.24;return car;
 }
 const holder=new THREE.Group();scene.add(holder);

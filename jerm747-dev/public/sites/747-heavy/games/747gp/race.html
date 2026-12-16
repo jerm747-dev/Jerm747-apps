@@ -278,7 +278,7 @@
 <link rel="stylesheet" href="ui/gp-ui.css?v=20261215">
 <link rel="stylesheet" href="visuals/look.css?v=20261215">
 <script src="visuals/look.js?v=20261215"></script>
-<script src="visuals/race-render.js?v=20261216"></script>
+<script src="visuals/render.js?v=3"></script>
 <script src="visuals/speed-feel.js?v=20261216"></script>
 <script src="visuals/sky.js?v=20261216b"></script>
 <script src="visuals/surface.js?v=20261215"></script>
@@ -298,6 +298,7 @@
 <script src="hazards/classification.js?v=20261215"></script>
 <script src="ui/gp-ui.js?v=20261215"></script>
 <script src="ui/keys-card.js?v=20261216"></script>
+<script src="ui/screen-turn.js?v=20261216"></script>
 <style>
 /* ===== 1.2.17: shared button kit in the race ===== */
 .topBtn,#menuBtn{border-radius:0 !important;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));border:0 !important;
@@ -383,7 +384,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 <link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
 <link rel="stylesheet" href="ui/one-hand.css">
 <link rel="stylesheet" href="ui/race-cockpit.css?v=2">
-<script src="ui/drive-ui.js?v=1"></script>
+<script src="ui/drive-ui.js?v=2"></script>
 <script src="ui/one-hand.js?v=2"></script>
 </head>
 <body>
@@ -528,6 +529,8 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
       <button class="tog" id="whlBtn">WHEELS: …</button>
       <button class="tog" id="rimBtn">WHEELS: CHROME</button>
       <button class="tog" id="fsMenuBtn">FULL SCREEN: OFF</button>
+      <button class="tog" id="turnBtn">SCREEN TURN: LANDSCAPE</button>
+      <button class="tog" id="autoFsBtn">FULL SCREEN ON FIRST TAP: ON</button>
     </div>
     <div class="msec"><h4>SOUND</h4>
       <button class="tog" id="calPadBtn">CALIBRATE CONTROLLER ›</button>
@@ -935,7 +938,7 @@ if(!window.GPSky){ // fallback reflection map; visuals/sky.js bakes one from the
 const sun=new THREE.DirectionalLight(0xfff2d8,1.0*LIGHT_K);sun.position.set(-300,500,200);scene.add(sun);
 // visuals/sky.js: sky dome, sun disc and glare, horizon fog, sky-baked reflections, light colours and filmic tone mapping,
 // shared with the proving straight. The light keeps its aim relative to sun.target, so shadowGP() can park it on the car.
-const SKYS=window.GPSky?GPSky.create(THREE,renderer,scene,{sun,hemi,sunIntensity:1.6,hemiIntensity:0.5,exposure:0.85,shafts:false,radius:3500}):null;
+const SKYS=window.GPSky?GPSky.create(THREE,renderer,scene,{sun,hemi,sunIntensity:1.95,hemiIntensity:0.5,preset:'morning',radius:3500}):null;
 
 // size from the view box, not the window: the Pocket Player deck shrinks the view into its screen
 function fitView(){const w=view.clientWidth||innerWidth,h=view.clientHeight||innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
@@ -969,7 +972,7 @@ function ribbon(off0,off1,dy0,dy1,mat,vScale,filter){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.setIndex(idx);geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo,mat);m.receiveShadow=RENDER_LABEL==='WEBGL';trackGroup.add(m);return m;
+  const m=new THREE.Mesh(geo,mat);m.receiveShadow=true;trackGroup.add(m);return m;
 }
 // Raised curbs are batched into one indexed geometry per track side.
 // Cross-section is approximately 4.5 cm above the old curb surface.
@@ -996,13 +999,13 @@ function raisedCurb(inner,outer,filter){
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   geo.setIndex(idx);geo.computeVertexNormals();
-  trackGroup.add(new THREE.Mesh(geo,curbMat));
+  const kerb=new THREE.Mesh(geo,curbMat);kerb.receiveShadow=true;trackGroup.add(kerb);
 }
 
 const DS2=THREE.DoubleSide;
 // Asphalt is a rough PBR surface with a generated normal map (visuals/surface.js), so grain, low bumps
-// and raised paint lines catch the sun. envMapIntensity keeps the sky reflection from washing it out.
-const roadMat=new THREE.MeshStandardMaterial({map:roadTex,roughness:0.9,metalness:0,envMapIntensity:0.2,side:DS2});
+// catch the sun. Keep paint and rubber out of the relief to avoid sparkling stripes.
+const roadMat=new THREE.MeshStandardMaterial({map:roadTex,roughness:0.8,metalness:0,envMapIntensity:0.4,side:DS2});
 // ---- trackside asset pack (ground textures + plant cutouts) ----
 const VEG={ready:false,tex:{},aspect:{}};
 const VEG_FILES={asphalt:'veg/asphalt-circuit.jpg',service:'veg/asphalt-service-road.jpg',mown:'veg/grass-mown-infield.jpg',rough:'veg/grass-rough-verge.jpg',
@@ -1024,13 +1027,15 @@ function roadTexFor(rw, queenCity){
   const key=queenCity?`charlotte-${rw}`:rw;
   if(roadTexCache[key])return roadTexCache[key];
   const t=roadTexBase(rw,queenCity);
-  try{t.gpNormal=GPSurface.reliefTexture(t.image,{widthM:rw,lengthM:24,seed:'road-'+key,aniso:MAXANISO});}catch(e){console.warn('road relief skipped',e);}
   return roadTexCache[key]=t;
 }
 function roadTexBase(rw, queenCity){
   const img=VEG.tex.asphalt.image,tx=Math.max(3,Math.round(rw/2)),ty=12;
-  return canvasTex(1024,2048,(g,w,h)=>{
+  let normal=null;
+  const tex=canvasTex(1024,2048,(g,w,h)=>{
     const tw=w/tx,th=h/ty;for(let i=0;i<tx;i++)for(let j=0;j<ty;j++)g.drawImage(img,i*tw,j*th,tw+1,th+1);
+    try{normal=GPSurface.reliefTexture(g.canvas,{widthM:rw,lengthM:24,seed:'proving',paint:0,aniso:MAXANISO});}
+    catch(e){console.warn('road relief skipped',e);}
     const px=m=>m/rw*w;
     if(queenCity){
       // Layer feathered tire paths over the shared aggregate. Canvas Y runs along the track.
@@ -1047,8 +1052,13 @@ function roadTexBase(rw, queenCity){
     }else{
       g.fillStyle='rgba(20,20,20,.22)';g.fillRect(w*0.27,0,px(1.2),h);g.fillRect(w*0.66,0,px(1.2),h);
     }
-    g.fillStyle='#f2f2f2';g.fillRect(px(0.35),0,px(0.18),h);g.fillRect(w-px(0.53),0,px(0.18),h);         // edge lines
+    for(const x of [px(.35),w-px(.53)]){
+      g.fillStyle='rgba(242,242,242,.35)';g.fillRect(x-2,0,px(.18)+4,h);
+      g.fillStyle='#f2f2f2';g.fillRect(x,0,px(.18),h);
+    }
   },true);
+  tex.gpNormal=normal;
+  return tex;
 }
 const dirtTextures = new Map();
 function dirtTexture(color){
@@ -1071,7 +1081,10 @@ function dirtTexture(color){
   return texture;
 }
 function dressMaterials(){
-  roadMat.map=TRK.surface==='dirt'?dirtTexture(TRK.color):roadTexFor(RW,TRK.id==='charlotte');
+  const dirt=TRK.surface==='dirt';
+  roadMat.roughness=dirt ? .9 : .8;
+  roadMat.envMapIntensity=dirt ? .2 : .4;
+  roadMat.map=dirt?dirtTexture(TRK.color):roadTexFor(RW,TRK.id==='charlotte');
   roadMat.normalMap=roadMat.map.gpNormal||null;roadMat.needsUpdate=true;
   if(VEG.tex.rough){const t=VEG.tex.rough;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,5);vergeMat.map=t;vergeMat.color.setHex(0xe6ecdf);vergeMat.needsUpdate=true;}
   if(VEG.tex.service){const t=VEG.tex.service;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(4,5);apronMat.map=t;apronMat.color.setHex(0xb9bcc0);apronMat.needsUpdate=true;}
@@ -1136,7 +1149,7 @@ function wall(off,height=1.0,mat=railMat){
   geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   geo.setIndex(idx);geo.computeVertexNormals();
-  const surface=new THREE.Mesh(geo,mat);surface.receiveShadow=RENDER_LABEL==='WEBGL';trackGroup.add(surface);
+  const surface=new THREE.Mesh(geo,mat);surface.receiveShadow=true;surface.castShadow=!mat.transparent;trackGroup.add(surface);
 }
 const safer=canvasTex(128,32,(g,w,h)=>{g.fillStyle='#e9ecef';g.fillRect(0,0,w,h);g.fillStyle='#c9ced4';g.fillRect(0,h-6,w,6);g.fillStyle='#9aa1a8';g.fillRect(0,0,2,h);},true);
 const saferMat=new THREE.MeshLambertMaterial({map:safer,side:DS2});
@@ -1184,7 +1197,7 @@ function seamCue(driving,speed){
   }
 }
 option('pixels','RESOLUTION',['AUTO','NATIVE','LIGHT']);
-option('sunset','LIGHTING',['DAY','DAY TO DUSK','DUSK']);
+option('sunset','LIGHTING',['DAY','DAY TO DUSK','DUSK','PROVING'],3);
 option('detail','RIVAL DETAIL',['AUTO','FULL']);
 option('fans','CROWD',['ANIMATED','STILL','OFF'],matchMedia('(prefers-reduced-motion: reduce)').matches?1:0);
 if(RENDER_LABEL==='WEBGL')option('mirrorGP','REFLECTIONS',['STUDIO','LIVE']);
@@ -1218,8 +1231,23 @@ const sunDir=new THREE.Vector3(),startSun=new THREE.Vector3(),baseSky=new THREE.
 let lastLight=-1,daySeconds=0;
 function daylight(dt){
   daySeconds+=dt;
-  const t=quality.sunset==='DAY'?0:quality.sunset==='DUSK'?1:Math.min(1,daySeconds/150);
-  if(SKYS)SKYS.update(camera);else dome.position.copy(camera.position);
+  const proving=quality.sunset==='PROVING'&&SKYS;
+  const t=proving?-2:quality.sunset==='DAY'||quality.sunset==='PROVING'?0:quality.sunset==='DUSK'?1:Math.min(1,daySeconds/150);
+  if(SKYS){
+    camera.updateMatrixWorld();
+    // The same sky drives reflection, flare and shafts. Rotate the preset
+    // with the grid so the morning sun grazes each opening straight.
+    if(proving){
+      if(lastLight!==t){
+        const sky=SKYS.presets[GPDriveUI.read().sky]||SKYS.presets.morning;
+        SKYS.setSun({...sky,az:sky.az+Math.atan2(T[0].tx,T[0].tz)*180/Math.PI,
+          grass:TRK.env?.grass||[.27,.50,.20],tint:null});
+        sunDir.copy(SKYS.sunDir);lastLight=t;
+      }
+      SKYS.update(camera);return;
+    }
+    SKYS.update(camera);
+  }else dome.position.copy(camera.position);
   if(Math.abs(lastLight-t)<.003&&!(t===1&&lastLight!==1))return;
   const fresh=lastLight<0;lastLight=t;
   sun.position.copy(startSun).applyAxisAngle(new THREE.Vector3(0,1,0),t*.85);
@@ -1283,6 +1311,7 @@ function projectGP(car,p,lat){
   const dx=-sunDir.x/Math.max(.27,sunDir.y)*.24,dz=-sunDir.z/Math.max(.27,sunDir.y)*.24;
   const x=dx*co-dz*si,z=dx*si+dz*co,sx=1+Math.abs(x)*.45,sz=1+Math.abs(z)*.2;
   mesh.matrix.set(sx,0,0,x,u*sx,1,v*sz,.043+u*x+v*z,0,0,sz,z,0,0,0,1);
+  mesh.material.opacity=quality.shadeGP==='DYNAMIC' ? .55 : 1;
   mesh.matrixWorldNeedsUpdate=true;
 }
 // Sample the loaded body by longitudinal station. Reuse the silhouette for all liveries.
@@ -1335,21 +1364,22 @@ function rivalDetail(){
     if(!far)projectGP(g,T[g.userData.fi!=null&&RSS.active?(Math.floor(g.userData.fi)%S+S)%S:AI.cars[i]?.frame?.i??st.idx],-(AI.cars[i]?.lat||0));
   });
 }
-// Classic WebGL only. Shadow bounds follow the player instead of covering the entire circuit.
+// Shadow bounds follow the player instead of covering the entire circuit.
 const castSet=new WeakSet(),lightVector=new THREE.Vector3();
-if(RENDER_LABEL==='WEBGL'){
-  option('shadeGP','SHADOWS',['CONTACT','DYNAMIC']);
+const canShadow=!!(renderer.shadowMap&&sun.shadow);
+if(canShadow){
+  option('shadeGP','SHADOWS',['CONTACT','DYNAMIC'],window.GP_BASIC||GPDriveUI.read().shadows==='off'?0:1);
   Object.assign(sun.shadow.camera,{left:-28,right:28,top:28,bottom:-28,near:1,far:180});
   sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1024,1024);
   sun.shadow.bias=-.00018;sun.shadow.normalBias=.025;
   scene.add(sun.target);
 }else document.getElementById('shadeGP').style.display='none';
 function shadowGP(){
-  if(RENDER_LABEL!=='WEBGL')return;
+  if(!canShadow)return;
   const on=quality.shadeGP==='DYNAMIC';
   if(!on&&!sun.castShadow)return;
   if(sun.castShadow!==on){
-    renderer.shadowMap.enabled=on;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled=on;renderer.shadowMap.type=NEW3?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
     sun.castShadow=on;
     scene.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.isMaterial&&m.lights!==false)m.needsUpdate=true;});
   }
@@ -1359,7 +1389,7 @@ function shadowGP(){
   sun.position.copy(lightVector.setLength(85)).add(sun.target.position);
   function cast(car){
     if(castSet.has(car))return;
-    car.traverse(o=>{if(o.isMesh&&o.name!=='gp-contact')o.castShadow=true;});
+    car.traverse(o=>{if(o.isMesh&&o.name!=='gp-contact'){o.castShadow=true;o.receiveShadow=true;}});
     castSet.add(car);
   }
   cast(M.car);ghosts.forEach(cast);
@@ -1612,7 +1642,7 @@ function buildTrackMeshes(){
     geo.computeVertexNormals();
     const tmat=new THREE.MeshLambertMaterial({vertexColors:true});
     if(VEG.tex.mown){const t=VEG.tex.mown.clone();t.needsUpdate=true;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set((x1-x0)/3,(z1-z0)/3);tmat.map=t;}
-    trackGroup.add(new THREE.Mesh(geo,tmat));
+    const ground=new THREE.Mesh(geo,tmat);ground.receiveShadow=true;trackGroup.add(ground);
   }
   window.GPVenue?.load(THREE,trackGroup,TRK.id,{T,DS,terrainY,loadScript,outer:TRK.outSide,
     parse:p=>parseStaticGLB(b64buf(p.b),p.maps)}).catch(e=>console.warn('Optional venue details',e));
@@ -1957,7 +1987,14 @@ function requestModel(kind){
       const sc=document.createElement('script');sc.src=CAR_FILES[kind];sc.onload=()=>res();sc.onerror=()=>rej(new Error('load '+kind));document.head.appendChild(sc);})
     .then(()=>{const b64=window.__CARS[kind],bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);delete window.__CARS[kind];return u.buffer;}).then(parseGLB)
     .then(m=>requestRider(kind).then(()=>m))   // bikes: the model counts as ready once its rider is in too
-    .then(m=>{MODEL_READY[kind]=m;return m;}).catch(e=>{console.warn('model load failed',kind,e);MODEL_LOADING[kind]=null;});
+    .then(m=>{
+      // Only the player's Cinder uses the black finish. Other vehicles retain their own albedo.
+      if(kind==='hyper'&&!window.GP_BASIC&&RENDER_LABEL==='WEBGL'&&window.GPVisuals?.jetBlack){
+        m.factory=m.mat.clone();
+        GPVisuals.jetBlack(m.mat);
+      }
+      MODEL_READY[kind]=m;return m;
+    }).catch(e=>{console.warn('model load failed',kind,e);MODEL_LOADING[kind]=null;});
   return MODEL_LOADING[kind];
 }
 function buildCar(kind){
@@ -2223,6 +2260,9 @@ function buildCar(kind){
 }
 
 let M=buildCar('f1');scene.add(M.car);
+// Keep one rear spill light in the scene, outside the car cloned for rivals.
+const brakeGlow=new THREE.PointLight(0xff2a1a,0,6);
+if(!window.GP_BASIC)scene.add(brakeGlow);
 
 // ================= PHYSICS =================
 // engine classes: 100cc kart = 1x, 600cc = 2x, 1200cc = 3x, 1800cc = 4x
@@ -2723,7 +2763,7 @@ function setupGhosts(){
     let g=null;
     if(mdl){const skin=SKINS[(k-1)%SKINS.length],tex=skinTexture(M.kind,mdl.mat,skin);
       if(tex){g=M.car.clone(true);g.userData.mats=[];g.userData.spins=[];
-        g.traverse(o=>{if(o.userData&&o.userData.spinR)g.userData.spins.push(o);if(!o.isMesh)return;const base=o.material===mdl.mat;o.material=o.material.clone();if(base)o.material.map=tex;if(probe&&o.material.envMap===probe.renderTarget.texture)o.material.envMap=null;g.userData.mats.push(o.material);});
+        g.traverse(o=>{if(o.userData&&o.userData.spinR)g.userData.spins.push(o);if(!o.isMesh)return;const base=o.material===mdl.mat;o.material=(base&&mdl.factory?mdl.factory:o.material).clone();if(base)o.material.map=tex;if(probe&&o.material.envMap===probe.renderTarget.texture)o.material.envMap=null;g.userData.mats.push(o.material);});
         g.traverse(o=>{if(o.userData&&o.userData.rider)o.visible=true;});
         g.rotation.set(0,0,0);}}
     if(!g)g=boxGhosts[k-1];
@@ -3523,7 +3563,7 @@ $('pauseBtn').addEventListener('click',()=>setPause(!paused));$('resumeBtn').add
 $('pResetBtn').addEventListener('click',()=>{menuPaused=false;menu.classList.remove('open');setPause(false);startRace(true);});
 $('pMenuBtn').addEventListener('click',e=>{e.stopPropagation();menu.classList.add('open');});
 $('pEndBtn').addEventListener('click',()=>{setPause(false);finishRace();});
-{const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),upd=()=>{$('pFsCap').innerHTML='Full screen<small>'+(isFs()?'on':'off')+'</small>';};
+{const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),upd=()=>{$('pFsCap').innerHTML='Full screen<small>'+(isFs()?'on':'off')+' · '+(window.GPScreen?GPScreen.get():'landscape')+'</small>';};
  const de=document.documentElement;if(!(de.requestFullscreen||de.webkitRequestFullscreen))$('pFsBtn').style.display='none';
  $('pFsBtn').addEventListener('click',()=>{$('fsBtn').click();setTimeout(upd,300);});addEventListener('fullscreenchange',upd);addEventListener('webkitfullscreenchange',upd);upd();}
 $('pSetupBtn').addEventListener('click',()=>location.assign(GPLaunch.link('tracks.html')));
@@ -3602,7 +3642,14 @@ $('modeBtn').addEventListener('click',()=>setMode((MODE+1)%4,true));setMode(MODE
 {const de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,ex=document.exitFullscreen||document.webkitExitFullscreen;
  const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
  const upd=()=>{$('fsBtn').textContent=isFs()?'🗗':'⛶';$('fsMenuBtn').textContent='FULL SCREEN: '+(isFs()?'ON':'OFF');requestAnimationFrame(sizeMini);};
- const tog=()=>{try{if(isFs())ex.call(document);else{const p=req.call(de,{navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{});}catch(_){}}).catch(()=>{});}}catch(_){}};
+ const tog=()=>{try{if(isFs())ex.call(document);else{if(window.GPScreen)GPScreen.enter();else req.call(de,{navigationUI:'hide'});}}catch(_){}};
+ // SCREEN TURN: which way full screen holds the phone (ui/screen-turn.js): LANDSCAPE → PORTRAIT → AUTO (follows the phone)
+ const turnUpd=()=>{$('turnBtn').textContent='SCREEN TURN: '+(window.GPScreen?GPScreen.label():'LANDSCAPE');const c=$('pFsCap');if(c&&c.querySelector('small'))c.querySelector('small').textContent=(isFs()?'on':'off')+' · '+(window.GPScreen?GPScreen.get():'landscape');};
+ $('turnBtn').addEventListener('click',()=>{if(window.GPScreen)GPScreen.next();turnUpd();});turnUpd();
+ const afUpd=()=>{$('autoFsBtn').textContent='FULL SCREEN ON FIRST TAP: '+(window.GPScreen&&GPScreen.auto()?'ON':'OFF');};
+ $('autoFsBtn').addEventListener('click',()=>{if(window.GPScreen)GPScreen.auto(!GPScreen.auto());afUpd();});afUpd();
+ if(!req||!window.GPScreen||!matchMedia('(pointer:coarse)').matches)$('autoFsBtn').style.display='none';
+ if(!req||!window.GPScreen||!screen.orientation||!screen.orientation.lock)$('turnBtn').style.display='none';
  if(!req){$('fsBtn').style.display='none';$('fsMenuBtn').style.display='none';}
  $('fsBtn').addEventListener('click',tog);$('fsMenuBtn').addEventListener('click',tog);
  document.addEventListener('fullscreenchange',upd);document.addEventListener('webkitfullscreenchange',upd);upd();
@@ -3905,6 +3952,11 @@ function frameBody(now){
   const steerVis=st.steer*0.42*(1-0.74*Math.min(1,Math.abs(st.vF)/(320*SF)));
   for(const f of M.fronts)f.rotation.y=-steerVis;
   M.brakeLight.material.color.setHex(st.braking?0xff2a1a:0x330000);
+  if(brakeGlow.parent){
+    const rear=(VEH.len||RS[M.kind]?.L||(M.kind==='kart'?1.9:4.8))*.5+.22;
+    brakeGlow.position.set(st.x-Math.sin(st.h)*rear,st.y+.8,st.z-Math.cos(st.h)*rear);
+    brakeGlow.intensity=2.2*LIGHT_K*(st.ebrake?1:input.brakeS||0);
+  }
   pollPad(dt);
   updateCamera(dt);rsCamera(dt);autoCamera(dt);
   const driving=running&&!paused&&!finished&&!RSS.active;
@@ -3912,7 +3964,7 @@ function frameBody(now){
   resolution(now,elapsedGP,driving);
   daylight(driving?dt:0);venueFrame(paused?0:dt,driving);
   projectGP(M.car,T[st.idx],st.lat);rivalDetail();shadowGP();reflectGP(now,driving);
-  if(window.GPVisuals&&RENDER_LABEL==='WEBGL'){
+  if(!SKYS&&window.GPVisuals&&RENDER_LABEL==='WEBGL'){
     camera.updateMatrixWorld();
     const pt=glarePoint.copy(sunDir).multiplyScalar(3000).add(camera.position).project(camera);
     const edge=Math.max(Math.abs(pt.x),Math.abs(pt.y));
@@ -3961,7 +4013,9 @@ window.__gpBootFail=err=>{
 };
 // a phone on a slow or blocked network can sit on the WebGPU download for ever: give it 8 s, then use the bundled WebGL build
 const webgpu=()=>Promise.race([import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.webgpu.js'),new Promise((_,rej)=>setTimeout(()=>rej(new Error('webgpu build timed out')),8000))]);
-try{ if(window.GP_BASIC) throw 'basic'; window.THREE=await webgpu(); mode='webgpu'; }
+// Touch devices use the bundled Proving Straight renderer with effects.
+try{ if(window.GP_BASIC||matchMedia('(pointer:coarse)').matches)mode=await classic();
+     else {window.THREE=await webgpu();mode='webgpu';} }
 catch(_){ try{ mode=await classic(); }catch(__){} }
 // GPU lost mid-race: the newer renderer falls back to classic WebGL once; classic WebGL waits a few
 // seconds for the browser to give the context back, then offers a reload with the reason.

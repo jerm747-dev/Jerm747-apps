@@ -18,7 +18,7 @@ window.GPDriveUI=(()=>{
   function basicGraphics(){const g=new URLSearchParams(location.search).get('graphics');
     if(g==='basic'||g==='auto')return g==='basic';
     let saved;try{saved=localStorage.getItem('heavy-gp747renderer');}catch(_){}
-    return saved==='webgl'||(saved!=='auto'&&matchMedia('(pointer:coarse)').matches);
+    return saved==='webgl';
   }
   return {key,read,reach,steer,pedal,scheme,setScheme,basicGraphics};
 })();
