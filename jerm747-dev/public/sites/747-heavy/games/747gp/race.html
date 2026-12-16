@@ -278,7 +278,8 @@
 <link rel="stylesheet" href="ui/gp-ui.css?v=20261215">
 <link rel="stylesheet" href="visuals/look.css?v=20261215">
 <script src="visuals/look.js?v=20261215"></script>
-<script src="visuals/race-render.js?v=20261215"></script>
+<script src="visuals/race-render.js?v=20261216"></script>
+<script src="visuals/speed-feel.js?v=20261216"></script>
 <script src="visuals/sky.js?v=20261215"></script>
 <script src="visuals/surface.js?v=20261215"></script>
 <script src="physics/chassis.js?v=20261215"></script>
@@ -542,6 +543,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
     <div class="msec"><h4>DEV</h4>
       <button class="tog" id="rendBtn">RENDERER: …</button>
       <button class="tog" id="mdlBtn">CARS: 3D MODELS</button>
+      <button class="tog" id="sfxBtn">SPEED FX: HIGH</button>
       <button class="tog" id="glassBtn">CLASSIC PANELS: SOLID</button>
       <button class="tog" id="startBtn">RACE START: ROLLING START</button>
     </div>
@@ -569,7 +571,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div>
 
 <div hidden id="qcPit" style="position:fixed;top:16%;left:50%;transform:translateX(-50%);background:#101824ed;color:#ffcd48;border-bottom:2px solid;padding:6px 12px;font:bold 12px sans-serif;pointer-events:none;z-index:4">PIT LIMIT · 45 MPH</div>
-<script>window.GP_VERSION="1.3.31";window.GP_BUILD=31;console.log("747 GP v"+GP_VERSION);
+<script>window.GP_VERSION="1.3.32";window.GP_BUILD=32;console.log("747 GP v"+GP_VERSION);
 window.__startGame=async (RENDER_MODE)=>{
 'use strict';
 if(!window.THREE){document.getElementById('err').style.display='flex';return;}
@@ -871,11 +873,21 @@ const view=document.getElementById('view');
 let renderer,RENDER_LABEL='WEBGL';
 if(THREE.WebGPURenderer){
   renderer=new THREE.WebGPURenderer({antialias:true,powerPreference:'high-performance'});
-  await renderer.init();
+  // some phones never answer the GPU request: give it 10 s, then the boot below falls back to classic WebGL
+  await Promise.race([renderer.init(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('WebGPU did not start')),10000))]);
   RENDER_LABEL=(renderer.backend&&renderer.backend.isWebGPUBackend)?'WEBGPU':'WEBGL2';
+  // A lost GPU (out of memory on a big track, app switched away) used to leave a frozen or black screen
+  // with no message. Drop to classic WebGL and reload once; after that, say so.
+  const dev=renderer.backend&&renderer.backend.device;
+  if(dev&&dev.lost)dev.lost.then(info=>{if(info&&info.reason==='destroyed')return;window.__gpGpuLost&&window.__gpGpuLost('webgpu',info&&info.message);});
 }else{
   renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   RENDER_LABEL='WEBGL';
+}
+if(!THREE.WebGPURenderer){
+  const cv=renderer.domElement;
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();window.__gpGpuLost&&window.__gpGpuLost('webgl','graphics context lost');});
+  cv.addEventListener('webglcontextrestored',()=>{window.__gpGpuBack&&window.__gpGpuBack();});
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
 renderer.setSize(innerWidth,innerHeight);
@@ -886,6 +898,8 @@ const setLinear=t=>{if(NEW3)t.colorSpace=THREE.NoColorSpace;else t.encoding=THRE
 const MAXANISO=renderer.getMaxAnisotropy?renderer.getMaxAnisotropy():(renderer.capabilities?renderer.capabilities.getMaxAnisotropy():4);
 view.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
+// sense of speed (visuals/speed-feel.js, shared with the proving straight): wind streaks, edge blur, a few degrees of FOV
+const SFX=window.GPSpeedFeel?GPSpeedFeel.create(THREE,scene,{streaks:!THREE.WebGPURenderer}):null;
 const SKY=0x9cc3e6;
 scene.background=new THREE.Color(SKY);
 scene.fog=new THREE.Fog(SKY,500,2600);
@@ -2573,8 +2587,9 @@ function updateCamera(dt){
   camera.position.copy(camPos);
   if(shake>0.01){camera.position.x+=(Math.random()-.5)*shake*0.4;camera.position.y+=(Math.random()-.5)*shake*0.4;shake*=0.88;}
   const spdF=Math.min(1,Math.abs(st.vF)/VMAX);
-  camera.fov=c.fov+spdF*12;camera.updateProjectionMatrix();
+  camera.fov=c.fov+spdF*12+(SFX?SFX.fov(camIdx===3):0);camera.updateProjectionMatrix();
   camera.lookAt(camLook);
+  if(SFX){SFX.update(dt,spdF,{paused,speed:Math.abs(st.vF)});SFX.apply(camera);}
 }
 
 // ================= RACE START: standing / rolling / grid flyover =================
@@ -3452,6 +3467,9 @@ $('whlBtn').addEventListener('click',()=>{
   requestWheelsFor(k).then(()=>{if(curKind()===k&&M.model){scene.remove(M.car);M=buildCar(k);scene.add(M.car);}});
 });
 setModels(useModels);
+function updSfx(){const b=$('sfxBtn');if(!SFX){b.style.display='none';return;}b.textContent='SPEED FX: '+SFX.level.toUpperCase();}
+$('sfxBtn').addEventListener('click',()=>{if(!SFX)return;const L=['off','low','high'];SFX.setLevel(L[(L.indexOf(SFX.level)+1)%3]);updSfx();});
+updSfx();
 function setClass(cc,announce){setVehicle(VEHICLES.find(v=>v.cc===cc&&BASE_KINDS.has(v.kind)).id,announce);}
 function setVehicle(id,announce){
   const previous=VEH.id;
@@ -3936,14 +3954,18 @@ function frameBody(now){
   overlook?.update(camera);
   woods?.update(camera,paused?0:dt);
   turf?.update(camera,paused?0:dt);
-  try{renderLook(driving?Math.max(0,st.vF)/VMAX:0);}catch(err){
+  try{renderLook(driving?Math.max(0,st.vF)/VMAX:0);renderFails=0;}catch(err){
     console.error(err);
     if(RENDER_MODE==='webgpu'&&++renderFails>3){try{localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){}location.reload();return;}
+    // classic WebGL: a render that throws every frame used to leave a black view under a live HUD
+    if(RENDER_MODE!=='webgpu'){++renderFails;try{renderer.render(scene,camera);}catch(_){}
+      if(renderFails===120)window.__gpBootFail&&window.__gpBootFail(new Error('The track could not be drawn: '+(err&&err.message||err)));}
   }
   if(keySet==='mouse'){const g=document.getElementById('mWheelG');if(g)g.setAttribute('transform','rotate('+(st.steer*90).toFixed(1)+')');}
   hud();
   requestAnimationFrame(frame);
 }
+window.__gpLoopStarted=true;
 requestAnimationFrame(frame);
 };
 </script>
@@ -3966,6 +3988,28 @@ window.__gpBootFail=err=>{
 const webgpu=()=>Promise.race([import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.webgpu.js'),new Promise((_,rej)=>setTimeout(()=>rej(new Error('webgpu build timed out')),8000))]);
 try{ if(ls('heavy-gp747renderer')==='webgl') throw 'forced'; window.THREE=await webgpu(); mode='webgpu'; }
 catch(_){ try{ mode=await classic(); }catch(__){} }
+// GPU lost mid-race: the newer renderer falls back to classic WebGL once; classic WebGL waits a few
+// seconds for the browser to give the context back, then offers a reload with the reason.
+let lostT=null;
+const ss=k=>{try{return sessionStorage.getItem(k);}catch(_){return '1';}};
+window.__gpGpuLost=(kind,why)=>{
+  console.warn('GPU lost',kind,why);
+  if(kind==='webgpu'&&!ss('gp747-gpu-fallback')){
+    try{sessionStorage.setItem('gp747-gpu-fallback','1');localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){}
+    location.reload();return;
+  }
+  clearTimeout(lostT);
+  lostT=setTimeout(()=>window.__gpBootFail(new Error('The graphics chip reset ('+(why||kind)+'). Close other apps or tabs, then reload.')),kind==='webgl'?4000:0);
+};
+window.__gpGpuBack=()=>{clearTimeout(lostT);lostT=null;};
+// Nothing on screen for 40 s means the boot stalled somewhere (big download, GPU that never answers):
+// fall back to classic WebGL once, then say what happened instead of sitting on a dark screen.
+setTimeout(()=>{
+  if(window.__gpLoopStarted)return;
+  const e=document.getElementById('err');if(e&&e.style.display==='flex')return;
+  if(mode==='webgpu'&&!ss('gp747-gpu-fallback')){try{sessionStorage.setItem('gp747-gpu-fallback','1');localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){}location.reload();return;}
+  window.__gpBootFail(new Error('Loading took too long'+(mode?' ('+mode+')':'')+'. Check the connection, then reload.'));
+},40000);
 if(!mode) window.__gpBootFail(new Error('three.js could not load'));
 else try{ await window.__startGame(mode); }
 catch(err){ console.error(err); if(mode==='webgpu'){ try{localStorage.setItem('heavy-gp747renderer','webgl');}catch(_){} location.reload(); } else window.__gpBootFail(err); }

@@ -1,4 +1,4 @@
-/* 747 GP sense of speed (shared by the proving straight and, next, the races).
+/* 747 GP sense of speed (shared by the proving straight and the races).
  *
  * One number drives everything: k, a smoothed 0..1 "how close to the limit" that stays near zero at
  * cruising speed and climbs hard in the last stretch to top speed. From it:
@@ -69,7 +69,7 @@
     const mesh = new T.Mesh(geo, mat);
     mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.visible = false;
     mesh.matrixAutoUpdate = false;
-    scene.add(mesh);
+    if (opts.streaks !== false) scene.add(mesh);   // the streak shader is classic-WebGL only; the WebGPU race build keeps FOV + blur
     const S = [];
     function spawn(s, anywhere) {
       // Air above the distant road, never the lower half of the view.
