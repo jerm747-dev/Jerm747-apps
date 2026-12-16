@@ -41,8 +41,8 @@ body #wheelBtn,body #touchStyleBtn{display:none!important}
 body.pro-touch #joyPanel #joy{width:var(--J);height:var(--J);background:none;box-shadow:none;touch-action:none}
 body.pro-touch #joyPanel #joy:before,body.pro-touch #joyPanel #knob,body.pro-touch #joyPanel #steerBar,
 body.pro-touch #joyPanel .label,body.pro-touch #btnPanel #meters,body.pro-touch #btnPanel>.label{display:none}
-#raceWheelFace{display:block;width:100%;height:100%;opacity:.84;filter:drop-shadow(0 2px 3px #0006);pointer-events:none;transition:transform .14s ease-out}
-#joy:active #raceWheelFace{transition:none;opacity:1}
+.gp-stick{display:block;width:100%;height:100%;opacity:.84;filter:drop-shadow(0 2px 3px #0006);pointer-events:none;transition:transform .14s ease-out}
+#joy:active .gp-stick{transition:none;opacity:1}
 body.pro-touch #joyPanel{height:var(--J);width:var(--J);padding:0;border:0;background:none}
 body.pro-touch #btnPanel{background:none;border:0;padding:0;gap:8px}
 body.pro-touch:not(.pstack):not(.gp-placed) #btnPanel :is(#gas,#brake){height:clamp(125px,38vmin,260px);width:clamp(54px,17vmin,104px)}

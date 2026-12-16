@@ -2,6 +2,19 @@
 (() => {
   'use strict';
   const look = window.GPVisuals;
+  // Jet-black paint. The Meshy albedo is mostly near-black with red and white accents. Desaturated texels (the paint) are pushed
+  // to deep black and their own specular is cut, so the only reflection on the paint is the clearcoat: a crisp, dark mirror of
+  // the sky and horizon. Saturated texels (red trim, lamps, decals) keep their colour.
+  function jetBlack(m){
+    m.color.setRGB(1,1,1);m.roughness=1;m.metalness=1;m.clearcoat=1;m.clearcoatRoughness=0.075;m.envMapIntensity=1.22;m.reflectivity=0.35;
+    m.onBeforeCompile=sh=>{
+      sh.fragmentShader=sh.fragmentShader
+        .replace('#include <map_fragment>','#include <map_fragment>\n  float gpSat=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));\n  float gpPaint=1.-smoothstep(.10,.26,gpSat);\n  diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*diffuseColor.rgb*.55,gpPaint);')
+        .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n  roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.42),gpPaint);')
+        .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n  metalnessFactor*=1.-gpPaint;');
+    };
+    m.customProgramCacheKey=()=>'gp-jet-black';m.needsUpdate=true;}
+  look.jetBlack = jetBlack;
   const N = look.size;
   const classicFragment = `
     uniform sampler2D frameMap, gradeMap;
