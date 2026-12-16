@@ -1767,7 +1767,11 @@ function buildRidges(){
       for(let x=0;x<=w;x+=4){const t=x/w*Math.PI*2;const y=h*(0.42+0.18*Math.sin(t*3+seed)+0.1*Math.sin(t*7+seed*2)+0.05*Math.sin(t*19+seed*3));g.lineTo(x,y);}
       g.lineTo(w,h);g.closePath();g.fill();});
     const m=new THREE.Mesh(new THREE.CylinderGeometry(R,R,H,96,1,true),new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.BackSide,fog:false,depthWrite:false}));
-    m.position.set(cx,(bz0+bz1)*0+H/2-30+ (T.reduce((a,p)=>a+p.y,0)/T.length),cz);m.renderOrder=-1;trackGroup.add(m);
+    m.position.set(cx,H/2-30+T.reduce((a,p)=>a+p.y,0)/T.length,cz);
+    // Transparent cylinders sort by projected centre, which flips with pitch.
+    // Keep distant hills behind the treeline even when only one texture has loaded.
+    m.renderOrder=layer==='far'?-2:-1;
+    trackGroup.add(m);
     if(PANO)new THREE.TextureLoader().load(PANO+layer+'.webp?v=1',t=>{setSRGB(t);t.wrapS=THREE.RepeatWrapping;t.anisotropy=MAXANISO;m.material.map=t;m.material.needsUpdate=true;tex.dispose();});
   });
 }
