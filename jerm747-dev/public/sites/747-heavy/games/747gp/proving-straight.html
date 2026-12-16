@@ -308,7 +308,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
       <div class="opt"><label>FRONT DAMPERS</label><div><input type="range" class="tune" data-t="fd" min="0" max="100"><output data-o="fd"></output></div></div>
       <div class="opt"><label>REAR DAMPERS</label><div><input type="range" class="tune" data-t="rd" min="0" max="100"><output data-o="rd"></output></div></div>
       <div class="note">Springs (F = −kx) and dampers per axle, soft on the left to hard on the right. Softer = more pitch, roll and bounce. The axle with the stiffer springs takes more of the cornering load and gives up grip first: stiffer front = push, stiffer rear = looser tail. Model E carries 58% of its weight on the rear (mid engine), so the lighter front moves more.</div>
-      <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="e">MODEL E</button><button data-v="fang">VELVET FANG</button><button data-v="talon">MIDNIGHT TALON</button><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
+      <div class="opt"><label>CAR MODEL</label><div class="seg" data-k="model"><button data-v="e">MODEL E</button><button data-v="fang">VELVET FANG</button><button data-v="talon">MIDNIGHT TALON</button><button data-v="ss55">S.S. 55</button><button data-v="brb">B.R.B. 4×4</button><button data-v="pto">P.T.O.</button><button data-v="vipgt">V.I.P. GT</button><button data-v="high">HIGH-POLY</button><button data-v="low">LOW-POLY</button></div></div>
       <div class="note">MODEL E · CABIN 0.3.1 — opening doors, molded panels and working controls. In DRIVER, hold V or hold the camera button while stopped to look down. VELVET FANG (GT coupe, front-hinged doors) and MIDNIGHT TALON (open-wheel, halo cockpit) are built from their Meshy parts, with working lamps. HIGH / LOW are the original Wyvern and the rival LOD.</div>
     </div>
     <div class="pz-page" data-tab="view" data-title="View">
@@ -368,7 +368,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <script src="sound/spatial.js?v=1"></script>
 <script src="ui/pause.js?v=1"></script>
 <script src="physics/chassis.js?v=2"></script>
-<script src="cars/assembled-car.js?v=1"></script>
+<script src="cars/assembled-car.js?v=2"></script>
 <script>
 (function(){
 'use strict';
@@ -385,7 +385,7 @@ function saveSet(){try{localStorage.setItem(SKEY,JSON.stringify(SET));}catch(_){
 // Opened from the 747 GP title menu (index.html > Proving Straight): ?model=e shows the new Cinder Wyvern (Model E),
 // ?transmission=automatic|manual is the gearbox picked on the menu's second screen.
 const QS=new URLSearchParams(location.search);
-if(['e','fang','talon'].includes(QS.get('model')))SET.model=QS.get('model');
+if(['e','fang','talon','ss55','brb','pto','vipgt'].includes(QS.get('model')))SET.model=QS.get('model');
 const GEARBOX=(()=>{const t=QS.get('transmission')||(()=>{try{return localStorage.getItem('heavy-gp747trans');}catch(_){return null;}})();return t==='manual'?'manual':'auto';})();
 $('gearTip').textContent=GEARBOX==='manual'?'Manual · − / +':'Gears · Automatic';
 if(GEARBOX==='manual'){
@@ -944,10 +944,11 @@ CAR.group.add(CAR.body);scene.add(CAR.group);CAR.body.rotation.order='YXZ';
 }
 const brakeGlow=new THREE.PointLight(0xff2a1a,0,6);brakeGlow.position.set(0,0.8,-2.6);CAR.group.add(brakeGlow);
 // High-poly body (Meshy single mesh, ~117k triangles after the wheel cut) for the player; the race LOD (cars/hyper-lod.js, ~20k) for rivals.
-// ======================= VELVET FANG / MIDNIGHT TALON (assembled from Meshy parts) =======================
+// ======================= VELVET FANG / MIDNIGHT TALON / REV A TRUCKS (assembled from Meshy parts) =======================
 // cars/velvet-fang.js and cars/midnight-talon.js are built by jerm747-dev/tools/747gp/assemble-car.mjs; cars/assembled-car.js builds them here.
 let BEAMS=null;
-const ASM={fang:'velvet-fang',talon:'midnight-talon'};
+const ASM={fang:'velvet-fang',talon:'midnight-talon',   // Rev A trucks: tools/747gp/truck-*.fit.json
+  ss55:'truck-ss55',brb:'truck-brb',pto:'truck-pto',vipgt:'truck-vipgt'};
 const ASM_H={parseGLB,parseStaticGLB,b64buf,loadScript,jetBlack,DS2,v:1,state:()=>st,
   lights:()=>({beams:BEAMS??SET.sky==='golden'}),   // headlights: on at golden hour, L flips them
   drawScreen(ctx,w,h,prev){   // same read-out as the Model E cluster: rev bars, speed, units, gear

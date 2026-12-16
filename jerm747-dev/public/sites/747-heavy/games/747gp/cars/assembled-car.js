@@ -18,7 +18,10 @@ window.GPAssembledCar = (function () {
       for (const at in B.geo.attributes) g.setAttribute(at, B.geo.attributes[at]);
       g.setIndex(new THREE.BufferAttribute(B.geo.index.array.slice(s, s + c), 1)); g.computeBoundingSphere(); return g;
     };
-    H.jetBlack(B.mat); B.mat.transparent = false; B.mat.depthWrite = true;
+    // paint.keep (the navy S.S. 55, the blue B.R.B.): keep the Meshy paint colour under a clearcoat instead of the jet-black treatment
+    const keep = !!(E.fit.paint && E.fit.paint.keep);
+    if (keep) { B.mat.clearcoat = 1; B.mat.clearcoatRoughness = 0.05; B.mat.envMapIntensity = 1.1; B.mat.needsUpdate = true; } else H.jetBlack(B.mat);
+    B.mat.transparent = false; B.mat.depthWrite = true;
     const lined = !!(E.fit.cabin && E.fit.cabin.lined); B.mat.side = lined ? THREE.FrontSide : H.DS2;
     const glass = new THREE.MeshPhysicalMaterial({ map: B.mat.map, color: 0x5a6570, metalness: 0.1, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.02,
       transparent: true, opacity: 0.38, depthWrite: false, side: H.DS2, envMapIntensity: 1.6 });
@@ -81,7 +84,7 @@ window.GPAssembledCar = (function () {
     // ---- lamps: the head and tail regions get the glow map as emissive, so only the lenses light up ----
     const L = F.lamps, lamp = { head: null, tail: null, flares: [] };
     if (L && X.glow) {
-      const mk = col => { const m = X.B.mat.clone(); H.jetBlack(m); m.emissiveMap = X.glow; m.emissive = new THREE.Color(col); m.emissiveIntensity = 0; m.needsUpdate = true; return m; };
+      const mk = col => { const m = X.B.mat.clone(); if (!(F.paint && F.paint.keep)) H.jetBlack(m); m.emissiveMap = X.glow; m.emissive = new THREE.Color(col); m.emissiveIntensity = 0; m.needsUpdate = true; return m; };
       lamp.head = mk(0xffffff); lamp.tail = mk(0xff2a1a);
       for (const g of L.head || []) if (G[g]) root.add(new THREE.Mesh(X.sub(g), lamp.head));
       for (const g of L.tail || []) if (G[g]) root.add(new THREE.Mesh(X.sub(g), lamp.tail));
