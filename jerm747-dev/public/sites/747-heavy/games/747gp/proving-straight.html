@@ -16,9 +16,8 @@
 @font-face{font-family:BarlowC;src:url(finish/BarlowCondensed-Bold.woff) format('woff');font-display:swap}
 @font-face{font-family:Barlow;src:url(finish/Barlow-SemiBold.woff) format('woff');font-display:swap}
 :root{--accent:#ffac54;--brake:#ff4b3e;--coast:#9fd3ff;--ink:#f4f4f2;--dim:#9a9d98;--panel:rgba(8,9,10,.72);
-  --gasW:clamp(74px,13vmin,104px);--brkW:clamp(86px,15vmin,120px);
-  /* 2026-12-15: pedals 1.5x taller (six notches, was four), capped so the top-right HUD still fits */
-  --pedH:min(clamp(240px,60vmin,450px),calc(100vh - 128px - var(--st,0px) - var(--sb,0px)));
+  --gasW:min(21vw,clamp(60px,17.5vmin,104px));--brkW:var(--gasW);
+  --pedH:min(clamp(120px,39vmin,280px),calc(100vh - 128px - var(--st,0px) - var(--sb,0px)));
   --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;color:var(--ink);font-family:Barlow,Arial,sans-serif;
@@ -51,7 +50,7 @@ body.pocket #stick,body.pad #stick{opacity:.25}body.pocket #stick{display:none}
 #knob::before,#knob::after{content:'';position:absolute;top:50%;width:10px;height:2px;margin-top:-1px;background:#ffffff66}
 #knob::before{left:6px}#knob::after{right:6px}
 #knob i{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:#ffffffd0;box-shadow:0 2px 10px #0008}
-#pedals{position:fixed;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));display:flex;gap:12px;align-items:flex-end;pointer-events:auto}
+#pedals{position:fixed;right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));display:flex;gap:8px;align-items:flex-end;pointer-events:auto}
 .pedal{position:relative;width:var(--gasW);height:var(--pedH);border-radius:14px;background:rgba(10,10,10,.42);
   border:2px solid #ffffff33;overflow:hidden}
 #pBrake{width:var(--brkW)}
@@ -64,7 +63,7 @@ body.pocket #stick,body.pad #stick{opacity:.25}body.pocket #stick{display:none}
 body.pad #pedals,body.pad #steerBar,body.pad #steerHint,body.pad #ebrake{opacity:.25}
 /* e-brake + manual gearbox sit right by the pedals.
    Portrait: E-BRAKE above the brake, – / + above the gas. Landscape: one column left of the brake: + , – , then E-BRAKE. */
-#ebrake{position:fixed;right:calc(14px + var(--sr) + var(--gasW) + 12px);bottom:calc(14px + var(--sb) + var(--pedH) + 12px);
+#ebrake{position:fixed;right:calc(14px + var(--sr) + var(--gasW) + 8px);bottom:calc(14px + var(--sb) + var(--pedH) + 12px);
   width:var(--brkW);height:46px;border-radius:23px;border:2px solid #ff4b3e99;background:rgba(40,6,4,.55);color:#ffd9d4;
   font:700 12px BarlowC,Arial;letter-spacing:.2em;display:grid;place-items:center;touch-action:none;z-index:3}
 #ebrake.on{background:var(--brake);color:#fff;border-color:#fff;box-shadow:0 0 18px #ff4b3e}
@@ -74,7 +73,7 @@ body.pad #pedals,body.pad #steerBar,body.pad #steerHint,body.pad #ebrake{opacity
 body.pad #shifter{opacity:.25}body.pocket #shifter{display:none}
 #shifter[hidden]{display:none}
 @media (orientation:landscape){
-  #ebrake,#shifter{right:calc(14px + var(--sr) + var(--gasW) + 12px + var(--brkW) + 12px)}
+  #ebrake,#shifter{right:calc(14px + var(--sr) + var(--gasW) + 8px + var(--brkW) + 12px)}
   #ebrake{bottom:calc(14px + var(--sb));width:76px;height:76px;border-radius:50%;font-size:11px;letter-spacing:.12em}
   #shifter{bottom:calc(14px + var(--sb) + 76px + 10px);width:76px;flex-direction:column-reverse;gap:8px}
   #shifter button{flex:none;height:56px;border-radius:16px}

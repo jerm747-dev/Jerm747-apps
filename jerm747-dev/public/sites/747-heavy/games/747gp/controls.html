@@ -190,6 +190,7 @@ h1{font:700 clamp(48px,9vw,92px)/.92 BarlowCondensed,'Arial Narrow',sans-serif;t
 #ctl .gp-button,.foot .gp-button{aspect-ratio:auto;height:clamp(38px,5vh,48px)}
 .foot .in{max-width:320px}
 </style>
+<script src="ui/touch-layout.js?v=1"></script>
 </head>
 <body>
 <div class="scenery" aria-hidden="true"><picture><source media="(orientation:portrait)" srcset="intro/corner-portrait.webp"><img src="intro/corner.webp" alt=""></picture></div>
@@ -313,12 +314,6 @@ const KB_PRESETS={
 const PAD_DEFAULT={gas:7,brake:6,cam:8,up:5,down:4,pause:9};
 const KB_ACTIONS=[['gas','Gas'],['brake','Brake'],['left','Steer left'],['right','Steer right'],['cam','Camera','Cycle views'],['up','Shift up','Manual gearbox'],['down','Shift down','Manual gearbox'],['pause','Pause']];
 const PAD_ACTIONS=[['gas','Gas','Analog on triggers'],['brake','Brake','Analog on triggers'],['cam','Camera','Cycle views'],['up','Shift up','Manual gearbox'],['down','Shift down','Manual gearbox'],['pause','Pause']];
-const DEF_POS={
-  landscape:{side:{steer:{x:14,y:72},brake:{x:74,y:78},gas:{x:88,y:71},cam:{x:93,y:15}},
-             stack:{steer:{x:14,y:72},gas:{x:86,y:62},brake:{x:86,y:85},cam:{x:93,y:15}}},
-  portrait:{side:{steer:{x:25,y:86},brake:{x:60,y:88},gas:{x:84,y:85},cam:{x:88,y:8}},
-            stack:{steer:{x:25,y:86},gas:{x:78,y:81},brake:{x:78,y:92},cam:{x:88,y:8}}}
-};
 const DEFAULTS={scheme:'touch',
   touch:{hand:'off',orientation:'landscape',steering:'stick',pedals:'side',size:100,opacity:90,haptics:true,layout:{landscape:{},portrait:{}}},
   keyboard:{binds:clone(KB_PRESETS.wasd),sens:60},
@@ -385,26 +380,19 @@ const updRum=stepper($('#pRumble'),[0,1],()=>S.pad.rumble?1:0,v=>S.pad.rumble=!!
 
 /* ---------- touch layout: one renderer for the mini preview and the full-screen stage ---------- */
 // layout[orientation][id] = {x, y (% of screen), r (degrees)}; landscape and portrait are separate layouts
-function posFor(id,o){const t=S.touch,p=(t.layout[o]&&t.layout[o][id])||DEF_POS[o][t.pedals][id];return {x:p.x,y:p.y,r:p.r||0};}
-function defFor(id,o){const d=DEF_POS[o][S.touch.pedals][id];return {x:d.x,y:d.y,r:0};}
+function posFor(id,o){return gpTouchLayout(stage.clientWidth,stage.clientHeight,S.touch,o).pos(id);}
 function setPos(id,o,p){const L=S.touch.layout[o]||(S.touch.layout[o]={});L[id]={x:+p.x.toFixed(1),y:+p.y.toFixed(1),r:Math.round(p.r||0)};}
-// Pad size comes from the short side of the screen (same in landscape and portrait) x the Size setting.
-// Gas and brake share a width; gas is a bit taller so you can tell them apart. Never under a thumb (46px).
-const THUMB=46,PEDAL=52; // pedals get a roomier floor so the brake is always easy to hit
-function sizes(W,H){const t=S.touch,base=Math.min(W,H)*t.size/100,st=t.pedals==='stack',m=v=>Math.max(THUMB,v);
-  const P=st?{gas:[.21,.11],brake:[.21,.10]}:{gas:[.132,.176],brake:[.132,.154]},mp=v=>Math.max(PEDAL,v); // +10%
-  return {gas:[mp(P.gas[0]*base),mp(P.gas[1]*base)],brake:[mp(P.brake[0]*base),mp(P.brake[1]*base)],
-    steer:t.steering==='slide'?[.34*base,m(.08*base)]:[m(.2*base),m(.2*base)],cam:[m(.11*base),m(.11*base)]};}
 const LABEL={gas:'GAS',brake:'BRAKE',steer:'',cam:'CAM'},FULL={gas:'Gas',brake:'Brake',steer:'Steering',cam:'Camera'};
 const ids=()=>['steer','brake','gas','cam'].filter(id=>!(id==='steer'&&S.touch.steering==='tilt'));
 function renderLayout(box,o,interactive){
   box.innerHTML='';
   const r=box.getBoundingClientRect(),W=r.width,H=r.height;if(!W||!H)return;
-  const ref=o==='portrait'?[390,844]:[844,390],full=box===stage,sc=full?1:W/ref[0],sz=full?sizes(W,H):Object.fromEntries(Object.entries(sizes(...ref)).map(([k,[w,h]])=>[k,[w*sc,h*sc]]));
+  const [rw,rh]=box===stage?[W,H]:o==='portrait'?[390,844]:[844,390];
+  const {sizes,pos}=gpTouchLayout(rw,rh,S.touch,o),sc=W/rw;
   box.style.setProperty('--o',S.touch.opacity/100);
   if(S.touch.steering==='tilt'){const c=document.createElement('div');c.className='tiltcue';c.innerHTML='<svg viewBox="0 0 64 36"><rect x="14" y="6" width="36" height="22" rx="4" transform="rotate(-12 32 17)"/><path d="M4 30 q28 10 56 0"/><path d="M8 26l-4 4 5 2M56 26l4 4-5 2"/></svg>TILT TO STEER';box.appendChild(c);}
   ids().forEach(id=>{
-    const p=posFor(id,o),[w,h]=sz[id];
+    const p=pos(id),[w,h]=sizes[id].map(n=>n*sc);
     const shape=id==='cam'||(id==='steer'&&S.touch.steering==='stick')?' round':id==='steer'?' slide':'';
 
     const tw=document.createElement('div');tw.className='tw'+(interactive&&sel===id?' sel':'')+(p.y/100*H-Math.max(w,h)/2<48?' rh-below':'');tw.dataset.id=id;tw.dataset.w=w;tw.dataset.h=h;
