@@ -70,6 +70,16 @@ window.playHeavyIdent = function (canvas, still) {
     disk(35,'#111'); disk(32,copper); disk(19,'#1a1511'); disk(15,copper); disk(11,'#100e0d');
     for(let i=0;i<5;i++){c.rotate(tau/5);disk(5,'#21140e',0,25);disk(3,metal,0,25)}
   });
+  // Cache the light falloff. Only the reflection moves across the spinning rim.
+  const strip=layer(116,244,c=>{
+    c.fillStyle=gradient(c.createLinearGradient(0,0,116,0),'#81baff00','#96caff22','#e1f6ff91','#96caff22','#81baff00');
+    c.fillRect(0,0,116,244);
+  });
+  const pool=layer(320,80,c=>{
+    c.scale(4,1);
+    c.fillStyle=gradient(c.createRadialGradient(40,40,0,40,40,40),'#ffb062b0','#ee671e42','#c24d0000');
+    c.fillRect(0,0,80,80);
+  });
   const smoke=layer(128,128,c=>{
     c.fillStyle=gradient(c.createRadialGradient(64,64,0,64,64,64),'#e6ebf4','#bcc2cc66','#aab1bf00');
     c.fillRect(0,0,128,128);
@@ -86,8 +96,21 @@ window.playHeavyIdent = function (canvas, still) {
     if(t<1.13){
       const d=travel(t);
       ctx.save(); ctx.translate(640+d,338);
+      const light=ramp(.04,.87);
+      ctx.save();
+      ctx.globalCompositeOperation='lighter';
+      ctx.globalAlpha*=Math.sin(Math.PI*light)*.85;
+      ctx.drawImage(pool,-225,133,410,48);
+      ctx.restore();
+      ctx.save();
       ctx.rotate(16*Math.min(t,.55)**2+17.6*Math.max(0,t-.55)+d/155);
       ctx.drawImage(wheel,-160,-160,320,320);
+      ctx.restore();
+      ctx.beginPath();ctx.arc(0,0,119,0,tau);ctx.clip();
+      ctx.rotate(.42);
+      ctx.globalCompositeOperation='screen';
+      ctx.globalAlpha*=.68;
+      ctx.drawImage(strip,-236+356*light,-122,116,244);
       ctx.restore();
     }
     for(const [born,u,v,w] of puffs){
@@ -103,8 +126,14 @@ window.playHeavyIdent = function (canvas, still) {
       if(!ctx.globalAlpha) return;
       ctx.font=size+'px '+font;
       ctx.letterSpacing=spacing+'px';
-      ctx.fillStyle='#f7f6f1'; ctx.textAlign='center';
-      ctx.fillText(s,x+exit*790,y);
+      const x0=x+exit*790;
+      const sheen=ctx.createLinearGradient(0,y-size*.8,0,y+size*.05);
+      sheen.addColorStop(0,'#fff');
+      sheen.addColorStop(.48,'#e2edf7');
+      sheen.addColorStop(.54,'#a1b0bd');
+      sheen.addColorStop(1,'#fcf8f1');
+      ctx.fillStyle=sheen; ctx.textAlign='center';
+      ctx.fillText(s,x0,y);
     }
     const heavy='Heavy, "Arial Black", sans-serif';
     word('Jerm',365-165*(1-ease(.67,1.08))-120*morph,363,76,heavy,ramp(.68,.97)*(1-morph),3);

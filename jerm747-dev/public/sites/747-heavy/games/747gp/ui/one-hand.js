@@ -1,3 +1,9 @@
+// Display vertical thumb motion without changing steering or pedal input.
+window.moveGPStick = function (cap, x, clientY, rect) {
+  const y = (clientY - rect.top - rect.height / 2) / Math.max(1, rect.height * .4);
+  const dy = Math.sqrt(Math.max(0, 1 - x*x));
+  cap.setAttribute('transform', 'translate(' + x*47 + ' ' + Math.max(-dy, Math.min(dy,y))*47 + ')');
+};
 // A stationary pedal scale keeps speed independent of the wheel's rotation.
 window.GPOneHand = function (start, drive) {
   const pad = document.createElement('div');
