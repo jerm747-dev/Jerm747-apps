@@ -3206,7 +3206,8 @@ let audio=null,soundOn=false,paused=false,VOL=0.7,ENG=0.8,FXV=0.8;try{const e=pa
 let GS=null,GSeng=null,GSveh='',GSvol='';
 function gsBoot(){if(GS||!soundOn)return;GS='loading';GPUI.audio().then(a=>{if(!a){GS=null;return;}GS=a;gsVehicle();if(paused||!soundOn)a.ctx.suspend();}).catch(()=>{GS=null;});}
 function gsVehicle(){if(!GS||GS==='loading'||GSveh===VEH.id)return;if(GSeng)GSeng.destroy();GSveh=VEH.id;const sd=VEH.sound||{type:'car'};
-  try{GSeng=GS.engine(sd.preset||sd.type,sd.preset?undefined:VEH.cc,sd.tweak);GSeng.start();}catch(e){console.warn(e);GSeng=null;}}
+  try{GSeng=GS.engine(sd.preset||sd.type,sd.preset?undefined:VEH.cc,sd.tweak);GSeng.start();}catch(e){console.warn(e);GSeng=null;}
+  rivalVoicesClear();}
 function gsPlay(n,o){if(GS&&GS!=='loading'&&soundOn&&!document.hidden)try{GS.play(n,o);}catch(_){}}
 function initAudio(){
   gsBoot();
@@ -3220,9 +3221,75 @@ function initAudio(){
     audio.hazards.volume(VOL*FXV);
   }catch(e){audio=null;}
 }
+// ---- placed engines (sound/spatial.js through the kit's stage) ----
+// Your engine sits in your car's engine bay and every rival's engine sits in its car, all heard from the camera, so a
+// rival closing from behind grows in the mirror ear, sweeps past your side and pulls away in front. The listening
+// choice (SOUND STAGE: auto / speakers / headphones / mono, LOW END) is the shared one from the proving straight.
+// CPU: each engine is a synth worklet, so only the nearest rivals get a voice (RIV_VOICES: 3 on phones / handhelds,
+// 4 on desktop) and only inside RIV_CULL of the camera. Voices fade out before they move to another car (no jumps),
+// and a voice nobody needs for a few seconds is shut down. Rivals sit under your engine in the mix (RIV_LEVEL).
+const RIV_VOICES=(()=>{try{return matchMedia('(pointer:coarse)').matches?3:4;}catch(_){return 3;}})();
+const RIV_CULL=110,RIV_LEVEL=0.6,RIV_FADE=0.18,RIV_IDLE_KILL=6;
+const RV={voices:[],t:0};
+// engine bay along the car: trucks front, karts / bikes under the rider, everything else mid / rear
+function engineBay(kind,type){return type==='truck'?0.32:type==='bike'||kind==='kart'?-0.05:-0.22;}
+function bayPoint(x,y,z,h,len,off){const a=off*len;return [x+Math.sin(h)*a,y+0.55,z+Math.cos(h)*a];}
+function rivalVoicesClear(){for(const v of RV.voices)try{v.eng.destroy();}catch(_){}RV.voices=[];}
+function rivalVoice(){
+  const sd=VEH.sound||{type:'car'},i=RV.voices.length;
+  // same engine as your ride (rivals drive repaints of it), each voice with its own seed so a pack isn't one note
+  const tw=Object.assign({},sd.tweak||{},{seed:((sd.tweak&&sd.tweak.seed)||747)+97*(i+1)});
+  const eng=GS.engine(sd.preset||sd.type,sd.preset?undefined:VEH.cc,tw);eng.setLevel(0);
+  const v={eng,car:null,lvl:0,fade:0,idle:0};RV.voices.push(v);return v;
+}
+// a rival's gear + rpm from its speed, the same auto-box rules as yours (up at 93% with throttle, down under 70%)
+function rivalRev(c,dt){
+  const A=c.au||(c.au={g:1,cut:0,thr:0,pv:c.v});
+  const acc=(c.v-A.pv)/Math.max(1e-3,dt);A.pv=c.v;
+  A.thr+=((acc>2?1:acc<-4?0:0.35)-A.thr)*Math.min(1,dt*6);
+  while(A.g>1&&c.v<GTOP[A.g-2]*0.7)A.g--;
+  let rpm=c.v/GTOP[A.g-1];
+  if(rpm>=0.93&&A.thr>0.6&&A.g<GTOP.length){A.g++;A.cut=0.12;rpm=c.v/GTOP[A.g-1];}
+  A.cut-=dt;return {rpm:Math.max(0.1,Math.min(1,rpm)),thr:c.finT!=null?Math.min(A.thr,0.3):A.thr,cut:A.cut>0?1:0};
+}
+function rivalAudio(dt){
+  if(!GSeng||!AI.on||!AI.cars.length||!camera){for(const v of RV.voices)if(v.lvl>0){v.lvl=0;v.eng.setLevel(0);}return;}
+  const cx=camera.position.x,cz=camera.position.z;
+  // who deserves a voice: nearest first, inside the cull radius
+  const near=[];for(const c of AI.cars){const d=Math.hypot(c.g.position.x-cx,c.g.position.z-cz);if(d<RIV_CULL)near.push({c,d});}
+  near.sort((a,b)=>a.d-b.d);const want=new Set(near.slice(0,RIV_VOICES).map(e=>e.c));
+  // let go of cars that dropped out: fade first, then the voice is free
+  for(const v of RV.voices){if(v.car&&!want.has(v.car)){if(v.fade<=0){v.fade=RIV_FADE;v.lvl=0;v.eng.setLevel(0);}v.fade-=dt;if(v.fade<=0)v.car=null;}
+    else if(v.car)v.fade=0;}
+  const held=new Set(RV.voices.map(v=>v.car).filter(Boolean));
+  for(const c of want){if(held.has(c))continue;
+    let v=RV.voices.find(x=>!x.car);if(!v&&RV.voices.length<RIV_VOICES)try{v=rivalVoice();}catch(e){console.warn(e);break;}
+    if(!v)break;v.car=c;v.fade=0;v.idle=0;v.lvl=-1;held.add(c);}
+  const [L]=vehDims(),bay=engineBay(VEH.kind,VEH.type),P=GSeng.preset;
+  for(const v of RV.voices){
+    if(!v.car){v.idle+=dt;continue;}
+    const c=v.car,g=c.g,R=rivalRev(c,dt),r=Math.max(0,Math.min(1,(R.rpm-0.08)/0.92));
+    const [x,y,z]=bayPoint(g.position.x,g.position.y,g.position.z,g.rotation.y,L,bay);
+    v.eng.place(x,y,z,{ref:5,roll:1.1});
+    v.eng.set(P.idle+r*(P.redline-P.idle),R.thr,R.cut);
+    if(v.fade>0)continue;   // on its way out
+    // soft edge at the cull radius so a rival never pops in or out
+    const d=Math.hypot(g.position.x-cx,g.position.z-cz),edge=Math.max(0,Math.min(1,(RIV_CULL-d)/(RIV_CULL*0.3)));
+    const lvl=Math.round(RIV_LEVEL*edge*edge*(3-2*edge)*50)/50;
+    if(lvl!==v.lvl){v.lvl=lvl;v.eng.setLevel(lvl);}
+  }
+  // shut down voices nobody has needed for a while (they cost CPU even when silent)
+  for(let i=RV.voices.length-1;i>=0;i--){const v=RV.voices[i];if(!v.car&&v.idle>RIV_IDLE_KILL){try{v.eng.destroy();}catch(_){}RV.voices.splice(i,1);}}
+}
+let auLast=0;
 function updateAudio(rpm,gas){
   if(GSeng){if(GSveh!==VEH.id)gsVehicle();const P=GSeng.preset,r=Math.max(0,Math.min(1,(rpm-0.08)/0.92));
     GSeng.set(P.idle+r*(P.redline-P.idle),Math.max(0,Math.min(1,gas)),st.shiftCut>0?1:0);
+    const now=performance.now(),dt=Math.min(0.1,Math.max(0.001,(now-(auLast||now))/1000));auLast=now;
+    if(camera&&M.car){camera.updateMatrixWorld();GS.listenTo(camera);
+      const [L]=vehDims(),[x,y,z]=bayPoint(M.car.position.x,M.car.position.y,M.car.position.z,M.car.rotation.y,L,engineBay(VEH.kind,VEH.type));
+      GSeng.place(x,y,z);}
+    rivalAudio(dt);
     const vk=VOL.toFixed(2)+ENG.toFixed(2)+FXV.toFixed(2);if(vk!==GSvol){GSvol=vk;GS.setVolume({master:VOL,engines:ENG*0.9,ui:0.75});}}
   else if(GS&&GS!=='loading')gsVehicle();
   if(!audio)return;
