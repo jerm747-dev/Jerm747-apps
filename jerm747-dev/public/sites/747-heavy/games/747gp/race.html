@@ -2800,7 +2800,7 @@ function aiProfile(skill){
   for(let n=2*S-1;n>=0;n--){const i=n%S,j=(i+1)%S,lim=Math.sqrt(v[j]*v[j]+2*B*DS);if(v[i]>lim)v[i]=lim;}
   return profCache[key]=v;
 }
-const AI_POWER=0.75;   /* 1.3.20: rivals pulled away 3-4x; a quarter less engine */
+const AI_POWER=0.7;    /* 1.3.20: rivals pulled away 3-4x; a quarter less engine. 2026-12-17: 0.75 → 0.7, still too quick */
 function aiAccel(v,f){
   const dirt=TRK.surface==='dirt';
   return Math.max(0,ACC*TPHYS.power*AI_POWER*(f||1)*(dirt?DIRT_DRIVE:1)-DRAG*TPHYS.drag*v*v-(dirt?DIRT_ROLL*v:0));
@@ -2824,7 +2824,7 @@ function aiStart(){
   const n=GRID_N-1,order=[...Array(n).keys()].sort(()=>Math.random()-0.5);
   for(let k=0;k<n;k++){const g=ghosts[k];if(!g)continue;
     // spread of pace: the quickest rival is close to the limit, the slowest a little off it
-    const skill=0.86-0.14*(n>1?order[k]/(n-1):0.5)+(Math.random()-0.5)*0.02;   /* 1.3.20: was 0.93 at the top */
+    const skill=0.82-0.14*(n>1?order[k]/(n-1):0.5)+(Math.random()-0.5)*0.02;   /* 1.3.20: was 0.93 at the top. 2026-12-17: 0.86 → 0.82 */
     const lat0=g.userData.lat!=null?g.userData.lat:(k%2?LANE:-LANE);
     AI.cars.push({k,g,u:wrapU(g.userData.fi!=null?g.userData.fi:-(k+1)*ROW_GAP/DS),v:startType==='rolling'?PACE:0,lat:lat0,bias:lat0*0.6,skill,prof:aiProfile(skill),
       accF:0.9+0.12*skill,spin:0,finT:null,laps:[],lastCross:0,slide:0,spring:new GPContact.Suspension(),passT:0,passLat:0,dev:0,vary:(Math.random()-0.5)*0.9,shake:0,react:0.15+Math.random()*0.35,name:RIVALS[k%RIVALS.length]});}
