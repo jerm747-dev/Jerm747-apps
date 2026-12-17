@@ -301,16 +301,18 @@ async function standardModel(kind){
 const RIDERS={},RLOAD={};
 function getRider(kind){
  if(RIDERS[kind])return Promise.resolve(RIDERS[kind]);if(RLOAD[kind])return RLOAD[kind];
- return RLOAD[kind]=(window.__RIDERS&&window.__RIDERS[kind]?Promise.resolve():loadScript('cars/riders/'+kind+'.js')).then(async()=>{
+ return RLOAD[kind]=(window.__RIDERS&&window.__RIDERS[kind]?Promise.resolve():loadScript('cars/riders/'+kind+'.js?v=2')).then(async()=>{
   const b=atob(window.__RIDERS[kind]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);delete window.__RIDERS[kind];
   const buf=u.buffer,dv=new DataView(buf),jl=dv.getUint32(12,true),js=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl))),bs=20+jl+8,bv=js.bufferViews,a=js.accessors;
   const arr=(i,T,c)=>new T(buf,bs+bv[a[i].bufferView].byteOffset,a[i].count*c),geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.BufferAttribute(arr(0,Float32Array,3),3));geo.setAttribute('normal',new THREE.BufferAttribute(arr(1,Float32Array,3),3));
   geo.setAttribute('uv',new THREE.BufferAttribute(arr(2,Float32Array,2),2));geo.setIndex(new THREE.BufferAttribute(arr(3,a[3].componentType===5123?Uint16Array:Uint32Array,1),1));
   const tex=await Promise.all(js.images.map(async im=>{const v=bv[im.bufferView],url=URL.createObjectURL(new Blob([new Uint8Array(buf,bs+v.byteOffset,v.byteLength)],{type:im.mimeType}));
-   const img=new Image();img.src=url;await img.decode();const t=new THREE.Texture(img);t.flipY=false;t.needsUpdate=true;return t}));
+   const img=new Image();img.src=url;try{await img.decode();}finally{URL.revokeObjectURL(url);}const t=new THREE.Texture(img);t.flipY=false;t.needsUpdate=true;return t}));
   tex[0].encoding=THREE.sRGBEncoding;
-  const mat=new THREE.MeshStandardMaterial({map:tex[0],normalMap:tex[1],roughness:.62,metalness:.1,envMap:window.__ENV,envMapIntensity:.6});mat.normalScale.set(.7,-.7);
+  tex[0].anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  const mat=new THREE.MeshStandardMaterial({map:tex[0],normalMap:tex[1]||null,roughness:.66,metalness:.06,envMap:window.__ENV,envMapIntensity:.6});
+  if(mat.normalMap)mat.normalScale.set(.7,-.7);
   return RIDERS[kind]={geo,mat};}).catch(e=>{console.warn('rider',e);RLOAD[kind]=null;return null;});
 }
 function makeCar(s){

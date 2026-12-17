@@ -1959,9 +1959,9 @@ function requestRider(kind){
   if(!VEHMAP[kind]||VEHMAP[kind].type!=='bike')return Promise.resolve(null);
   if(RIDER_READY[kind])return Promise.resolve(RIDER_READY[kind]);if(RIDER_LOADING[kind])return RIDER_LOADING[kind];
   RIDER_LOADING[kind]=new Promise((res,rej)=>{if(window.__RIDERS&&window.__RIDERS[kind])return res();
-      const sc=document.createElement('script');sc.src='cars/riders/'+kind+'.js';sc.onload=()=>res();sc.onerror=()=>rej(new Error('rider '+kind));document.head.appendChild(sc);})
+      const sc=document.createElement('script');sc.src='cars/riders/'+kind+'.js?v=2';sc.onload=()=>res();sc.onerror=()=>rej(new Error('rider '+kind));document.head.appendChild(sc);})
     .then(()=>{const b=atob(window.__RIDERS[kind]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);delete window.__RIDERS[kind];return parseStaticGLB(u.buffer);})
-    .then(m=>{m.mat.roughness=0.72;m.mat.metalness=0.08;m.mat.side=THREE.FrontSide;RIDER_READY[kind]=m;return m;})
+    .then(m=>{m.mat.roughness=.66;m.mat.metalness=.06;m.mat.side=THREE.FrontSide;RIDER_READY[kind]=m;return m;})
     .catch(e=>{console.warn('rider not loaded',kind,e);return null;});   // a bike without a rider still races
   return RIDER_LOADING[kind];
 }
