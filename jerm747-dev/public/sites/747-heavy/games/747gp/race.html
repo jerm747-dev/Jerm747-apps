@@ -341,11 +341,11 @@ body.gp-placed #btnPanel>#meters,body.gp-placed #btnPanel>.label{display:none!im
 body.gp-placed .pedalRow{position:static!important;display:block!important}
 body.gp-placed #gas,body.gp-placed #brake{pointer-events:auto!important;margin:0!important}
 body.gp-placed #btnPanel .gearRow{pointer-events:auto}
-body.gp-placed #ebBtn{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(46px + env(safe-area-inset-top));width:96px;height:34px;font-size:11px;pointer-events:auto}
+body.gp-placed #ebBtn{font-size:11px;pointer-events:auto}
 #ctlCam{position:fixed;z-index:6;border-radius:50%;font:700 11px 'Barlow Condensed',Arial,sans-serif;letter-spacing:.14em}
 #ctlCam[hidden],body.no-touch #ctlCam,body.paused #ctlCam,body.finished #ctlCam{display:none!important}
 #joyPanel,#btnPanel,#ctlCam{opacity:var(--ctl-op,1)}
-body:not(.gp-placed) #joyPanel,body:not(.gp-placed) #btnPanel{zoom:var(--ctl-zoom,1)}
+body:not(.gp-placed):not(.pro-touch) #joyPanel,body:not(.gp-placed):not(.pro-touch) #btnPanel{zoom:var(--ctl-zoom,1)}
 /* position chip */
 #posHud{position:fixed;top:calc(52px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;display:none;align-items:baseline;gap:6px;padding:5px 16px 6px;
   clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px));background:linear-gradient(#2c3037,#16181c);box-shadow:inset 0 -2px 0 #000;color:#fff;pointer-events:none}
@@ -385,9 +385,10 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </style>
 <link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
 <link rel="stylesheet" href="ui/one-hand.css">
-<link rel="stylesheet" href="ui/race-cockpit.css?v=2">
+<link rel="stylesheet" href="ui/race-cockpit.css?v=3">
 <script src="ui/drive-ui.js?v=2"></script>
 <script src="ui/one-hand.js?v=2"></script>
+<script src="ui/touch-layout.js?v=1"></script>
 </head>
 <body>
 <div id="gpLoad" class="gp-loader on"></div>
@@ -565,7 +566,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 <div class="panel carbon" id="joyPanel">
   <div class="fb" id="steerBar"><i class="ctr"></i><b id="steerFill"></b><u id="steerRaw"></u></div>
   <div id="joy" aria-label="Touch joystick"><svg class="gp-stick" aria-hidden="true" viewBox="0 0 200 200" fill="none">
-    <circle cx="100" cy="100" r="72" fill="#09121d55" stroke="#deefff99" stroke-width="1.5"/>
+    <circle cx="100" cy="100" r="90" fill="#09121d55" stroke="#deefff99" stroke-width="1.5"/>
     <path d="M38 100H162M100 38V162" stroke="#deefff66" stroke-dasharray="2 6"/>
     <g id="thumbCap">
       <circle cx="100" cy="100" r="25" fill="#12202de0" stroke="#deefff" stroke-width="2"/>
@@ -2292,20 +2293,17 @@ const bestKey=(cc,id)=>(VEH?VEH.id:'')+'|'+cc+'@'+id+(MODE<3?'#'+MODES[MODE].n:'
 const contacts=new GPContact.ContactGate(), suspension=new GPContact.Suspension();
 const rumble=new GPFeedback.Haptics();
 let surfaceKind='asphalt', scrape=0, playerFlag=false, raceRecord=null;
-// Mud: racing on dirt (or running wide through gravel and grass) slowly dirties the paint.
-// It builds with distance covered off the asphalt and washes off at the start of each race.
-const MUD={level:0,shown:-1,car:null,t:0,orig:new WeakMap(),color:new THREE.Color(0x5a3a22),dust:new THREE.Color(0x3a2414)};
+// Dust softens reflections without recoloring paint or lighting unlit surfaces.
+const MUD={level:0,shown:-1,car:null,t:0,orig:new WeakMap()};
 function mudPaint(){
   const lvl=MUD.level,skip=M.brakeLight&&M.brakeLight.material;
   M.car.traverse(o=>{
     if(!o.isMesh||!o.material)return;
     for(const m of Array.isArray(o.material)?o.material:[o.material]){
-      if(m===skip||!m.color||m.transparent)continue;
-      let base=MUD.orig.get(m);if(!base){base={c:m.color.clone(),r:m.roughness,e:m.emissive?m.emissive.clone():null};MUD.orig.set(m,base);}
-      m.color.copy(base.c).lerp(MUD.color,lvl*0.42);
-      // a faint brown lift so the mud still reads on dark and textured paint
-      if(base.e)m.emissive.copy(base.e).lerp(MUD.dust,lvl*0.5);
-      if(typeof base.r==='number')m.roughness=base.r+(1-base.r)*lvl*0.55;
+      if(m===skip||m.transparent||typeof m.roughness!=='number')continue;
+      if(!MUD.orig.has(m))MUD.orig.set(m,m.roughness);
+      const clean=MUD.orig.get(m);
+      m.roughness=clean+(1-clean)*lvl*.14;
     }
   });
   MUD.shown=lvl;MUD.car=M.car;
@@ -3741,29 +3739,39 @@ let CTL=null,KSENS=1,ctlOpen=false;
 const PAD_BIND={gas:7,brake:6,cam:8,up:5,down:4,pause:9};let PAD_DZ=0.12,PAD_DPAD=false,PAD_STICKONLY=false;
 const CTL_KEYS=new Map();   // key code -> action, for the remapped keyboard
 function ctlLoad(){try{CTL=JSON.parse(localStorage.getItem(CTL_KEY)||'null');}catch(_){CTL=null;}return CTL;}
-function ctlSizes(W,H,t){const base=Math.min(W,H)*(t.size||100)/100,st=t.pedals==='stack',mp=v=>Math.max(52,v),m=v=>Math.max(46,v);
-  const P=st?{gas:[.21,.11],brake:[.21,.10]}:{gas:[.132,.176],brake:[.132,.154]};
-  return {gas:[mp(P.gas[0]*base),mp(P.gas[1]*base)],brake:[mp(P.brake[0]*base),mp(P.brake[1]*base)],steer:[m(.2*base),m(.2*base)],cam:[m(.11*base),m(.11*base)]};}
-const CTL_DEF={landscape:{side:{steer:{x:14,y:72},brake:{x:74,y:78},gas:{x:88,y:71},cam:{x:93,y:15}},stack:{steer:{x:14,y:72},gas:{x:86,y:62},brake:{x:86,y:85},cam:{x:93,y:15}}},
-  portrait:{side:{steer:{x:25,y:86},brake:{x:60,y:88},gas:{x:84,y:85},cam:{x:88,y:8}},stack:{steer:{x:25,y:86},gas:{x:78,y:81},brake:{x:78,y:92},cam:{x:88,y:8}}}};
 let camPad=null;
 function ctlPlace(){
   const t=CTL&&CTL.touch,o=innerWidth>=innerHeight?'landscape':'portrait',L=t&&t.layout&&t.layout[o];
   const placed=!document.body.classList.contains('one-hand')&&!!(L&&Object.keys(L).some(k=>L[k]&&L[k].x!=null))&&CTL.scheme==='touch';
   document.body.classList.toggle('gp-placed',placed);
   const jp=$('joyPanel');
-  for(const el of [jp,pedals.gas,pedals.brake,$('btnPanel').querySelector('.gearRow')])if(el)el.removeAttribute('style');
+  for(const el of [jp,pedals.gas,pedals.brake,$('ebBtn'),$('btnPanel').querySelector('.gearRow')])if(el)el.removeAttribute('style');
   if(camPad)camPad.hidden=true;
+  const W=innerWidth,H=innerHeight,{sizes:sz,pos}=gpTouchLayout(W,H,t);
+  jp.style.setProperty('--J',sz.steer[0]+'px');
+  for(const k of ['gas','brake']){
+    pedals[k].style.width=sz[k][0]+'px';
+    pedals[k].style.height=sz[k][1]+'px';
+  }
   if(!placed)return;
-  const W=innerWidth,H=innerHeight,sz=ctlSizes(W,H,t),pos=id=>{const p=(L[id]&&L[id].x!=null)?L[id]:CTL_DEF[o][t.pedals==='stack'?'stack':'side'][id];return {x:p.x,y:p.y,r:p.r||0};};
   const put=(el,p,w,h)=>{const s=el.style;s.setProperty('position','fixed','important');s.setProperty('left',p.x+'%','important');s.setProperty('top',p.y+'%','important');
     s.setProperty('right','auto','important');s.setProperty('bottom','auto','important');s.setProperty('transform','translate(-50%,-50%) rotate('+p.r+'deg)','important');
     if(w){s.setProperty('width',w+'px','important');s.setProperty('height',h+'px','important');}
     el.dataset.cx=p.x/100*W;el.dataset.cy=p.y/100*H;el.dataset.r=p.r;};
-  if(t.steering!=='tilt')put(jp,pos('steer'));
+  if(t.steering!=='tilt')put(jp,pos('steer'),...sz.steer);
   put(pedals.gas,pos('gas'),sz.gas[0],sz.gas[1]);put(pedals.brake,pos('brake'),sz.brake[0],sz.brake[1]);
-  const gr=$('btnPanel').querySelector('.gearRow'),g=pos('gas');
-  if(gr){gr.style.setProperty('position','fixed','important');gr.style.setProperty('left',g.x+'%','important');gr.style.setProperty('top','calc('+g.y+'% - '+(sz.gas[1]/2+30)+'px)','important');gr.style.setProperty('transform','translate(-50%,-50%)','important');}
+  // Keep the E-brake clear of the top-right HUD and above both pedals.
+  const gr=$('btnPanel').querySelector('.gearRow'),g=pos('gas'),b=pos('brake');
+  const top=p=>{
+    const angle=p.r*Math.PI/180;
+    return p.y*H/100-(Math.abs(Math.sin(angle))*sz.gas[0]+Math.abs(Math.cos(angle))*sz.gas[1])/2;
+  };
+  const x=Math.max(90,Math.min(W-90,(g.x+b.x)*W/200));
+  const y=Math.min(top(g),top(b))-25;
+  const below=y<(document.body.classList.contains('manual')?72:18);
+  const rowY=below?H-25:y;
+  put($('ebBtn'),{x:x*100/W,y:rowY*100/H,r:0},96,34);
+  if(gr)put(gr,{x:x*100/W,y:(rowY-48)*100/H,r:0});
   if(!camPad){camPad=document.createElement('button');camPad.id='ctlCam';camPad.className='pbtn';camPad.textContent='CAM';camPad.setAttribute('aria-label','Camera');
     camPad.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();cycleCam();});document.body.appendChild(camPad);}
   camPad.hidden=false;put(camPad,pos('cam'),sz.cam[0],sz.cam[1]);
@@ -3772,7 +3780,7 @@ function ctlPlace(){
 function placedSample(x,y){
   for(const k of ['gas','brake']){const el=pedals[k],w=el.offsetWidth,h=el.offsetHeight,r=(+el.dataset.r||0)*Math.PI/180,dx=x-(+el.dataset.cx),dy=y-(+el.dataset.cy);
     const lx=dx*Math.cos(r)+dy*Math.sin(r),ly=-dx*Math.sin(r)+dy*Math.cos(r);
-    if(Math.abs(lx)<=w/2+10&&Math.abs(ly)<=h/2+10){const lv=Math.ceil((0.25+0.75*Math.min(1,Math.max(0,0.5-ly/h)))*10-1e-6)/10;return k==='gas'?{g:lv,b:0}:{g:0,b:lv};}}
+    if(Math.abs(lx)<=w/2+3&&Math.abs(ly)<=h/2+3){const lv=Math.ceil((0.25+0.75*Math.min(1,Math.max(0,0.5-ly/h)))*10-1e-6)/10;return k==='gas'?{g:lv,b:0}:{g:0,b:lv};}}
   return {g:0,b:0};
 }
 // ---- built-in Pocket Player deck: the race view (and its HUD) moves into a #stage the deck fits into its screen ----
