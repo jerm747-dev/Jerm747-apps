@@ -270,6 +270,7 @@
 <script src="visuals/speedway-sign.js?v=20261215"></script>
 <script src="finish/rewards.js?v=20261215"></script>
 <script src="intro/session.js?v=20261215"></script>
+<script src="ui/pad-binds.js?v=1"></script>
 <script src="dirt-tracks.js?v=20261215"></script>
 <script src="hazards/contact.js?v=20261215"></script>
 <script src="hazards/feedback.js?v=20261215"></script>
@@ -2427,6 +2428,9 @@ function step(dt){
      // manual: you pick the gear. Downshifts that would over-rev the engine are refused.
      if(input.shiftUp){input.shiftUp=false;if(st.gear<GTOP.length){st.gear++;st.shiftCut=0.1;}}
      if(input.shiftDown){input.shiftDown=false;if(st.gear>1&&v<GTOP[st.gear-2]*1.04){st.gear--;st.shiftCut=0.06;}else if(st.gear>1)showMsg('TOO FAST','for gear '+(st.gear-1),700);}
+     // 2026-12-17 never stranded: come (nearly) to a stop in a tall gear and the box drops to 1st by itself,
+     // like a clutch-in. Before this a stop in 5th-7th left the car crawling with the HUD reading N.
+     if(v<1.5&&st.gear>1){st.gear=1;st.shiftCut=0;}
    }else{
    while(st.gear>1&&v<GTOP[st.gear-2]*0.7)st.gear--;
    const rpmNow=v/GTOP[st.gear-1];
@@ -3214,7 +3218,7 @@ function updateAudio(rpm,gas){
 // ================= HUD / MINIMAP =================
 const $=id=>document.getElementById(id);
 const fmt=GPLapClock.format;
-function gearInfo(v){if(st.vF<-0.3)return['R',0.3];const rpm=Math.max(0.1,Math.min(1,v/GTOP[st.gear-1]));if(v<0.5&&!(input.gas||input.kU))return['N',0.1];return[String(st.gear),rpm];}
+function gearInfo(v){if(st.vF<-0.3)return['R',0.3];const rpm=Math.max(0.1,Math.min(1,v/GTOP[st.gear-1]));if(GEARBOX!=='manual'&&v<0.5&&!(input.gasS>0.01||input.gas||input.kU))return['N',0.1];return[String(st.gear),rpm];}   // manual always shows the real gear (there is no neutral)
 const mini=$('mini'),mctx=mini.getContext('2d');
 function sizeMini(){const r=mini.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);mini.width=r.width*d;mini.height=r.height*d;}
 sizeMini();
@@ -3729,14 +3733,16 @@ viewEl.addEventListener('dblclick',()=>{orbit.yaw=0;orbit.pitch=0;orbit.zoom=1;}
 
 // ================= CONTROLLER (Gamepad API, standard mapping) =================
 // Left stick = steer · R2 / A = throttle · L2 / B = brake · Right stick = look around (full 360)
-// View/Select = camera · Menu/Start = reset car · X/Y and L1/R1 reserved for manual shifting
+// View/Select = camera · Menu/Start = pause · manual: top face button (Y/△) shift up, left (X/□) shift down
+// R1/RB = e-brake (also L3, and X/□ in automatic). All remappable on the Controls screen (ui/pad-binds.js).
 let padLook=false,padPrev=[],padName='';
-addEventListener('gamepadconnected',e=>{padName=e.gamepad.id;showMsg('CONTROLLER','Left stick steer · R2/A gas · L2/B brake · right stick look',3200);});
+addEventListener('gamepadconnected',e=>{padName=e.gamepad.id;showMsg('CONTROLLER',GEARBOX==='manual'?'Left stick steer · R2 gas · L2 brake · Y/△ shift up · X/□ shift down · R1 e-brake':'Left stick steer · R2/A gas · L2/B brake · R1 e-brake · right stick look',3600);});
 addEventListener('gamepaddisconnected',()=>{input.padActive=false;input.padGas=input.padBrake=0;padLook=false;});
 function pollPad(dt){
   const pads=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const p of pads)if(p&&p.connected){g=p;break;}
   if(!g){input.padGas=input.padBrake=0;input.pEB=false;input.padActive=false;padLook=false;return;}
   if(ctlOpen){padPrev=g.buttons.map(b=>b.pressed);input.padGas=input.padBrake=0;input.padActive=false;return;}
+  Object.assign(PAD_BIND,GPPadBinds.load());   // picks up remaps made on the Controls screen
   const dz=v=>Math.abs(v)<PAD_DZ?0:Math.sign(v)*(Math.abs(v)-PAD_DZ)/(1-PAD_DZ);
   const btn=i=>g.buttons[i]?(g.buttons[i].value||(g.buttons[i].pressed?1:0)):0;
   const LS=GPPad.stick(g,'ls'),RS=GPPad.stick(g,'rs');   // calibrated sticks (null = standard layout)
@@ -3751,14 +3757,16 @@ function pollPad(dt){
   const FA=GPPad.phys(0),FB=GPPad.phys(1),FX=GPPad.phys(2),FY=GPPad.phys(3);
   input.padGas=Math.max(btn(PAD_BIND.gas),dflt&&btn(FA)>0.5?1:0);
   input.padBrake=Math.max(btn(PAD_BIND.brake),dflt&&btn(FB)>0.5?1:0);
-  input.pEB=btn(10)>0.5||(GEARBOX!=='manual'&&btn(FX)>0.5);   // e-brake: L3, or X / Square in automatic (X shifts in manual)
+  // e-brake: its own button (R1 by default), L3, and in automatic X / Square too when nothing else uses it
+  const fxFree=!['gas','brake','cam','pause','ebrake'].some(k=>PAD_BIND[k]===FX);
+  input.pEB=btn(PAD_BIND.ebrake)>0.5||btn(10)>0.5||(GEARBOX!=='manual'&&fxFree&&btn(FX)>0.5);
   if(input.padGas>0||input.padBrake>0){initAudio();}
   const rx=dz(RS?RS[0]:(g.axes[2]||0)),ry=dz(RS?RS[1]:(g.axes[3]||0));
   padLook=rx!==0||ry!==0;
   if(padLook)orbitInput(-rx*2.6*dt,-ry*1.6*dt);
   const pressed=i=>g.buttons[i]&&g.buttons[i].pressed&&!padPrev[i];
   if(pressed(PAD_BIND.cam))cycleCam();
-  if(GEARBOX==='manual'&&!paused){if(pressed(PAD_BIND.up)||(PAD_BIND.up===5&&pressed(FY)))input.shiftUp=true;if(pressed(PAD_BIND.down)||(PAD_BIND.down===4&&pressed(FX)))input.shiftDown=true;}
+  if(GEARBOX==='manual'&&!paused){if(pressed(PAD_BIND.up))input.shiftUp=true;if(pressed(PAD_BIND.down))input.shiftDown=true;}
   if(finished){padPrev=g.buttons.map(b=>b.pressed);return;}
   if(pressed(PAD_BIND.pause))setPause(!paused);
   else if(paused&&!menu.classList.contains('open')){const ax=LS?LS[1]:(g.axes[1]||0),du=GPPad.dpad(g,'u'),dd=GPPad.dpad(g,'d');
@@ -3772,7 +3780,7 @@ function pollPad(dt){
 // keyboard and controller remaps. With no saved controls the race behaves exactly as before.
 const CTL_KEY='heavy-gp747.controls.v1';
 let CTL=null,KSENS=1,ctlOpen=false;
-const PAD_BIND={gas:7,brake:6,cam:8,up:5,down:4,pause:9};let PAD_DZ=0.12,PAD_DPAD=false,PAD_STICKONLY=false;
+const PAD_BIND=GPPadBinds.load();let PAD_DZ=0.12,PAD_DPAD=false,PAD_STICKONLY=false;
 const CTL_KEYS=new Map();   // key code -> action, for the remapped keyboard
 function ctlLoad(){try{CTL=JSON.parse(localStorage.getItem(CTL_KEY)||'null');}catch(_){CTL=null;}return CTL;}
 let camPad=null;
@@ -3907,7 +3915,7 @@ function ctlApply(){
   if(kb)for(const a in kb)for(const c of kb[a]||[])if(c)CTL_KEYS.set(c,a);
   KSENS=CTL.keyboard&&CTL.keyboard.sens?CTL.keyboard.sens/60:1;
   // controller remap
-  const pb=CTL.pad&&CTL.pad.binds;if(pb)for(const a in PAD_BIND)if(pb[a]!=null)PAD_BIND[a]=pb[a];
+  Object.assign(PAD_BIND,GPPadBinds.load());
   PAD_DZ=CTL.pad&&CTL.pad.deadzone!=null?CTL.pad.deadzone/100:0.12;PAD_DPAD=!!(CTL.pad&&CTL.pad.steer==='dpad');PAD_STICKONLY=!!(CTL.pad&&CTL.pad.steer==='ls'&&CTL.pad.steerPicked);   // older saves picked 'ls' by default: they get Stick + D-pad
   if(sch==='controller'&&CTL.pad)rumble.enabled=CTL.pad.rumble!==false;
   if(paused)syncKeysCard();
