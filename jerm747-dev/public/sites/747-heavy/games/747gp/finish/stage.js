@@ -38,12 +38,69 @@
       const node=spec.nodes.find(n=>n.mesh===0);if(node?.matrix)geo.applyMatrix4(new T.Matrix4().fromArray(node.matrix));
       geo.computeBoundingBox();return new T.Mesh(geo,mat);
     }
-    async function getCar(){
-      if(!window.__CARS?.[vehicle])await new Promise((ok,fail)=>{const s=document.createElement('script');s.src='cars/'+vehicle+'.js';s.onload=ok;s.onerror=fail;document.head.append(s)});
-      return model(window.__CARS[vehicle]);
+    // Keep the Wyvern hero (including its silver wheel render) on the rewards stage.
+    // Use the newer showroom assemblies for the other revised rides; do not fetch
+    // their old model as well unless the revised one is unavailable.
+    const revised={gt:'velvet-fang',f1:'midnight-talon',ss55:'truck-ss55',brb:'truck-brb',pto:'truck-pto',vipgt:'truck-vipgt'};
+    function silhouette(root){
+      root.updateMatrixWorld(true);
+      const box=new T.Box3(),v=new T.Vector3();
+      root.traverse(o=>{
+        const g=o.geometry,p=g?.getAttribute('position');if(!o.isMesh||!p)return;
+        // Assembled meshes share the complete body vertex array. Count only
+        // vertices referenced by each part, including the wheels and doors.
+        const index=g.index;
+        for(let j=0;j<(index?.count??p.count);j++)box.expandByPoint(v.fromBufferAttribute(p,index?index.getX(j):j).applyMatrix4(o.matrixWorld));
+      });
+      return box;
     }
-    const [pilot,car]=await Promise.all([model(window.GPFinishDriver),getCar()]);
-    delete window.GPFinishDriver;delete window.__CARS[vehicle];
+    async function getCar(){
+      const id=revised[vehicle];
+      if(id&&window.GPAssembledCar&&window.GPVehicleKit&&window.GPVisuals?.jetBlack){
+        try {
+          const H={...GPVehicleKit.parsers(renderer.capabilities.getMaxAnisotropy()),DS2:T.DoubleSide,jetBlack:GPVisuals.jetBlack,v:1,
+            state:()=>({v:0,brake:0,steer:0}),lights:()=>({beams:false})};
+          const x=await GPAssembledCar.load(id,H);
+          window.GPShowroomRepairs?.prepare(x);
+          const built=GPAssembledCar.build(x,H),root=built.root;
+          window.GPShowroomRepairs?.finish(x,root);
+          built.cabin.update(0,true);
+          const b=silhouette(root),center=b.getCenter(new T.Vector3()),length=b.max.z-b.min.z;
+          if(!(length>0))throw new Error('Invalid podium assembly bounds');
+          root.position.set(-center.x,-b.min.y,-center.z);
+          const oriented=new T.Group();oriented.add(root);oriented.scale.setScalar(1/length);oriented.rotation.y=-.98;
+          const car=new T.Group();car.add(oriented);
+          const bounds=silhouette(car);
+          if(!(bounds.max.x>bounds.min.x&&bounds.max.y>bounds.min.y))throw new Error('Invalid podium pose bounds');
+          return {car,bounds};
+        } catch (err) {console.warn('Podium uses the original vehicle:',id,err);}
+      }
+      if(!window.__CARS?.[vehicle])await new Promise((ok,fail)=>{const s=document.createElement('script');s.src='cars/'+vehicle+'.js';s.onload=ok;s.onerror=fail;document.head.append(s)});
+      const car=await model(window.__CARS[vehicle]);
+      delete window.__CARS[vehicle];
+      window.GPFinishParkCar(T,car,vehicle);
+      ground(car,'z',1);
+      car.traverse(part=>part.geometry.rotateY(-.98));
+      car.geometry.computeBoundingBox();
+      return {car,bounds:car.geometry.boundingBox};
+    }
+    const [pilot,{car,bounds}]=await Promise.all([model(window.GPFinishDriver),getCar()]);
+    delete window.GPFinishDriver;
+    // Tint the existing orange suit trim, not the black fabric, visor or logos.
+    const accents={kart:0xff4541,gt:0xff483e,hyper:0xff4f3a,f1:0xf64638,ss55:0x6095ff,brb:0x4088ff,pto:0x398eff,vipgt:0x3597ff};
+    if(accents[vehicle]){
+      const tint=new T.Color(accents[vehicle]).convertSRGBToLinear();
+      tint.multiplyScalar(1/Math.max(tint.r,tint.g,tint.b));
+      pilot.material.onBeforeCompile=sh=>{
+        sh.uniforms.suitTrim={value:tint};
+        sh.fragmentShader='uniform vec3 suitTrim;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+          vec3 p=diffuseColor.rgb;
+          float trim=smoothstep(.04,.16,p.r-p.g)*smoothstep(.01,.065,p.g-p.b);
+          diffuseColor.rgb=mix(p,vec3(p.b)+suitTrim*(p.r-p.b),trim);
+        `);
+      };
+      pilot.material.customProgramCacheKey=()=> 'gp-podium-suit-trim';
+    }
     function ground(mesh,dimension,size){
       const b=mesh.geometry.boundingBox,extent=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());
       const scale=size/extent[dimension],floor=b.min.y;
@@ -53,12 +110,8 @@
       });
       mesh.geometry.computeBoundingBox();
     }
-    window.GPFinishParkCar(T,car,vehicle);
-    ground(pilot,'y',1.87);ground(car,'z',1);
+    ground(pilot,'y',1.87);
     pilot.rotation.y=.13;
-    car.traverse(part=>part.geometry.rotateY(-.98));
-    car.geometry.computeBoundingBox();
-    const bounds=car.geometry.boundingBox;
     const extent=bounds.getSize(new T.Vector3());
     const center=bounds.getCenter(new T.Vector3());
     const isBike=panel.dataset.body==='bike';

@@ -56,6 +56,12 @@ window.GPVehicleKit=(()=>{
       const glass=new THREE.MeshPhysicalMaterial({map:B.mat.map,color:0x5a6570,metalness:0.1,roughness:0.06,clearcoat:1,clearcoatRoughness:0.02,transparent:true,opacity:0.38,depthWrite:false,side:DS2,envMapIntensity:1.6});
       const parts={};
       for(const [id,p] of Object.entries(E.parts)){const m=await parseStaticGLB(b64buf(p.b),p.maps);m.min=p.min;m.max=p.max;parts[id]=m;}
+      // The Model E uses a dedicated rim mesh: only its finish changes, not the tyre, brake, or rider's wheel choice.
+      const alloy=parts.rim?.mat;
+      if(alloy){
+        alloy.map=null;alloy.color.setHex(0xbcc4cb);alloy.metalnessMap=null;alloy.roughnessMap=null;
+        alloy.metalness=.68;alloy.roughness=.38;alloy.envMapIntensity=1.05;
+      }
       const tex={};
       for(const k of ['dash','suede','gauge'])if(E.tex[k]){const img=new Image();img.src='data:'+E.tex[k+'Type']+';base64,'+E.tex[k];await img.decode();const t=new THREE.Texture(img);t.wrapS=t.wrapT=THREE.RepeatWrapping;setSRGB(t);t.needsUpdate=true;tex[k]=t;}
       return {E,B,sub,glass,parts,tex,tris:0};
