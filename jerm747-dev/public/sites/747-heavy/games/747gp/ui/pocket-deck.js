@@ -12,6 +12,7 @@
 const CSS=`
 .pp{position:fixed;inset:0;z-index:1;display:none;touch-action:none;user-select:none;-webkit-user-select:none;
   --pp-gas:#ffac54;--pp-brake:#ff4b3e;--pp-ink:#eef0f1;--pp-dim:#8d9396;
+  --pp-track-height:clamp(120px,39vmin,280px);
   --pp-wing:clamp(168px,25vw,290px);--pp-pad:clamp(8px,1.6vmin,14px);
   font-family:BarlowC,'Arial Narrow',Arial,sans-serif;color:var(--pp-ink)}
 .pp.on{display:block}
@@ -26,7 +27,7 @@ const CSS=`
 .pp-shell::after{content:'';position:absolute;left:0;right:0;top:0;height:3px;
   background:linear-gradient(90deg,#0000 6%,var(--pp-gas) 30%,var(--pp-brake) 70%,#0000 94%);opacity:.55;pointer-events:none}
 @media (orientation:portrait){
-  .pp-shell{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,52%) minmax(0,1fr);grid-template-areas:"s s" "l r"}
+  .pp-shell{grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) min(48%,calc(var(--pp-track-height) + 154px));grid-template-areas:"s s" "l r"}
 }
 
 /* screen: thin glass bezel, hairline highlight, tiny status line */
@@ -49,14 +50,16 @@ const CSS=`
 .pp-gp{align-self:stretch;font:700 9px BarlowC,Arial;letter-spacing:.32em;color:var(--pp-dim);margin-top:-4px}
 
 /* steering thumb pad */
-.pp-steer{flex:1;align-self:stretch;display:grid;place-items:center;min-height:0;position:relative}
+.pp-steer{container-type:size;flex:1;align-self:stretch;display:grid;place-items:center;min-height:0;position:relative}
 .pp-well{--d:max(112px,min(calc(var(--pp-wing) - 18px),calc(100vmin - 150px),250px));width:var(--d);height:var(--d);border-radius:50%;position:relative;
   background:radial-gradient(circle at 50% 38%,#1a1c1f,#0c0d0f 70%);
   box-shadow:inset 0 3px 10px #000c,inset 0 -1px 0 #ffffff14,0 0 0 1px #ffffff12,0 0 0 6px #0000002e}
-.pp-well::before{content:'';position:absolute;left:12%;right:12%;top:50%;height:6px;margin-top:-3px;border-radius:3px;
-  background:linear-gradient(90deg,#ffffff10,#ffffff26 50%,#ffffff10);box-shadow:inset 0 1px 2px #000a}
+/* Fit the well and its label inside the grip, even with the address bar open. */
+@supports (height:1cqh){
+  .pp-well{--d:min(250px,calc(100cqw - 18px),calc(100cqh - 36px))}
+}
 .pp-well::after{content:'';position:absolute;left:50%;top:9%;width:2px;height:8px;margin-left:-1px;border-radius:1px;background:var(--pp-gas);opacity:.7}
-.pp-cap{position:absolute;left:50%;top:50%;width:48%;height:48%;margin:-24% 0 0 -24%;border-radius:50%;
+.pp-cap{position:absolute;left:50%;top:50%;width:36%;height:36%;margin:-18% 0 0 -18%;border-radius:50%;
   background:radial-gradient(circle at 50% 40%,#3b4044 0%,#26292c 55%,#1a1c1e 100%);
   box-shadow:0 6px 14px #000b,inset 0 1px 0 #ffffff30,inset 0 -2px 4px #0008,0 0 0 1px #00000080;
   transform:translate(var(--x,0px),var(--y,0px));transition:transform .12s cubic-bezier(.3,1.4,.5,1)}
@@ -66,8 +69,8 @@ const CSS=`
 .pp-cap-label{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font:700 9px BarlowC,Arial;letter-spacing:.3em;color:var(--pp-dim)}
 
 /* gas / brake: two equal sliders and a rocker seam between them */
-.pp-pedals{flex:1;align-self:stretch;min-height:0;display:grid;grid-template-columns:1fr 12px 1fr;gap:0;position:relative;
-  max-height:clamp(170px,62vh,340px);margin:auto 0}
+.pp-pedals{flex:1;align-self:stretch;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 8px minmax(0,1fr);gap:0;position:relative;
+  max-height:calc(var(--pp-track-height) + 46px);margin:auto 0}
 .pp-pedal{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:5px;min-height:0}
 .pp-pedal b{font:400 16px/1 Heavy,BarlowC,Arial;text-align:center;font-variant-numeric:tabular-nums;color:var(--pp-dim)}
 .pp-pedal span{font:700 10px/1 BarlowC,Arial;letter-spacing:.28em;text-align:center;color:var(--pp-dim);padding-left:.28em}
@@ -92,7 +95,8 @@ const CSS=`
 
 /* Leave carbon between the 6px recess rims, the seam and the glass.
    Inset only the artwork so the pedal sampling area stays full width. */
-.pp-right{--inset:clamp(8px,1.1vmin,12px)}
+.pp-right{--inset:8px;--pair-width:calc(clamp(60px,17.5vmin,104px)*2 + 32px)}
+.pp-right .pp-pedals{align-self:center;width:min(100%,var(--pair-width))}
 .pp-right .pp-pedal[data-p=brake]{padding-inline:var(--inset) 4px}
 .pp-right .pp-pedal[data-p=gas]{padding-inline:4px var(--inset)}
 .pp-right .pp-pedal{gap:10px}
@@ -101,7 +105,6 @@ const CSS=`
 .pp-right{gap:12px}
 @media (orientation:portrait){
   .pp-right{padding-top:12px}
-  .pp-right .pp-pedal[data-p=brake]{padding-left:11px}
 }
 @media (max-height:300px){
   .pp-right{gap:6px}
@@ -134,6 +137,7 @@ const CSS=`
 @media (orientation:landscape) and (max-height:430px){
   .pp{--pp-wing:clamp(150px,24vw,230px);--pp-pad:7px}
   .pp-mark{font-size:13px}.pp-gp{display:none}
+  .pp-pedals{max-height:calc(var(--pp-track-height) + 42px)}
   .pp-pedal b{font-size:13px}.pp-pedal span{font-size:9px}
   .pp-sys button i{width:28px;height:9px}
   .pp-eb{height:28px;font-size:10px}
@@ -141,7 +145,7 @@ const CSS=`
 }
 @media (orientation:portrait){
   .pp-wing{padding-top:6px}
-  .pp-pedals{max-height:none}
+  .pp-track{min-height:30px}
 }
 /* Bold carbon grips, with a baked 96 px repeating twill tile. */
 .pp.carbon{--pp-dim:#c2c8cf;--scale:32px;--edge:calc(var(--pp-wing) + var(--pp-pad)*1.8)}
@@ -166,7 +170,9 @@ border-radius:0 18px 18px 0}
 .carbon .pp-bezel{box-shadow:0 0 0 1px #75797e,0 0 0 3px #050608,0 3px 7px black}
 @media(orientation:portrait){
 .pp.carbon{--edge:50%}
-.carbon .pp-shell:before,.carbon .pp-shell:after{top:calc(52% + 2px);border-radius:16px 12px 0 0;width:50%}
+.carbon .pp-shell:before,.carbon .pp-shell:after{
+  grid-row:2;top:calc(-.5 * var(--pp-pad));bottom:calc(-1 * var(--pp-pad) - env(safe-area-inset-bottom));
+  border-radius:16px 12px 0 0;width:50%}
 }
 
 `;
@@ -266,13 +272,16 @@ function mount(opts){
     const p=ptr.get(e.pointerId);if(!p)return;
     if(p.type==='pedal')pedalSample(p,e.clientX,e.clientY);
     else{
-      const reach=well.clientWidth*0.72*(opts.reach?opts.reach():100)/100;   /* travel scales with the (wider) well */ let dx=e.clientX-p.ox;
+      const reach=Math.max(1,well.clientWidth*0.72*(opts.reach?opts.reach():100)/100);
+      let dx=e.clientX-p.ox;
       if(Math.abs(dx)>reach){p.ox=e.clientX-Math.sign(dx)*reach;dx=Math.sign(dx)*reach;}   // origin follows, so reversing is instant
       const raw=dx/reach;p.v=opts.steerCurve?opts.steerCurve(raw):Math.sign(raw)*Math.pow(Math.abs(raw),1.25);
       // Circular cap travel. Only horizontal displacement drives the car.
       const dy=Math.max(-reach,Math.min(reach,e.clientY-p.oy));
       p.oy=e.clientY-dy;
-      const scale=well.clientWidth*0.25/Math.max(reach,Math.hypot(dx,dy));
+      // Visual travel fills the well independently of the saved steering reach.
+      const radius=Math.max(0,(well.clientWidth-cap.offsetWidth)/2-3);
+      const scale=radius/Math.max(1,Math.min(reach,well.clientWidth*.4),Math.hypot(dx,dy));
       p.x=(dx*scale).toFixed(1)+'px';
       p.y=(dy*scale).toFixed(1)+'px';
     }
