@@ -38,7 +38,7 @@ window.GPUI = (() => {
 
   // ---------- loader: <div class="gp-loader"> built here so every page looks the same ----------
   const TIPS = [
-    'Manual gearbox: Q / E, Y / △ up and X / □ down on a controller, or the – / + paddles. R1 is the e-brake.',
+    'Manual gearbox: Q / E, the top and left face buttons on a controller, or the – / + paddles. R1 is the e-brake.',
     'Brake in a straight line, then turn in. The car rotates better off the brakes.',
     'Arcade races run three laps. Your best lap goes on the board.',
     'C or View changes the camera. The right stick looks around.',

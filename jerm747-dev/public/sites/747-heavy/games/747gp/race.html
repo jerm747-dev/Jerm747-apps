@@ -253,7 +253,7 @@
 </style>
 <link rel="stylesheet" href="ui/gp-ui.css?v=20261215">
 <link rel="stylesheet" href="ui/pad-nav.css?v=1">
-<script src="ui/pad-nav.js?v=1"></script>
+<script src="ui/pad-nav.js?v=2"></script>
 <link rel="stylesheet" href="visuals/look.css?v=20261215">
 <script src="visuals/look.js?v=20261215"></script>
 <script src="visuals/render.js?v=3"></script>
@@ -269,7 +269,7 @@
 <script src="visuals/queen-city.js?v=20261215"></script>
 <script src="visuals/speedway-sign.js?v=20261215"></script>
 <script src="finish/rewards.js?v=20261215"></script>
-<script src="intro/session.js?v=20261215"></script>
+<script src="intro/session.js?v=20261217"></script>
 <script src="ui/pad-binds.js?v=1"></script>
 <script src="dirt-tracks.js?v=20261215"></script>
 <script src="hazards/contact.js?v=20261215"></script>
@@ -3745,7 +3745,8 @@ viewEl.addEventListener('dblclick',()=>{orbit.yaw=0;orbit.pitch=0;orbit.zoom=1;}
 // View/Select = camera · Menu/Start = pause · manual: top face button (Y/△) shift up, left (X/□) shift down
 // R1/RB = e-brake (also L3, and X/□ in automatic). All remappable on the Controls screen (ui/pad-binds.js).
 let padLook=false,padPrev=[],padName='';
-addEventListener('gamepadconnected',e=>{padName=e.gamepad.id;showMsg('CONTROLLER',GEARBOX==='manual'?'Left stick steer · R2 gas · L2 brake · Y/△ shift up · X/□ shift down · R1 e-brake':'Left stick steer · R2/A gas · L2/B brake · R1 e-brake · right stick look',3600);});
+addEventListener('gamepadconnected',e=>{padName=e.gamepad.id;const B=GPPadBinds.load(),n=i=>GPPad.label(i);   // names follow Controls > Button labels
+  showMsg('CONTROLLER',GEARBOX==='manual'?'Left stick steer · '+n(B.gas)+' gas · '+n(B.brake)+' brake · '+n(B.up)+' shift up · '+n(B.down)+' shift down · '+n(B.ebrake)+' e-brake':'Left stick steer · '+n(B.gas)+' gas · '+n(B.brake)+' brake · '+n(B.ebrake)+' e-brake · right stick look',3600);});
 addEventListener('gamepaddisconnected',()=>{input.padActive=false;input.padGas=input.padBrake=0;padLook=false;});
 function pollPad(dt){
   const pads=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const p of pads)if(p&&p.connected){g=p;break;}
@@ -3780,7 +3781,7 @@ function pollPad(dt){
   if(pressed(PAD_BIND.pause))setPause(!paused);
   else if(paused&&!menu.classList.contains('open')){const ax=LS?LS[1]:(g.axes[1]||0),du=GPPad.dpad(g,'u'),dd=GPPad.dpad(g,'d');
     if((du&&!padPrevDU)||(ax<-0.6&&!padAxisHeld))pauseNav.act('up');if((dd&&!padPrevDD)||(ax>0.6&&!padAxisHeld))pauseNav.act('down');padPrevDU=du;padPrevDD=dd;padAxisHeld=Math.abs(ax)>0.6;
-    if(pressed(FA))pauseNav.act('confirm');if(pressed(FB))setPause(false);}
+    const M=GPPad.menu();if(pressed(M.ok))pauseNav.act('confirm');if(pressed(M.back))setPause(false);}
   padPrev=g.buttons.map(b=>b.pressed);
 }
 

@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="ui/gp-ui.css?v=1128">
 <link rel="stylesheet" href="ui/pad-nav.css?v=1">
 <script src="ui/screen-turn.js?v=20261217"></script>
-<script src="intro/session.js?v=1128"></script>
+<script src="intro/session.js?v=20261217"></script>
 <script src="ui/pad-binds.js?v=1"></script>
 <script src="ui/gp-ui.js?v=1128"></script>
 <style>
@@ -247,14 +247,18 @@ h1{font:700 clamp(48px,9vw,92px)/.92 BarlowCondensed,'Arial Narrow',sans-serif;t
     <div class="drawer" data-for="controller"><div class="in"><div class="sheet">
       <div class="pad-status" id="padStatus"><i></i><span id="padText">Connect a controller and press any button.</span></div>
       <svg id="ctrl" class="shapes" viewBox="0 0 400 270" aria-label="Controller test"></svg>
-      <div class="calrow"><button class="gp-button gp-custom" id="pCal"><span class="gp-marks"></span><span class="gp-caption">Calibrate<small id="pCalState">not set</small></span></button>
+      <div class="calrow"><button class="gp-button gp-custom" id="pFace"><span class="gp-marks"></span><span class="gp-caption">Set up face buttons<small id="pFaceState">press each one · 10 sec</small></span></button>
+        <button class="gp-button gp-custom" id="pCal"><span class="gp-marks"></span><span class="gp-caption">Full calibration<small id="pCalState">not set</small></span></button>
         <button class="gp-chip dark" id="pCalClear" hidden>Clear</button></div>
       <div class="meters">
         <div class="meter">Brake · <span id="mBrakeName"></span><div class="bar"><i id="mBrake"></i></div></div>
         <div class="meter">Gas · <span id="mGasName"></span><div class="bar"><i id="mGas"></i></div></div>
       </div>
-      <div class="grp-label">Button icons</div>
-      <div class="opts" data-opt="glyphs"><button class="gp-chip dark opt" data-v="shapes">Shapes</button><button class="gp-chip dark opt" data-v="letters">Letters</button></div>
+      <div class="grp-label">Button labels <small id="layoutAuto" style="letter-spacing:.04em;text-transform:none"></small></div>
+      <div class="opts" data-opt="layout"><button class="gp-chip dark opt" data-v="auto">Auto</button><button class="gp-chip dark opt" data-v="xbox">Xbox</button><button class="gp-chip dark opt" data-v="playstation">PS</button><button class="gp-chip dark opt" data-v="nintendo">Nintendo · Retroid</button></div>
+      <div class="grp-label">Menu confirm</div>
+      <div class="opts" data-opt="menuOk"><button class="gp-chip dark opt" data-v="auto">Auto</button><button class="gp-chip dark opt" data-v="bottom">Bottom</button><button class="gp-chip dark opt" data-v="right">Right</button></div>
+      <p class="hint" id="menuHint"></p>
       <div class="grp-label">Steer with</div>
       <div class="opts" data-opt="padSteer"><button class="gp-chip dark opt" data-v="both">Stick + D-pad</button><button class="gp-chip dark opt" data-v="ls">Left stick</button><button class="gp-chip dark opt" data-v="dpad">D-pad</button></div>
       <div class="steps2"><button class="gp-button gp-custom gp-step" id="pDz"><span class="gp-caption">Deadzone<span class="gp-val"></span></span></button>
@@ -319,7 +323,7 @@ const PAD_ACTIONS=[['gas','Gas','Analog on triggers'],['brake','Brake','Analog o
 const DEFAULTS={scheme:'touch',
   touch:{hand:'off',orientation:'landscape',steering:'stick',pedals:'side',size:100,opacity:90,haptics:true,layout:{landscape:{},portrait:{}}},
   keyboard:{binds:clone(KB_PRESETS.wasd),sens:60},
-  pad:{binds:clone(PAD_DEFAULT),bindsV:GPPadBinds.V,steer:'both',deadzone:12,rumble:true,glyphs:'shapes'}};
+  pad:{binds:clone(PAD_DEFAULT),bindsV:GPPadBinds.V,steer:'both',deadzone:12,rumble:true,glyphs:'shapes',layout:'auto',menu:'auto'}};
 function merge(a,b){for(const k in b){const v=b[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object')merge(a[k],v);else a[k]=v;}return a;}
 let S=clone(DEFAULTS);
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s){S=merge(clone(DEFAULTS),s);S.pad.binds=GPPadBinds.migrate(s.pad&&s.pad.binds,s.pad&&s.pad.bindsV);S.pad.bindsV=GPPadBinds.V;}else{if(localStorage.getItem('heavy-gp747pstack')==='1')S.touch.pedals='stack';}}catch(_){}
@@ -357,6 +361,8 @@ const OPT={
   haptics:{get:()=>S.touch.haptics?'on':'off',set:v=>S.touch.haptics=v==='on'},
   kbPreset:{get:()=>kbPresetName(),set:v=>S.keyboard.binds=clone(KB_PRESETS[v])},
   glyphs:{get:()=>S.pad.glyphs,set:v=>S.pad.glyphs=v},
+  layout:{get:()=>S.pad.layout||'auto',set:v=>S.pad.layout=v},
+  menuOk:{get:()=>S.pad.menu||'auto',set:v=>S.pad.menu=v},
   padSteer:{get:()=>(S.pad.steer==='ls'&&!S.pad.steerPicked?'both':S.pad.steer),set:v=>{S.pad.steer=v;S.pad.steerPicked=true;}}
 };
 function renderOpts(){$$('.opts[data-opt]').forEach(g=>{const v=OPT[g.dataset.opt].get();g.querySelectorAll('.opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));});}
@@ -570,7 +576,19 @@ let padListen=null,padIndex=null,prevP=[];
 const SH={0:'✕',1:'○',2:'□',3:'△'},LT={0:'A',1:'B',2:'X',3:'Y'};
 const BN={4:'L1',5:'R1',6:'L2',7:'R2',8:'Create',9:'Options',10:'L3',11:'R3',12:'D-pad ↑',13:'D-pad ↓',14:'D-pad ←',15:'D-pad →',16:'Home',17:'Touch pad'};
 const BNL={4:'LB',5:'RB',6:'LT',7:'RT',8:'View',9:'Menu',10:'LS',11:'RS'};
-const bname=i=>{if(i==null)return '—';const f=window.GPPad?GPPad.std(i):i;return f<=3&&(i<=3||f!==i)?(S.pad.glyphs==='shapes'?SH[f]:LT[f]):bnameX(i);};
+// names follow Button labels (Auto guesses from the controller's name; Retroid / Switch pads print B at the bottom, A on the right)
+const LAY=()=>S.pad.layout&&S.pad.layout!=='auto'?S.pad.layout:(window.GPPad?GPPad.guess(GPPad.id):'xbox');
+const bname=i=>{if(i==null)return '—';if(window.GPPad&&GPPad.label)return GPPad.label(i,LAY());return i<=3?(S.pad.glyphs==='shapes'?SH[i]:LT[i]):bnameX(i);};
+function renderLayout(){
+  const lay=LAY(),L=window.GPPad&&GPPad.LAYOUTS?GPPad.LAYOUTS[lay]:null;if(!L)return;
+  $('#layoutAuto').textContent=(S.pad.layout||'auto')==='auto'?'· auto: '+L.name:'';
+  svg.setAttribute('class',lay==='playstation'?'shapes':'letters');
+  svg.querySelectorAll('.k').forEach(k=>{const i=+k.dataset.btn,n=k.nextElementSibling,t=n&&n.classList.contains('glyph')&&n.querySelector('.gt');if(t&&i<=3)t.textContent=L.face[i];});
+  const side=S.pad.menu==='bottom'||S.pad.menu==='right'?S.pad.menu:(lay==='nintendo'?'right':'bottom');
+  const ok=L.face[side==='right'?1:0],bk=L.face[side==='right'?0:1];
+  $$('.opts[data-opt="menuOk"] .opt').forEach(b=>{const v=b.dataset.v;b.textContent=v==='auto'?'Auto':(v==='bottom'?'Bottom':'Right')+' · '+L.face[v==='bottom'?0:1];});
+  $('#menuHint').textContent='Menus: '+ok+' (the '+side+' button) picks, '+bk+' goes back. Face buttons in the wrong place? Use Set up face buttons.';
+}
 const bnameX=i=>(S.pad.glyphs==='letters'&&BNL[i])||BN[i]||'B'+i;
 function renderPadBinds(){const box=$('#padBinds');box.innerHTML='';
   const fixed=(n,v,s)=>{const r=document.createElement('div');r.className='bind';r.innerHTML=`<div class="nm">${n}<small>${s}</small></div><button class="gp-chip dark fixed" tabindex="-1">${v}</button>`;box.appendChild(r);};
@@ -582,7 +600,7 @@ function renderPadBinds(){const box=$('#padBinds');box.innerHTML='';
   const bound=new Set(Object.values(S.pad.binds));
   svg.querySelectorAll('.k').forEach(k=>{const i=+k.dataset.btn,p=window.GPPad&&i<=3?GPPad.phys(i):i;k.classList.toggle('bound',bound.has(p)||(i===10&&S.pad.steer!=='dpad'));k.classList.toggle('pick',!!padListen&&S.pad.binds[padListen]===p);});
   $('#mGasName').textContent=bname(S.pad.binds.gas);$('#mBrakeName').textContent=bname(S.pad.binds.brake);
-  svg.setAttribute('class',S.pad.glyphs);
+  renderLayout();
 }
 $('#pReset').addEventListener('click',()=>{S.pad.binds=GPPadBinds.defaults();S.pad.bindsV=GPPadBinds.V;renderPadBinds();save('Buttons reset');});
 $('#pRumbleTest').addEventListener('click',()=>{const gp=padIndex!=null&&navigator.getGamepads()[padIndex],a=gp&&gp.vibrationActuator;
@@ -625,8 +643,9 @@ const CAL_STEPS=[{k:'rest'},
   {g:'rs',k:'roll',t:'Now <b>roll the right stick</b> slowly around the edge'},
   {g:'dp',d:'l',t:'Press the <b>D-pad left</b>'},{g:'dp',d:'d',t:'Press the <b>D-pad down</b>'},{g:'dp',d:'r',t:'Press the <b>D-pad right</b>'},{g:'dp',d:'u',t:'Press the <b>D-pad up</b>'},
   // face buttons by position, so a pad that numbers them differently still lines up (slot 0 bottom, 1 right, 2 left, 3 top)
-  {g:'fb',d:0,t:'Press the <b>bottom</b> face button',s:'A on Xbox · ✕ on PlayStation'},{g:'fb',d:1,t:'Press the <b>right</b> face button',s:'B · ○'},
-  {g:'fb',d:2,t:'Press the <b>left</b> face button',s:'X · □'},{g:'fb',d:3,t:'Press the <b>top</b> face button',s:'Y · △'}];
+  {g:'fb',d:0,t:'Press the <b>bottom</b> face button',s:'A on Xbox · ✕ on PlayStation · B on Nintendo / Retroid'},{g:'fb',d:1,t:'Press the <b>right</b> face button',s:'B · ○ · A'},
+  {g:'fb',d:2,t:'Press the <b>left</b> face button',s:'X · □ · Y'},{g:'fb',d:3,t:'Press the <b>top</b> face button',s:'Y · △ · X'}];
+const FACE_STEPS=CAL_STEPS.filter(s=>s.g==='fb');   // Set up face buttons: just these four, the rest of the calibration is kept
 const OPP={l:'r',r:'l',u:'d',d:'u'};
 let CALS=null;
 function calArt(st){
@@ -644,17 +663,17 @@ function calArt(st){
     `<text x="325" y="30" fill="${ln}" font-size="13" text-anchor="middle" font-family="Arial" letter-spacing="2">RIGHT STICK</text>`+stick(325,g==='rs')+roll(325)+
     (st&&st.k==='rest'?`<text x="210" y="190" fill="${hot}" font-size="13" text-anchor="middle" font-family="Arial" letter-spacing="2">HANDS OFF</text>`:'');
 }
-function calDots(){$('#calDots').innerHTML=CAL_STEPS.map((_,i)=>`<i class="${i<CALS.k?(CALS.skipped.has(i)?'skip':'ok'):i===CALS.k?'now':''}"></i>`).join('');}
+function calDots(){$('#calDots').innerHTML=CALS.steps.map((_,i)=>`<i class="${i<CALS.k?(CALS.skipped.has(i)?'skip':'ok'):i===CALS.k?'now':''}"></i>`).join('');}
 function calShow(){
-  const st=CAL_STEPS[CALS.k];calDots();
+  const st=CALS.steps[CALS.k];calDots();
   if(!st){calDone();return;}
   $('#calSum').hidden=true;$('#calSkip').hidden=false;$('#calSkipCap').textContent=st.k==='rest'?'Skip this step':'Skip this step';
   $('#calTitle').innerHTML=st.k==='rest'?'Let go of everything':st.t;
   $('#calSub').textContent=st.k==='rest'?'Hands off the sticks for a second so we can find where they rest.':st.k==='roll'?'Start at the left and go clockwise (up, right, down) — one full circle, slow. This maps the whole range.':st.g==='fb'?st.s+' — press it and let go.':st.g==='dp'?'Press it and let go.':'Hold it at the edge for a moment, then let go.';
   calArt(st);
 }
-function calOpen(){
-  CALS={k:0,rest:null,acc:[],t0:performance.now(),res:{ls:{},rs:{},dp:{},fb:{}},roll:null,cand:null,skipped:new Set(),base:null};
+function calOpen(faceOnly){
+  CALS={steps:faceOnly?FACE_STEPS:CAL_STEPS,faceOnly:!!faceOnly,k:0,rest:null,acc:[],t0:performance.now(),res:{ls:{},rs:{},dp:{},fb:{}},roll:null,cand:null,skipped:new Set(),base:null};
   $('#calOv').classList.add('on');$('#calCancel').textContent='Cancel';if(menu)menu.active=false;calShow();sfx('click.select');
   setTimeout(()=>{try{$('#calSkip').focus({preventScroll:true});}catch(_){}},50);
 }
@@ -662,18 +681,21 @@ function calClose(){$('#calOv').classList.remove('on');CALS=null;if(menu)menu.ac
 function calNext(skip){if(!CALS)return;if(skip)CALS.skipped.add(CALS.k);CALS.k++;CALS.cand=null;CALS.base=null;CALS.roll=null;sfx(skip?'click.down':'chime.good');calShow();}
 function calDone(){
   const r=CALS.res,have=g=>Object.keys(r[g]).length>0;
-  const cal={id:CALS.id||'',rest:CALS.rest||[]};for(const g of ['ls','rs','dp'])if(have(g))cal[g]=r[g];
-  if(have('fb'))cal.fb=[0,1,2,3].map(k=>r.fb[k]!=null?r.fb[k]:null);
+  const cal=CALS.faceOnly?{...(S.pad.cal||{}),id:CALS.id||''}:{id:CALS.id||'',rest:CALS.rest||[]};if(!CALS.faceOnly)for(const g of ['ls','rs','dp'])if(have(g))cal[g]=r[g];
+  if(have('fb')){cal.fb=[0,1,2,3].map(k=>r.fb[k]!=null?r.fb[k]:null);
+    // buttons bound to a face position (shift up / down, e-brake...) move with it, so they stay on the same spot
+    const old=(S.pad.cal&&S.pad.cal.fb)||[0,1,2,3],B=S.pad.binds;
+    for(const a in B){const k=old.indexOf(B[a]);if(k>=0&&cal.fb[k]!=null)B[a]=cal.fb[k];}}
   S.pad.cal=cal;save('Controller calibrated');if(window.GPPad)GPPad.reload();renderCal();
   const fmt=d=>!d?'<i>skipped</i>':d.btn!=null?'button '+d.btn:'axis '+d.axis+' ('+(d.v>(cal.rest[d.axis]||0)?'+':'−')+')';
   const rows=[['Left stick',r.ls],['Right stick',r.rs],['D-pad',r.dp]].map(([n,o])=>`<b>${n}</b><span>${['l','d','r','u'].map(k=>({l:'←',d:'↓',r:'→',u:'↑'})[k]+' '+fmt(o[k])).join(' · ')}</span>`).join('')+
-    `<b>Face</b><span>${['A ✕','B ○','X □','Y △'].map((n,k)=>n+' '+(r.fb[k]!=null?'button '+r.fb[k]:'<i>skipped</i>')).join(' · ')}</span>`;
-  $('#calTitle').innerHTML='Calibrated';$('#calSub').textContent='Steering, the camera and the menus now follow these.';
-  $('#calSum').innerHTML=rows;$('#calSum').hidden=false;calArt(null);
+    `<b>Face</b><span>${['Bottom','Right','Left','Top'].map((n,k)=>n+' '+(r.fb[k]!=null?'button '+r.fb[k]:'<i>skipped</i>')).join(' · ')}</span>`;
+  $('#calTitle').innerHTML='Calibrated';$('#calSub').textContent='Steering, the camera, shifting, the e-brake and the menus now follow these.';
+  $('#calSum').innerHTML=CALS.faceOnly?rows.slice(rows.indexOf('<b>Face</b>')):rows;renderPadBinds();$('#calSum').hidden=false;calArt(null);
   $('#calSkipCap').textContent='Done';$('#calCancel').textContent='Close';$('#calSkip').onclick=()=>{$('#calSkip').onclick=null;calClose();};
 }
 function calPoll(gp){
-  if(!CALS)return;const st=CAL_STEPS[CALS.k];if(!st)return;CALS.id=gp.id;
+  if(!CALS)return;const st=CALS.steps[CALS.k];if(!st)return;CALS.id=gp.id;
   const ax=[...gp.axes],P=gp.buttons.map(b=>b.pressed||b.value>.5),now=performance.now();
   if(st.k==='rest'){   // average the axes for ~0.9 s once nothing is pressed
     if(P.some(Boolean)){CALS.acc=[];CALS.t0=now;return;}
@@ -721,9 +743,10 @@ function calPoll(gp){
 function stickAxis(i){const r=CALS.res;return ['ls','rs'].some(g=>Object.values(r[g]).some(d=>d.axis===i));}
 function renderCal(){const c=S.pad.cal;$('#pCalState').textContent=c?'set':'not set';$('#pCalClear').hidden=!c;}
 $('#pCal').addEventListener('click',()=>{if(padIndex==null){save('Connect a controller and press any button first');return;}calOpen();});
+$('#pFace').addEventListener('click',()=>{if(padIndex==null){save('Connect a controller and press any button first');return;}calOpen(true);});
 $('#pCalClear').addEventListener('click',()=>{delete S.pad.cal;save('Calibration cleared');if(window.GPPad)GPPad.reload();renderCal();});
 $('#calSkip').addEventListener('click',()=>{if($('#calSkip').onclick)return;calNext(true);});
-$('#calRestart').addEventListener('click',()=>{calOpen();});
+$('#calRestart').addEventListener('click',()=>{calOpen(CALS&&CALS.faceOnly);});
 $('#calCancel').addEventListener('click',()=>{calClose();save();});
 addEventListener('keydown',e=>{if(CALS&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();calClose();}},true);
 // first time Controller is picked with a pad connected and no calibration: offer it straight away

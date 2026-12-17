@@ -86,7 +86,7 @@
     let g;try{g=Array.from(navigator.getGamepads?.()||[]).find(p=>p?.connected);}catch{}
     if(g&&!document.hidden){
       const p=i=>!!g.buttons[i]?.pressed;
-      const current=[p(0)||p(9),p(1),p(12)||p(14)||g.axes[0]<-.6||g.axes[1]<-.6,p(13)||p(15)||g.axes[0]>.6||g.axes[1]>.6];
+      const M=window.GPPad&&GPPad.menu?GPPad.menu():{ok:0,back:1},current=[p(M.ok)||p(9),p(M.back),p(12)||p(14)||g.axes[0]<-.6||g.axes[1]<-.6,p(13)||p(15)||g.axes[0]>.6||g.axes[1]>.6];
       if(old&&device===g.index){if(current[2]&&!old[2])move(-1);if(current[3]&&!old[3])move(1);if(current[1]&&!old[1])$('next').click();else if(current[0]&&!old[0])(actions.includes(document.activeElement)?document.activeElement:$('again')).click();}
       old=current;device=g.index;
     }else{old=null;device=null;}

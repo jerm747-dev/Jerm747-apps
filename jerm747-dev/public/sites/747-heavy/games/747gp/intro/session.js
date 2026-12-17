@@ -78,7 +78,40 @@ window.GPPad = (() => {
   // face buttons: cal.fb = physical index for each standard slot [bottom, right, left, top] (A B X Y / ✕ ○ □ △)
   function phys(i) { const c = load(), f = c && c.fb; return f && i >= 0 && i <= 3 && f[i] != null ? f[i] : i; }
   function std(i) { const c = load(), f = c && c.fb; const k = f ? f.indexOf(i) : -1; return k >= 0 ? k : i; }   // physical → slot
-  return {stick, dpad, phys, std, get cal() { return load(); }, reload() { at = 0; return load(); }};
+  // ---- button names and menu buttons (controls.html > Controller > Button labels / Menu confirm, 2026-12-17) ----
+  // pad.layout: auto | xbox | playstation | nintendo (Switch, Retroid and most handhelds: B bottom, A right, Y left, X top)
+  // pad.menu:   auto | bottom | right. Auto confirms with A wherever the layout puts it: bottom on Xbox / PlayStation,
+  //             right on Nintendo-style pads. Back is the other one of the two.
+  const LAYOUTS = {
+    xbox: {name: 'Xbox', face: ['A', 'B', 'X', 'Y'], btn: {4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT', 8: 'View', 9: 'Menu', 10: 'L stick', 11: 'R stick', 16: 'Guide'}},
+    playstation: {name: 'PlayStation', face: ['✕', '○', '□', '△'], btn: {4: 'L1', 5: 'R1', 6: 'L2', 7: 'R2', 8: 'Create', 9: 'Options', 10: 'L3', 11: 'R3', 16: 'PS', 17: 'Touch pad'}},
+    nintendo: {name: 'Nintendo · Retroid', face: ['B', 'A', 'Y', 'X'], btn: {4: 'L', 5: 'R', 6: 'ZL', 7: 'ZR', 8: '−', 9: '+', 10: 'L stick', 11: 'R stick', 16: 'Home'}}
+  };
+  const DPAD = {12: 'D-pad ↑', 13: 'D-pad ↓', 14: 'D-pad ←', 15: 'D-pad →'};
+  let padId = '', idAt = 0;
+  function currentId() {
+    const now = Date.now(); if (now - idAt < 1000) return padId; idAt = now;
+    try { const g = Array.from(navigator.getGamepads?.() || []).find(p => p?.connected); if (g) padId = g.id || ''; } catch {}
+    return padId;
+  }
+  function guess(id) {
+    if (/playstation|dualshock|dualsense|054c|sony/i.test(id)) return 'playstation';
+    if (/nintendo|switch|pro controller|joy-?con|057e|retroid|ayn|odin|anbernic/i.test(id)) return 'nintendo';
+    return 'xbox';
+  }
+  function prefs() { try { const c = JSON.parse(localStorage.getItem('heavy-gp747.controls.v1') || 'null'); return (c && c.pad) || {}; } catch { return {}; } }
+  function layout() { const p = prefs(); return LAYOUTS[p.layout] ? p.layout : guess(currentId()); }
+  function menuSide() { const p = prefs(); return p.menu === 'bottom' || p.menu === 'right' ? p.menu : (layout() === 'nintendo' ? 'right' : 'bottom'); }
+  function menu() { const r = menuSide() === 'right'; return {ok: phys(r ? 1 : 0), back: phys(r ? 0 : 1)}; }
+  function faceName(slot, lay) { return LAYOUTS[lay || layout()].face[slot]; }
+  function label(i, lay) {   // physical button → the name printed on this controller
+    if (i == null) return '—';
+    const L = LAYOUTS[lay || layout()], f = std(i);
+    if (f <= 3 && (i <= 3 || f !== i)) return L.face[f];
+    return L.btn[i] || DPAD[i] || 'Button ' + i;
+  }
+  return {stick, dpad, phys, std, layout, guess, menu, menuSide, faceName, label, LAYOUTS, get id() { return currentId(); },
+    get cal() { return load(); }, reload() { at = 0; idAt = 0; return load(); }};
 })();
 
 // Menu navigation responds to new presses. Holding Start through a page transition
@@ -92,10 +125,10 @@ window.watchMenuPad = function (onAction) {
     let pad;
     try { pad = Array.from(navigator.getGamepads?.() || []).find(p => p?.connected); } catch {}
     if (pad && !document.hidden) {
-      const pressed = i => !!pad.buttons[i]?.pressed;
+      const pressed = i => !!pad.buttons[i]?.pressed, M = GPPad.menu();
       const st = GPPad.stick(pad, 'ls') || [pad.axes[0] || 0, pad.axes[1] || 0];
       const buttons = {
-        back: pressed(GPPad.phys(1)), confirm: pressed(GPPad.phys(0)), start: pressed(9),
+        back: pressed(M.back), confirm: pressed(M.ok), start: pressed(9),
         up: GPPad.dpad(pad, 'u') || st[1] < -.6, down: GPPad.dpad(pad, 'd') || st[1] > .6,
         left: GPPad.dpad(pad, 'l') || st[0] < -.6, right: GPPad.dpad(pad, 'r') || st[0] > .6,
         lb: pressed(4), rb: pressed(5), y: pressed(GPPad.phys(3))
