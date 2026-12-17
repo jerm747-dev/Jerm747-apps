@@ -23,6 +23,8 @@
 <script defer src="ui/pad-nav.js?v=1"></script>
 <script defer src="intro/launch.js?v=open10"></script>
 <style>
+/* the TAP ANYWHERE · FULL SCREEN cue (ui/screen-turn.js) sits above Play with sound, not on it */
+html #gpFsCue{bottom:calc(max(5%,env(safe-area-inset-bottom)) + 56px)}
 #hearIntro{position:absolute;right:max(4%,env(safe-area-inset-right));bottom:max(5%,env(safe-area-inset-bottom));background:#090909aa;border:1px solid #ffffff45;color:#eee;font:600 11px Barlow,sans-serif;text-transform:uppercase;letter-spacing:.12em;padding:13px 15px;border-radius:3px}
 /* menu plates on the intro */
 .title-block .gp-start{width:clamp(220px,25vw,360px);margin-top:clamp(18px,3.4vh,34px)}
