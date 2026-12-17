@@ -3,40 +3,90 @@
 @font-face{font-family:HudNum;src:url(fonts/saira-condensed-latin-500-normal.woff2) format('woff2');font-weight:500;font-display:swap}
 @font-face{font-family:HudLabel;src:url(fonts/chakra-petch-latin-500-italic.woff2) format('woff2');font-weight:500;font-style:italic;font-display:swap}
 body #hud,body.wheel-on #hud{display:none!important}
-:root{--raceBox:rgba(8,9,10,.14);--raceM:clamp(8px,1.6vmin,18px);--raceL:clamp(9px,1.3vmin,14px);--raceQuick:44px}
-body #strip,body.wheel-on #strip{display:block;position:fixed;inset:0;width:auto;transform:none;border:0;padding:0;
-  border-radius:0;background:none;box-shadow:none;pointer-events:none}
-.raceGlass{position:absolute;transform:skewX(-4deg);background:var(--raceBox);border:1px solid;
-  border-color:#ffffff29 #0005 #0008 #ffffff14;color:#fff8ed;text-shadow:0 1px 2px #000b;font-variant-numeric:tabular-nums}
-#strip span{display:inline;color:#e5e3dd;font:italic 500 var(--raceL)/1.25 HudLabel,Arial,sans-serif;letter-spacing:.045em;text-transform:uppercase}
-#strip b{display:inline;color:#f4f4f2;font:500 clamp(15px,3vmin,28px)/1 HudNum,Arial,sans-serif;letter-spacing:0}
-#strip .raceTimes{left:calc(var(--raceM) + env(safe-area-inset-left));top:calc(var(--raceM) + env(safe-area-inset-top));
-  display:grid;grid-template-columns:auto minmax(5.4ch,auto);column-gap:8px;row-gap:3px;align-items:baseline;padding:5px 8px}
-#strip .raceTimes b{min-width:5.5ch;white-space:nowrap;text-align:right}
-#strip .raceSpeed,#strip .raceRpm{right:calc(var(--raceM) + env(safe-area-inset-right) + 108px)}
-#strip .raceSpeed{top:calc(var(--raceM) + env(safe-area-inset-top) + 16px);min-width:77px;padding:3px 6px;text-align:right}
-#strip .raceSpeed div{padding:0;display:flex;gap:5px;justify-content:flex-end;align-items:baseline;background:none;border-radius:0}
-#strip #sSpd{font-size:clamp(27px,5.65vmin,60px);min-width:3ch}#strip #sGear{font:italic 500 clamp(16px,3.3vmin,34px)/1 HudLabel,Arial,sans-serif;min-width:1.15ch}
-#strip .raceRpm{top:calc(var(--raceM) + env(safe-area-inset-top));width:77px;height:11px;padding:2px;display:flex;isolation:isolate}
-.raceRpm:before{content:"";position:absolute;z-index:-1;inset:2px;background:linear-gradient(90deg,#219b77 60%,#ed9e32 80%,#e34d4c 95%);clip-path:inset(0 calc(100% - var(--shift,0%)) 0 0)}
+:root{--raceBox:rgba(11,17,24,.48);--raceLine:1px solid #ffffff35;--raceM:clamp(7px,1.6vmin,16px);
+  --raceL:clamp(9px,1.35vmin,13px);--raceNum:clamp(14px,2.5vmin,21px)}
+/* Each column flows independently. Lap history can grow without pushing the instruments. */
+#strip{position:fixed;inset:calc(var(--raceM) + env(safe-area-inset-top)) calc(var(--raceM) + env(safe-area-inset-right)) auto calc(var(--raceM) + env(safe-area-inset-left));
+  z-index:4;pointer-events:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:5px;
+  color:#fff;text-shadow:0 1px 3px #000a;font-variant-numeric:tabular-nums;container-type:inline-size}
+#strip>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.timingGroup{width:clamp(96px,28cqw,138px)}
+.driveGroup{width:clamp(74px,22cqw,108px);align-items:stretch}
+.actionGroup{justify-self:end;align-items:end;width:clamp(110px,34cqw,138px)}
+#strip :is(.raceGlass,#mini,#corner,#posHud,#lapClock),#raceTools button,body.pro-touch #ebBtn,body.pro-touch #ctlCam{
+  background:var(--raceBox);border:var(--raceLine);box-shadow:inset 0 1px #ffffff0a;border-radius:7px;
+  position:static;transform:none;clip-path:none;color:#fff;box-sizing:border-box}
+#strip .raceTimes{display:grid;grid-template-columns:auto 1fr;align-items:center;padding:5px 7px;gap:2px 4px}
+#strip :is(.raceTimes,.raceSpeed) span,#strip #lapClock :is(b,strong),#strip #corner,#strip #posHud small{
+  font:italic 500 var(--raceL)/1.15 HudLabel,Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:#e1e7ed}
+#strip :is(.raceTimes,.raceSpeed) b,#strip #posHud b{font:500 var(--raceNum)/1 HudNum,Arial,sans-serif;text-align:right;white-space:nowrap}
+#strip #mini{width:100%;height:auto;aspect-ratio:1.45;display:block}
+#strip .dial{padding:5px 6px}
+#strip .raceSpeed>div{display:flex;justify-content:space-between;align-items:baseline;gap:3px}
+#strip #sSpd{font-size:clamp(26px,5vmin,42px)}
+#strip #sGear,#strip #posHud b{font-size:clamp(18px,3.4vmin,28px)}
+#strip #sGear{color:#ffc16a}
+#strip .raceRpm{position:relative;display:flex;height:6px;margin-bottom:3px;isolation:isolate}
+.raceRpm:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,#219b77 60%,#ed9e32 80%,#e34d4c 95%);clip-path:inset(0 calc(100% - var(--shift,0%)) 0 0)}
 .raceRpm i{flex:1;border-right:1px solid #ebebeb5c;background:#9da1a122}
-#raceCtl,#raceView,body #pauseBtn,body #menuBtn,body #muteBtn,body #fsBtn{
-  background:#101214ad;background-image:none;border:1px solid #ffffff65;border-radius:6px;
-  color:#fff8ed;box-shadow:none;clip-path:none;margin:0;min-width:0;font:700 10px system-ui;text-transform:uppercase;position:fixed;z-index:6}
-#raceCtl,#raceView{width:var(--raceQuick);height:var(--raceQuick);cursor:pointer}
-#raceCtl,body #pauseBtn{top:calc(var(--raceM) + env(safe-area-inset-top))!important}
-#raceCtl{right:calc(var(--raceM) + env(safe-area-inset-right) + 52px)}
-body #pauseBtn{right:calc(var(--raceM) + env(safe-area-inset-right))!important;width:44px;height:44px;font-size:17px;color:#ffc16a}
-#raceView,body #menuBtn,body #muteBtn,body #fsBtn{top:calc(var(--raceM) + env(safe-area-inset-top) + 61px)!important;width:44px;height:35px}
-body #menuBtn{right:calc(var(--raceM) + env(safe-area-inset-right))!important}
-#raceView{right:calc(var(--raceM) + env(safe-area-inset-right) + 52px)}
-body #muteBtn{right:calc(var(--raceM) + env(safe-area-inset-right) + 104px)!important;font-size:13px}
-body #fsBtn{right:calc(var(--raceM) + env(safe-area-inset-right) + 156px)!important;font-size:16px}
-body #menu{top:calc(109px + env(safe-area-inset-top))!important}
-body #mini,body.wheel-on #mini{top:calc(var(--raceM) + env(safe-area-inset-top) + 90px);width:clamp(76px,24vmin,142px);height:clamp(58px,17vmin,104px);opacity:.85}
-body #posHud{top:calc(110px + env(safe-area-inset-top));left:auto;right:var(--raceM);transform:none;background:#16181c45}
-body #corner{top:calc(135px + env(safe-area-inset-top));background:var(--raceBox)}
+#strip #posHud{padding:3px;justify-content:center;align-items:center;gap:5px}
+#strip #posHud i{height:12px;width:2px;margin:0;background:#ffc16a}
+#strip #corner{padding:4px;text-align:center;white-space:normal;overflow-wrap:anywhere}
+#strip #lapClock{width:100%;position:relative;inset:auto;padding:4px 6px;font:500 clamp(12px,2vmin,17px)/1.15 HudNum,Arial,sans-serif}
+#strip #lapClock li{gap:3px}
+#strip #lapClock li b{min-width:15px}
+#strip #lapClock strong{right:0;top:calc(100% + 3px);color:#10141a;background:#88dcff;border-radius:4px;text-shadow:none}
+#strip #lapClock header b{color:inherit}
+#raceTools{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;pointer-events:auto}
+#raceTools button,body.pro-touch #ebBtn,body.pro-touch #ctlCam{font:700 clamp(9px,1.45vmin,12px)/1 system-ui;
+  letter-spacing:.025em;text-transform:uppercase;touch-action:manipulation;cursor:pointer;text-shadow:0 1px 2px #0008}
+#raceTools button{height:clamp(36px,9vmin,44px);width:auto;min-width:0;padding:0;display:flex;align-items:center;justify-content:center}
+#raceTools #raceCtl{grid-column:span 2}
+#raceTools svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#raceTools #muteBtn.off{color:#ffc16a;opacity:1}
+#raceTools [aria-pressed=true] :is(.soundOff,.expand),#raceTools [aria-pressed=false] :is(.soundOn,.shrink){display:none}
+#raceTools button:is(:active,:focus-visible),body.pro-touch #ebBtn.on,body.pro-touch #ctlCam:active{background:#ffc16a;color:#111;text-shadow:none}
+#raceTools #menuBtn i{background:currentColor;width:16px}
+body.pro-touch #ebBtn{min-height:34px;color:#ffd6cc;border-color:#ff998370;background:#361d20a6}
+body.pro-touch #ctlCam{position:fixed}
+body #volPop{right:calc(var(--raceM) + env(safe-area-inset-right));top:calc(108px + env(safe-area-inset-top))}
 body #wheelBtn,body #touchStyleBtn{display:none!important}
+/* A recessed 36x15 key inside a larger, independent hit target. */
+body #pauseBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(3px + env(safe-area-inset-bottom));right:auto;
+  width:48px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0;z-index:5;touch-action:manipulation;cursor:pointer}
+#pauseBtn::before,#pauseBtn::after{content:"";grid-area:1/1}
+#pauseBtn::before{width:36px;height:15px;border-radius:12px;background:#10151dd9;border:1px solid #ffffff63;box-shadow:0 2px 3px #0007,inset 0 2px 3px #0009}
+#pauseBtn::after{width:4px;height:8px;border-inline:3px solid #ffc16a;box-sizing:content-box}
+#pauseBtn:active::before{background:#484b50}
+body:is(.rs-intro,.rs-loading,.finished,.paused) :is(#strip,#pauseBtn,#ctlCam){visibility:hidden!important}
+body.pp-deck #raceTools :is(#muteBtn,#fsBtn,#raceView){display:none}
+body.pp-deck #strip{inset:4px 4px auto}
+body.pp-deck #strip .actionGroup{width:100px}
+body.pp-deck #strip #lapClock li:not(:last-child){display:none}
+body.race-sim:not(.pp-deck) #strip .dial{position:fixed;bottom:calc(54px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:96px}
+@media(max-width:600px){
+  body.race-sim:not(.pp-deck):not(.no-touch) #strip .dial{position:static;width:auto;transform:none}
+}
+@container (min-width:600px){
+  #strip .timingGroup{flex-direction:row;width:auto;align-items:start}
+  #strip .raceTimes{width:clamp(105px,15cqw,142px)}
+  #strip #mini{width:clamp(90px,14cqw,136px)}
+  #strip .actionGroup{width:clamp(220px,30cqw,280px)}
+  #strip #raceTools{grid-template-columns:1.6fr repeat(4,1fr)}
+  #strip #raceTools #raceCtl{grid-column:auto}
+  #strip #lapClock{width:clamp(132px,18cqw,175px)}
+}
+@container (max-width:345px){
+  #strip .raceTimes{padding:4px;gap:2px}
+  #strip .actionGroup{width:104px}
+  #strip #lapClock{padding:3px}
+  #strip #raceTools{gap:2px}
+}
+@media(max-height:450px){
+  #strip #lapClock li:not(:last-child){display:none}
+  #strip #lapClock strong{position:static;display:block;margin-top:2px;text-align:center}
+  #strip #lapClock strong[hidden]{display:none}
+}
 
 body.pro-touch #joyPanel #joy{width:var(--J);height:var(--J);background:none;box-shadow:none;touch-action:none}
 body.pro-touch #joyPanel #joy:before,body.pro-touch #joyPanel #knob,body.pro-touch #joyPanel #steerBar,
@@ -52,12 +102,10 @@ body.pro-touch #btnPanel #brake::before{background:#ed59575e}
 body.pro-touch #btnPanel :is(#gas,#brake)::after{content:attr(data-pressure);inset:9px 0 auto;text-align:center;
   font:500 clamp(17px,4vmin,28px)/1 HudNum,Arial,sans-serif;text-shadow:0 1px 2px #000}
 body.pro-touch:not(.pstack):not(.gp-placed) #joyPanel{bottom:calc(24px + env(safe-area-inset-bottom))}
-body.pp-deck #raceView,body.rs-intro :is(#raceView,#raceCtl),body.rs-loading :is(#raceView,#raceCtl),body.finished :is(#raceView,#raceCtl),body.paused :is(#raceView,#raceCtl){display:none}
-body.pp-deck #raceCtl{right:4px}
-body.pp-deck #strip :is(.raceSpeed,.raceRpm){right:54px}
-body.pp-deck #mini{top:80px;width:88px;height:66px}
-body.race-sim #strip .raceRpm{right:auto;left:50%;transform:translateX(-50%) skewX(-4deg)}
-body.race-sim #strip .raceSpeed{top:auto;right:auto;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) skewX(-4deg)}
-@media (orientation:portrait){body.race-sim:not(.pp-deck):not(.no-touch) #strip .raceSpeed{bottom:calc(clamp(125px,38vmin,260px) + 72px + env(safe-area-inset-bottom))}}
 body #err a{color:#ffe0a0;text-decoration:underline}
-@media(max-width:360px){body #fsBtn,body #muteBtn{top:calc(var(--raceM) + env(safe-area-inset-top) + 98px)!important}:root{--raceQuick:40px}#strip .raceTimes{padding:4px 5px;column-gap:4px}#strip .raceSpeed,#strip .raceRpm{right:100px}}
+/* Leave room for manual shifting on short landscape displays. */
+@media (orientation:landscape) and (max-height:380px){
+  #strip #lapClock footer{display:none}
+  #strip #lapClock strong{position:absolute;top:0;right:100%;margin:0 4px 0 0}
+  body.manual:not(.gp-placed) #strip #lapClock header{display:none}
+}

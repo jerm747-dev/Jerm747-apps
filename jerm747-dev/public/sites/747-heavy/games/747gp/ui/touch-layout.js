@@ -11,10 +11,12 @@ function gpTouchLayout(W,H,t={},orientation=W>=H?'landscape':'portrait'){
   const cam=Math.max(46,.11*short*scale);
   const steer=t.steering==='slide'?[.34*short*scale,Math.max(46,.08*short*scale)]:[j,j];
   const sizes={gas:[w,h],brake:[w,h],steer,cam:[cam,cam]};
+  const pedalInset=(stack?w:2*w+gap)>W/2-40?52:edge;
+  const steerInset=steer[0]>W/2-40?52:24;
   const defaults={
-    steer:[edge+steer[0]/2,H-24-steer[1]/2],
-    gas:[W-edge-w/2,H-edge-h/2-(stack?h+gap:0)],
-    brake:[W-edge-w/2-(stack?0:w+gap),H-edge-h/2],
+    steer:[edge+steer[0]/2,H-steerInset-steer[1]/2],
+    gas:[W-edge-w/2,H-pedalInset-h/2-(stack?h+gap:0)],
+    brake:[W-edge-w/2-(stack?0:w+gap),H-pedalInset-h/2],
     cam:[edge+cam/2,H*.46]
   };
   function pos(id){
@@ -23,8 +25,11 @@ function gpTouchLayout(W,H,t={},orientation=W>=H?'landscape':'portrait'){
     const r=saved?.r||0, angle=r*Math.PI/180;
     const c=Math.abs(Math.cos(angle)),s=Math.abs(Math.sin(angle));
     const fit=(p,span,extent)=>Math.max(extent/2,Math.min(span-extent/2,p))*100/span;
-    return {x:fit(saved?.x!=null?saved.x*W/100:x,W,a*c+b*s),
-            y:fit(saved?.y!=null?saved.y*H/100:y,H,a*s+b*c),r};
+    const width=a*c+b*s,height=a*s+b*c;
+    const cx=fit(saved?.x!=null?saved.x*W/100:x,W,width);
+    const cy=fit(saved?.y!=null?saved.y*H/100:y,H,height);
+    const overPause=Math.abs(cx*W/100-W/2)<width/2+26;
+    return {x:cx,y:overPause?Math.min(cy,100*(H-52-height/2)/H):cy,r};
   }
   return {sizes,pos};
 }
