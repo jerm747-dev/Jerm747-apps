@@ -13,7 +13,7 @@ body #hud,body.wheel-on #hud{display:none!important}
 .timingGroup{width:clamp(96px,28cqw,138px)}
 .driveGroup{width:clamp(74px,22cqw,108px);align-items:stretch}
 .actionGroup{justify-self:end;align-items:end;width:clamp(110px,34cqw,138px)}
-#strip :is(.raceGlass,#mini,#corner,#posHud,#lapClock),#raceTools button,body.pro-touch #ebBtn,body.pro-touch #ctlCam{
+#strip :is(.raceGlass,#mini,#corner,#posHud,#lapClock),#raceTools button,body.pro-touch #ctlCam{
   background:var(--raceBox);border:var(--raceLine);box-shadow:inset 0 1px #ffffff0a;border-radius:7px;
   position:static;transform:none;clip-path:none;color:#fff;box-sizing:border-box}
 #strip .raceTimes{display:grid;grid-template-columns:auto 1fr;align-items:center;padding:5px 7px;gap:2px 4px}
@@ -40,17 +40,19 @@ body #hud,body.wheel-on #hud{display:none!important}
 #strip #lapClock li b{min-width:15px}
 #strip #lapClock strong{right:0;top:calc(100% + 3px);color:#10141a;background:#88dcff;border-radius:4px;text-shadow:none}
 #strip #lapClock header b{color:inherit}
-#raceTools{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;pointer-events:auto}
-#raceTools button,body.pro-touch #ebBtn,body.pro-touch #ctlCam{font:700 clamp(9px,1.45vmin,12px)/1 system-ui;
-  letter-spacing:.025em;text-transform:uppercase;touch-action:manipulation;cursor:pointer;text-shadow:0 1px 2px #0008}
-#raceTools button{height:clamp(36px,9vmin,44px);width:auto;min-width:0;padding:0;display:flex;align-items:center;justify-content:center}
-#raceTools #raceCtl{grid-column:span 2}
-#raceTools svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+/* 2026-12-17: the toolbar speaks the HUD's type (HudLabel, same size as LAP / BRK / STEER) and sits a little lower */
+#raceTools{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;pointer-events:auto}
+#raceTools button,body.pro-touch #ctlCam{font:italic 500 var(--raceL)/1 HudLabel,Arial,sans-serif;
+  letter-spacing:.04em;text-transform:uppercase;touch-action:manipulation;cursor:pointer;color:#e1e7ed;text-shadow:0 1px 2px #0008}
+#raceTools button{height:clamp(30px,7.2vmin,38px);width:auto;min-width:0;padding:0;display:flex;align-items:center;justify-content:center}
+#raceTools #raceCtl{grid-column:span 3}
+#raceTools svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#raceTools #turnTool:not([data-turn=landscape]) .tLand,#raceTools #turnTool:not([data-turn=portrait]) .tPort,#raceTools #turnTool:not([data-turn=auto]) .tAuto{display:none}
+#raceTools #turnTool[hidden]{display:none}
 #raceTools #muteBtn.off{color:#ffc16a;opacity:1}
 #raceTools [aria-pressed=true] :is(.soundOff,.expand),#raceTools [aria-pressed=false] :is(.soundOn,.shrink){display:none}
-#raceTools button:is(:active,:focus-visible),body.pro-touch #ebBtn.on,body.pro-touch #ctlCam:active{background:#ffc16a;color:#111;text-shadow:none}
+#raceTools button:is(:active,:focus-visible),body.pro-touch #ctlCam:active{background:#ffc16a;color:#111;text-shadow:none}
 #raceTools #menuBtn i{background:currentColor;width:16px}
-body.pro-touch #ebBtn{min-height:34px;color:#ffd6cc;border-color:#ff998370;background:#361d20a6}
 body.pro-touch #ctlCam{position:fixed}
 body #volPop{right:calc(var(--raceM) + env(safe-area-inset-right));top:calc(108px + env(safe-area-inset-top))}
 body #wheelBtn,body #touchStyleBtn{display:none!important}
@@ -70,8 +72,8 @@ body.race-sim:not(.pp-deck) #strip .dial{position:fixed;bottom:calc(54px + env(s
   #strip .timingGroup{flex-direction:row;width:auto;align-items:start}
   #strip .raceTimes{width:clamp(105px,15cqw,142px)}
   #strip #mini{width:clamp(90px,14cqw,136px)}
-  #strip .actionGroup{width:clamp(220px,30cqw,280px)}
-  #strip #raceTools{grid-template-columns:1.6fr repeat(4,1fr)}
+  #strip .actionGroup{width:clamp(250px,34cqw,320px)}
+  #strip #raceTools{grid-template-columns:1.6fr repeat(5,1fr)}
   #strip #raceTools #raceCtl{grid-column:auto}
   #strip #lapClock{width:clamp(132px,18cqw,175px)}
 }
@@ -90,12 +92,18 @@ body.race-sim:not(.pp-deck) #strip .dial{position:fixed;bottom:calc(54px + env(s
 body.pro-touch #joyPanel #joy{width:var(--J);height:var(--J);background:none;box-shadow:none;touch-action:none}
 body.pro-touch #joyPanel #joy:before,body.pro-touch #joyPanel #knob,body.pro-touch #joyPanel #steerBar,
 body.pro-touch #joyPanel .label,body.pro-touch #btnPanel #meters,body.pro-touch #btnPanel>.label{display:none}
-.gp-stick{display:block;width:100%;height:100%;opacity:.84;filter:drop-shadow(0 2px 3px #0006);pointer-events:none;transition:transform .14s ease-out}
+.gp-stick{display:block;width:100%;height:100%;opacity:1;pointer-events:none;transition:transform .14s ease-out}
 #joy:active .gp-stick{transition:none;opacity:1}
 body.pro-touch #joyPanel{height:var(--J)!important;width:var(--J);padding:0;border:0;background:none}
 body.pro-touch #btnPanel{background:none;border:0;padding:0;gap:8px}
-body.pro-touch .pedalRow{gap:8px}
+body.pro-touch .pedalRow{gap:6px}
 body.pro-touch #btnPanel :is(#gas,#brake){border-radius:12px;background:#0a0a0a55;box-shadow:inset 0 0 0 1px #ffffff20;color:#fff8ed}
+/* e-brake lever + REV: the same see-through glass as the pedals, no coloured outline */
+body.pro-touch #btnPanel :is(#ebBtn,#revBtn){border:0;border-radius:12px;background:#0a0a0a55;box-shadow:inset 0 0 0 1px #ffffff20;color:#fff8ed;
+  font:700 clamp(9px,2.4vmin,12px)/1 'Titillium Web',sans-serif;letter-spacing:2px;text-shadow:0 1px 2px #000}
+body.pro-touch #btnPanel #revBtn{font:500 clamp(15px,3.6vmin,22px)/1 HudNum,Arial,sans-serif;color:#ffc16a;letter-spacing:0}
+body.pro-touch #btnPanel #ebBtn.on{background:#ed59577a;box-shadow:inset 0 0 0 1px #fff6}
+body.pro-touch #btnPanel #revBtn.on{background:#efab517a;color:#fff;box-shadow:inset 0 0 0 1px #fff6}
 body.pro-touch #btnPanel :is(#gas,#brake)::before{background:#efab515e;box-shadow:inset 0 1px #fff6;}
 body.pro-touch #btnPanel #brake::before{background:#ed59575e}
 body.pro-touch #btnPanel :is(#gas,#brake)::after{content:attr(data-pressure);inset:9px 0 auto;text-align:center;
@@ -117,7 +125,7 @@ body.pp-deck #raceTools{grid-template-columns:minmax(0,1fr) 34px 34px;gap:3px}
 body.pp-deck #raceTools button{height:34px;font-size:9px}
 body.pp-deck #raceTools #raceCtl{grid-column:auto}
 body.pp-deck #raceTools #menuBtn{order:1}
-body.pp-deck #raceTools :is(#muteBtn,#raceView){display:none}
+body.pp-deck #raceTools :is(#muteBtn,#raceView,#turnTool){display:none}
 body.pp-deck #strip #lapClock{width:100%;font-size:12px}
 body.pp-deck #strip #lapClock strong{position:static;display:block;margin-top:3px;text-align:center}
 body.pp-deck #strip #lapClock strong[hidden]{display:none}
