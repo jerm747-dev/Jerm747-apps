@@ -127,6 +127,7 @@ document.getElementById('session-label').textContent = (GPLaunch.mode === 'arcad
 <script src="vendor/three-r128.min.js"></script>
 <script src="cars/vehicle-kit.js?v=1"></script>
 <script src="cars/assembled-car.js?v=2"></script>
+<script src="showroom-repairs.js?v=1"></script>
 <script>
 (function(){
 if(!window.THREE){document.getElementById('hint').textContent='3D LIBRARY BLOCKED';return}
@@ -235,7 +236,10 @@ async function assemble(kind){
    const kit=GPVehicleKit.modelE(studio),root=new THREE.Group();
    built={root,...kit.build(root,await kit.load())};
  }else{
-   built=GPAssembledCar.build(await GPAssembledCar.load(id,studio),studio);
+   const loaded=await GPAssembledCar.load(id,studio);
+   window.GPShowroomRepairs?.prepare(loaded);
+   built=GPAssembledCar.build(loaded,studio);
+   window.GPShowroomRepairs?.finish(loaded,built.root);
  }
  built.cabin.update(0,true);
  const root=built.root;
