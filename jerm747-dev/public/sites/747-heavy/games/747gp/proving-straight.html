@@ -384,6 +384,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 <script src="visuals/stand-crowd.js?v=1332"></script>
 <script src="visuals/sky.js?v=20261216b"></script>
 <script src="ui/pocket-deck.js?v=8"></script>
+<script src="ui/pad-binds.js?v=1"></script>
 <script src="sound/spatial.js?v=1"></script>
 <script src="ui/pause.js?v=1"></script>
 <script src="ui/keys-card.js?v=1"></script>
@@ -417,7 +418,7 @@ if(['e','fang','talon','ss55','brb','pto','vipgt'].includes(QS.get('model')))SET
 const GEARBOX=(()=>{const t=QS.get('transmission')||(()=>{try{return localStorage.getItem('heavy-gp747trans');}catch(_){return null;}})();return t==='manual'?'manual':'auto';})();
 $('gearTip').textContent=GEARBOX==='manual'?'Manual · − / +':'Gears · Automatic';
 if(GEARBOX==='manual'){
-  $('shiftTip').textContent='Tap − to downshift or + to shift up beside the pedals. On a controller, use the left and right bumpers.';
+  $('shiftTip').textContent='Tap − to downshift or + to shift up beside the pedals. On a controller: top face button (Y / △) shifts up, left (X / □) shifts down, R1 is the e-brake. Change them on the Controls screen.';
 }else{
   $('shiftTip').textContent='The car shifts for you. Choose Manual on the Gearbox screen to show − and + beside the pedals.';
 }
@@ -945,7 +946,7 @@ const ASM={fang:'velvet-fang',talon:'midnight-talon',   // Rev A trucks: tools/7
 const ASM_H={parseGLB,parseStaticGLB,b64buf,loadScript,jetBlack:GPVisuals.jetBlack,DS2,v:1,state:()=>st,
   lights:()=>({beams:BEAMS??SET.sky==='golden'}),   // headlights: on at golden hour, L flips them
   drawScreen(ctx,w,h,prev){   // same read-out as the Model E cluster: rev bars, speed, units, gear
-    const neutral=st.v<.5&&st.gas<.02,gear=neutral?'N':String(st.gear),speed=spdTxt(st.v),units=SET.units==='kmh'?'KM/H':'MPH';
+    const neutral=GEARBOX!=='manual'&&st.v<.5&&st.gas<.02,gear=neutral?'N':String(st.gear),speed=spdTxt(st.v),units=SET.units==='kmh'?'KM/H':'MPH';
     const lo=st.gear>1?GEARS[st.gear-2]*.72:0,bars=Math.round(24*clamp(.16+.84*(st.v-lo)/(GEARS[st.gear-1]-lo),.16,1));
     const key=[speed,units,gear,bars].join('/');if(key===prev)return prev;
     ctx.fillStyle='#090d13';ctx.fillRect(0,0,w,h);
@@ -1065,7 +1066,7 @@ function resetRun(mode){
   if(mode==='chi'){run.started=true;showMsg('ROLLING','212 MPH · CHICANES IN 0.9 MI',1600);}else showMsg('READY','PRESS GAS TO GO',0);
 }
 function bodyPose(){const P=CH.pose();st.heave=P.y;st.pitch=-P.pitch;st.roll=-P.roll;}
-// Manual: you pick the gear (Z / X, PageDown / PageUp, LB / RB or the on-screen – / + buttons). Downshifts that would
+// Manual: you pick the gear (Z / X, PageDown / PageUp, pad top / left face buttons or the on-screen – / + buttons). Downshifts that would
 // over-rev are refused; the engine hits a limiter at the top of each gear and lugs when the gear is too tall.
 function shift(d){if(GEARBOX!=='manual')return;
   if(d>0&&st.gear<GEARS.length)st.gear++;
@@ -1086,6 +1087,7 @@ function step(dt,inp){
   if(!run.started){st.v=0;CH.step(dt,0,0,0,cornerS,cornerSurf);bodyPose();return;}
 
   const p=trk(st.s),k=p.k,v0=st.v;
+  if(GEARBOX==='manual'&&v0<1.5&&st.gear>1)st.gear=1;   // 2026-12-17 never stranded in a tall gear: a stop drops to 1st by itself
   // ---- longitudinal: forces at the tyres. Engine (partial throttle settles at a lower speed) and brakes ask; each axle's
   // grip (load × μ, from the springs) decides what it gets. ABS and traction control keep some grip back for steering;
   // the e-brake hits full force at once: fronts at the ABS limit with nothing kept back, rears locked and sliding.
@@ -1310,11 +1312,16 @@ function readInput(){
   let padSteer=0,padGas=0,padBrake=0;
   if(pad){const ax=pad.axes[0]||0;padSteer=Math.abs(ax)<0.08?0:Math.sign(ax)*Math.pow((Math.abs(ax)-0.08)/0.92,1.3);
     const bv=i=>pad.buttons[i]?(typeof pad.buttons[i].value==='number'?pad.buttons[i].value:(pad.buttons[i].pressed?1:0)):0;
-    padGas=Math.max(bv(7),bv(0));padBrake=Math.max(bv(6),bv(1));if(bv(2)>0.5)ebrake=true;   // X / Square = e-brake
+    // buttons from the Controls screen (ui/pad-binds.js): shift up top face button, down left, e-brake R1, camera View
+    const B=GPPadBinds.load(),FA=GPPadBinds.phys(0),FB=GPPadBinds.phys(1),FX=GPPadBinds.phys(2),FY=GPPadBinds.phys(3),dflt=B.gas===7&&B.brake===6;
+    const used=i=>['gas','brake','cam','up','down','ebrake','pause'].some(k=>B[k]===i&&!(GEARBOX!=='manual'&&(k==='up'||k==='down')));
+    padGas=Math.max(bv(B.gas),dflt?bv(FA):0);padBrake=Math.max(bv(B.brake),dflt?bv(FB):0);
+    if(bv(B.ebrake)>0.5||bv(10)>0.5||(GEARBOX!=='manual'&&!used(FX)&&bv(FX)>0.5))ebrake=true;   // automatic keeps X / Square as an extra e-brake
+    const hit=(k,i)=>{const on=!!(pad.buttons[i]&&pad.buttons[i].pressed);const n=on&&!padPrev[k];padPrev[k]=on;return n;};
     if(pad.buttons[14]&&pad.buttons[14].pressed)padSteer=-1;if(pad.buttons[15]&&pad.buttons[15].pressed)padSteer=1;
-    const start=pad.buttons[9]&&pad.buttons[9].pressed;if(start&&!padPrev.start)toggleMenu();padPrev.start=start;
-    const y=pad.buttons[3]&&pad.buttons[3].pressed;if(y&&!padPrev.y)cycleCam();padPrev.y=y;
-    const lb=pad.buttons[4]&&pad.buttons[4].pressed,rb=pad.buttons[5]&&pad.buttons[5].pressed;if(lb&&!padPrev.lb)shift(-1);if(rb&&!padPrev.rb)shift(1);padPrev.lb=lb;padPrev.rb=rb;
+    if(hit('start',B.pause))toggleMenu();
+    if(hit('cam',B.cam)||(GEARBOX!=='manual'&&!used(FY)&&hit('y',FY)))cycleCam();   // automatic keeps Y / △ as camera too
+    if(GEARBOX==='manual'){if(hit('up',B.up))shift(1);if(hit('down',B.down))shift(-1);}
     if(padSteer||padGas>0.02||padBrake>0.02){document.body.classList.add('pad');audioInit();}}
   const pk=POCKET&&POCKET.on?POCKET.input():null;
   if(pk){gas=Math.max(gas,pk.gas);brake=Math.max(brake,pk.brake);if(pk.ebrake)ebrake=true;}
@@ -1525,7 +1532,7 @@ function hud(dt){
   HS.g+=(gG-HS.g)*Math.min(1,dt*6);HS.pitch+=(CH.out.pitchDeg-HS.pitch)*Math.min(1,dt*5);HS.roll+=(Math.abs(CH.out.rollDeg)-HS.roll)*Math.min(1,dt*5);
   if(++hudTick%3)return;
   $('spd').textContent=spdTxt(st.v);$('unit').textContent=SET.units==='kmh'?'KM/H':'MPH';
-  $('gear').textContent=st.v<0.5&&gv<0.02?'N':st.gear;
+  $('gear').textContent=GEARBOX!=='manual'&&st.v<0.5&&gv<0.02?'N':st.gear;
   $('gTxt').textContent=(st.ebrake?'E-BRAKE ':mode==='coast'?'COAST ':mode==='gas'?'GAS ':'BRAKE ')+(Math.abs(HS.g)).toFixed(2);
   {const O=CH.out;CH.corners.forEach((c,i)=>{const e=tyreEls[i];e.style.height=clamp(c.Fz/(2*c.static),0,1)*100+'%';
      e.parentElement.className=((c.front?O.lockF:O.lockR)&&st.v>1?'lock':c.surf.id);});

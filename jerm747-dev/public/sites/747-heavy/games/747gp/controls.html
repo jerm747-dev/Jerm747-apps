@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="ui/pad-nav.css?v=1">
 <script src="ui/screen-turn.js?v=1"></script>
 <script src="intro/session.js?v=1128"></script>
+<script src="ui/pad-binds.js?v=1"></script>
 <script src="ui/gp-ui.js?v=1128"></script>
 <style>
 @font-face{font-family:Barlow;src:url(intro/Barlow-SemiBold.woff) format('woff');font-weight:600;font-display:swap}
@@ -311,16 +312,17 @@ const KB_PRESETS={
   wasd:{gas:['KeyW','ArrowUp'],brake:['KeyS','ArrowDown'],left:['KeyA','ArrowLeft'],right:['KeyD','ArrowRight'],cam:['KeyC','KeyV'],up:['KeyE','PageUp'],down:['KeyQ','PageDown'],pause:['KeyP','Escape']},
   arrows:{gas:['ArrowUp','KeyX'],brake:['ArrowDown','KeyZ'],left:['ArrowLeft',null],right:['ArrowRight',null],cam:['KeyC','KeyV'],up:['KeyS','PageUp'],down:['KeyA','PageDown'],pause:['KeyP','Escape']}
 };
-const PAD_DEFAULT={gas:7,brake:6,cam:8,up:5,down:4,pause:9};
+// controller defaults live in ui/pad-binds.js (shift up = top face button, down = left face button, e-brake = R1)
+const PAD_DEFAULT=GPPadBinds.defaults();
 const KB_ACTIONS=[['gas','Gas'],['brake','Brake'],['left','Steer left'],['right','Steer right'],['cam','Camera','Cycle views'],['up','Shift up','Manual gearbox'],['down','Shift down','Manual gearbox'],['pause','Pause']];
-const PAD_ACTIONS=[['gas','Gas','Analog on triggers'],['brake','Brake','Analog on triggers'],['cam','Camera','Cycle views'],['up','Shift up','Manual gearbox'],['down','Shift down','Manual gearbox'],['pause','Pause']];
+const PAD_ACTIONS=[['gas','Gas','Analog on triggers'],['brake','Brake','Analog on triggers'],['cam','Camera','Cycle views'],['up','Shift up','Manual gearbox'],['down','Shift down','Manual gearbox'],['ebrake','E-brake','Hold · L3 works too'],['pause','Pause']];
 const DEFAULTS={scheme:'touch',
   touch:{hand:'off',orientation:'landscape',steering:'stick',pedals:'side',size:100,opacity:90,haptics:true,layout:{landscape:{},portrait:{}}},
   keyboard:{binds:clone(KB_PRESETS.wasd),sens:60},
-  pad:{binds:clone(PAD_DEFAULT),steer:'both',deadzone:12,rumble:true,glyphs:'shapes'}};
+  pad:{binds:clone(PAD_DEFAULT),bindsV:GPPadBinds.V,steer:'both',deadzone:12,rumble:true,glyphs:'shapes'}};
 function merge(a,b){for(const k in b){const v=b[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&a[k]&&typeof a[k]==='object')merge(a[k],v);else a[k]=v;}return a;}
 let S=clone(DEFAULTS);
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S=merge(clone(DEFAULTS),s);else{if(localStorage.getItem('heavy-gp747pstack')==='1')S.touch.pedals='stack';}}catch(_){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){S=merge(clone(DEFAULTS),s);S.pad.binds=GPPadBinds.migrate(s.pad&&s.pad.binds,s.pad&&s.pad.bindsV);S.pad.bindsV=GPPadBinds.V;}else{if(localStorage.getItem('heavy-gp747pstack')==='1')S.touch.pedals='stack';}}catch(_){}
 let open=S.scheme, toastT=0;
 function save(msg){
   try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem('heavy-gp747pstack',S.touch.pedals==='stack'?'1':'0');}catch(_){}
@@ -582,7 +584,7 @@ function renderPadBinds(){const box=$('#padBinds');box.innerHTML='';
   $('#mGasName').textContent=bname(S.pad.binds.gas);$('#mBrakeName').textContent=bname(S.pad.binds.brake);
   svg.setAttribute('class',S.pad.glyphs);
 }
-$('#pReset').addEventListener('click',()=>{S.pad.binds=clone(PAD_DEFAULT);renderPadBinds();save('Buttons reset');});
+$('#pReset').addEventListener('click',()=>{S.pad.binds=GPPadBinds.defaults();S.pad.bindsV=GPPadBinds.V;renderPadBinds();save('Buttons reset');});
 $('#pRumbleTest').addEventListener('click',()=>{const gp=padIndex!=null&&navigator.getGamepads()[padIndex],a=gp&&gp.vibrationActuator;
   if(a&&a.playEffect){a.playEffect('dual-rumble',{duration:300,strongMagnitude:.7,weakMagnitude:.4}).catch(()=>{});save('Rumble sent');}else save(gp?'No rumble on this controller':'Connect a controller first');});
 function status(gp){const s=$('#padStatus');s.classList.toggle('on',!!gp);
