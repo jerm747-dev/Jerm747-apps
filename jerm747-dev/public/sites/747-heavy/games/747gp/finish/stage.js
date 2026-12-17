@@ -61,9 +61,7 @@
           const H={...GPVehicleKit.parsers(renderer.capabilities.getMaxAnisotropy()),DS2:T.DoubleSide,jetBlack:GPVisuals.jetBlack,v:1,
             state:()=>({v:0,brake:0,steer:0}),lights:()=>({beams:false})};
           const x=await GPAssembledCar.load(id,H);
-          window.GPShowroomRepairs?.prepare(x);
           const built=GPAssembledCar.build(x,H),root=built.root;
-          window.GPShowroomRepairs?.finish(x,root);
           built.cabin.update(0,true);
           const b=silhouette(root),center=b.getCenter(new T.Vector3()),length=b.max.z-b.min.z;
           if(!(length>0))throw new Error('Invalid podium assembly bounds');
