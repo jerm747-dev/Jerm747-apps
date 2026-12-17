@@ -4,7 +4,7 @@
 // (daytime running lights, headlights at dusk, tail lamps that flare under braking) and a live dash screen.
 // H = page helpers: { parseGLB, parseStaticGLB, b64buf, loadScript, jetBlack, DS2, v, drawScreen(ctx,w,h), state(), lights() }
 window.GPAssembledCar = (function () {
-  const DEG = Math.PI / 180, REPAIRS_V = 2;
+  const DEG = Math.PI / 180, REPAIRS_V = 3;
 
   async function load(id, H) {
     const THREE = window.THREE;
