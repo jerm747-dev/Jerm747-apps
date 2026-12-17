@@ -167,11 +167,16 @@
   .gearRow b{font:900 calc(var(--G)*.3) 'Orbitron',sans-serif;color:#ff9f1c;min-width:1.2em;text-align:center}
   .pedalRow{display:flex;gap:3px;align-items:flex-end;justify-content:center}
   /* e-brake: hold to slam the brakes (no pedal ramp, rears lock) */
-  .ebRow{display:flex;justify-content:center}
-  #ebBtn{width:calc(var(--G)*1.6);height:calc(var(--G)*.36);border-radius:calc(var(--G)*.18);border:1px solid #000;touch-action:none;
-    background:linear-gradient(#4a1712,#2a0b08);color:#ffd9d4;font:900 calc(var(--G)*.15) 'Orbitron',sans-serif;letter-spacing:.14em;box-shadow:inset 0 1px 0 #ff8a7a40,0 0 0 1px #e0362c66}
+  /* 2026-12-17: the e-brake is a slim lever left of the brake (slide brake -> e-brake), REV (hold) sits on top of it */
+  .ebCol{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;align-self:stretch}
+  #ebBtn,#revBtn{width:calc(var(--G)*.55);height:calc(var(--G)*.9);padding:0;border-radius:calc(var(--G)*.12);border:1px solid #000;touch-action:none;
+    background:linear-gradient(#4a1712,#2a0b08);color:#ffd9d4;font:900 calc(var(--G)*.13) 'Orbitron',sans-serif;letter-spacing:.14em;box-shadow:inset 0 1px 0 #ff8a7a40,0 0 0 1px #e0362c66}
+  #ebBtn span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+  #revBtn{height:calc(var(--G)*.5);background:linear-gradient(#2a2d33,#15171b);color:#f2f4f7;font-size:calc(var(--G)*.2);box-shadow:inset 0 1px 0 #ffffff20}
   #ebBtn.on{background:linear-gradient(#ff6a55,#d8271a);color:#fff;box-shadow:0 0 16px rgba(224,54,44,.9),0 0 0 1px #fff}
+  #revBtn.on{background:#ffc16a;color:#111}
   body.pstack .pedalRow{flex-direction:column-reverse;align-items:center;gap:3px}
+  body.pstack:not(.gp-placed) .ebCol{flex-direction:row;order:-1}
   body.pstack #gas{width:calc(var(--G)*1.95);height:calc(var(--G)*.82)}
   body.pstack #brake{width:calc(var(--G)*1.95);height:calc(var(--G)*.62);border-radius:18px 18px 12px 12px}
   #meters{display:flex;flex-direction:column;gap:5px}
@@ -331,7 +336,8 @@ body.gp-placed #btnPanel>#meters,body.gp-placed #btnPanel>.label{display:none!im
 body.gp-placed .pedalRow{position:static!important;display:block!important}
 body.gp-placed #gas,body.gp-placed #brake{pointer-events:auto!important;margin:0!important}
 body.gp-placed #btnPanel .gearRow{pointer-events:auto}
-body.gp-placed #ebBtn{font-size:11px;pointer-events:auto}
+body.gp-placed :is(#ebBtn,#revBtn){pointer-events:auto}
+body.gp-placed .ebCol{display:block}
 #ctlCam{position:fixed;z-index:6;border-radius:50%;font:700 11px 'Barlow Condensed',Arial,sans-serif;letter-spacing:.14em}
 #ctlCam[hidden],body.no-touch #ctlCam,body.paused #ctlCam,body.finished #ctlCam{display:none!important}
 #joyPanel,#btnPanel,#ctlCam{opacity:var(--ctl-op,1)}
@@ -376,12 +382,12 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </style>
 <link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
 <link rel="stylesheet" href="ui/one-hand.css">
-<link rel="stylesheet" href="ui/race-cockpit.css?v=6">
+<link rel="stylesheet" href="ui/race-cockpit.css?v=7">
 <link rel="stylesheet" href="ui/input-dials.css?v=1">
 <script src="ui/input-dials.js?v=2"></script>
 <script src="ui/drive-ui.js?v=2"></script>
 <script src="ui/one-hand.js?v=2"></script>
-<script src="ui/touch-layout.js?v=2"></script>
+<script src="ui/touch-layout.js?v=3"></script>
 </head>
 <body>
 <div id="gpLoad" class="gp-loader on"></div>
@@ -415,6 +421,9 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
    <button type="button" id="raceView" aria-label="Change camera view">View</button>
    <button type="button" id="muteBtn" aria-label="Sound" aria-pressed="true">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="soundOn" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="soundOff" d="m16 9 6 6m0-6-6 6"/></svg>
+   </button>
+   <button type="button" id="turnTool" aria-label="Screen turn" data-turn="landscape">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="tLand" x="3" y="7" width="18" height="10" rx="2"/><rect class="tPort" x="7" y="3" width="10" height="18" rx="2"/><g class="tAuto"><rect x="8" y="5" width="8" height="14" rx="1.5"/><path d="M3 10a9 9 0 0 1 3-5m-1-.5 1 .5-.2 1.2M21 14a9 9 0 0 1-3 5m1 .5-1-.5.2-1.2"/></g></svg>
    </button>
    <button type="button" id="fsBtn" aria-label="Full screen" aria-pressed="false">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/><path class="shrink" d="M4 10h6V4m4 0v6h6m0 4h-6v6m-4 0v-6H4"/></svg>
@@ -590,11 +599,11 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 <div class="panel carbon" id="joyPanel">
   <div class="fb" id="steerBar"><i class="ctr"></i><b id="steerFill"></b><u id="steerRaw"></u></div>
   <div id="joy" aria-label="Touch joystick"><svg class="gp-stick" aria-hidden="true" viewBox="0 0 200 200" fill="none">
-    <circle cx="100" cy="100" r="90" fill="#09121d55" stroke="#deefff99" stroke-width="1.5"/>
-    <path d="M38 100H162M100 38V162" stroke="#deefff66" stroke-dasharray="2 6"/>
+    <circle cx="100" cy="100" r="90" fill="#0a0a0a55" stroke="#ffffff33" stroke-width="1"/>
+    <path d="M38 100H162M100 38V162" stroke="#ffffff2e" stroke-dasharray="2 6"/>
     <g id="thumbCap">
-      <circle cx="100" cy="100" r="25" fill="#12202de0" stroke="#deefff" stroke-width="2"/>
-      <path d="M90 107L97 93M97 107L104 93M104 107L111 93" stroke="#ffad4d" stroke-width="4"/>
+      <circle cx="100" cy="100" r="25" fill="#0a0a0a8c" stroke="#ffffff59" stroke-width="1.2"/>
+      <path d="M90 107L97 93M97 107L104 93M104 107L111 93" stroke="#efab51cc" stroke-width="3.5"/>
     </g>
   </svg></div>
   <div class="label">STEER</div>
@@ -605,8 +614,8 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
     <div class="mrow"><span class="mlab" id="pLab">PDL</span><div class="fb" id="pressure"><b id="pressFill"></b></div></div>
   </div>
   <div class="gearRow"><button id="gDn" aria-label="Shift down">–</button><b id="gNow">1</b><button id="gUp" aria-label="Shift up">+</button></div>
-  <div class="ebRow"><button id="ebBtn" aria-label="E-brake">E-BRAKE</button></div>
   <div class="pedalRow">
+    <div class="ebCol"><button id="revBtn" aria-label="Reverse (hold)">R</button><button id="ebBtn" aria-label="E-brake"><span>E-BRAKE</span></button></div>
     <button class="pbtn" id="brake">BRAKE</button>
     <button class="pbtn" id="gas">GAS</button>
   </div>
@@ -2447,8 +2456,12 @@ function step(dt){
   // pedals ease toward their targets so sliding gas→brake feels progressive. 1.3.24: the brake fades in
   // over ~0.5 s (was 0.25 s), so a button / key / Pocket B press squeezes the brake on instead of stamping it.
   {const ease=(cur,tgt,up)=>cur+Math.max(-6*dt,Math.min((up||3.2)*dt,tgt-cur));
-   input.gasS=ease(input.gasS,Math.max(pocketDrive.gas,input.gas,input.padGas,input.kU||input.mU?1:0));input.brakeS=ease(input.brakeS,Math.max(pocketDrive.brake,input.brake,input.padBrake,input.kD||input.mD?1:0),2.0);}
+   input.gasS=ease(input.gasS,Math.max(pocketDrive.gas,input.gas,input.padGas,input.kU||input.mU?1:0));input.brakeS=ease(input.brakeS,Math.max(pocketDrive.brake,input.brake,input.padBrake,input.kD||input.mD||input.tRev?1:0),2.0);}
   const ebrake=!!(input.kE||input.tEB||input.pEB||pocketDrive.eb);if(ebrake){input.brakeS=1;input.gasS=0;}   // e-brake: full clamp at once, no pedal ramp
+  // 2026-12-17 who may back the car up once it's stopped: the touch REV button, and the keyboard / controller / Pocket
+  // brake as before. The e-brake and the touch brake pedal only stop the car (and hold it), so there's a way to just stop.
+  const pedalOnly=input.pBrk&&!(input.kD||input.mD||input.padBrake>0||pocketDrive.brake>0);
+  const mayReverse=!ebrake&&(input.tRev||!pedalOnly);
   const gasA=input.gasS>0.01?input.gasS:0, brkA=input.brakeS>0.01?input.brakeS:0;
   const gas=gasA>0, brk=brkA>0;
   if((gas||brk)&&!running){running=true;hideMsg();}
@@ -2515,7 +2528,8 @@ function step(dt){
     // Chassis: the tyres decide how much of it reaches the road (brakeShare); the e-brake skips the pedal ramp.
     const bite=1.22*(ebrake?1.1:brkA);                                      // 2026-12-15: full pedal 1.22x (was 1.1x)
     if(vF>1.5){vF-=PBRAKE*bite*(dirt?DIRT_BRAKE:1)*brakeGain*dt;st.braking=true;if(vF<0)vF=0;}
-    else if(!gas)vF=Math.max(vF-8*dt,-9);
+    else if(!gas&&mayReverse)vF=Math.max(vF-8*dt,-9);
+    else if(!gas)vF=Math.sign(vF)*Math.max(0,Math.abs(vF)-(ebrake?20:12)*dt);   // stop and hold (also stops a car rolling backwards)
   }
   // drag, rolling, grass
   vF-=(DRAG*TPHYS.drag*vF*Math.abs(vF)*(gas||brk?1:0.6)+Math.sign(vF)*(gas?0:0.4))*dt;
@@ -3480,7 +3494,8 @@ function samplePedal(x,y){
   const pr=pedalPanel.getBoundingClientRect(),bl=pedalPanel.clientLeft,bt=pedalPanel.clientTop;
   const rect=el=>{let x=el.offsetLeft,yy=el.offsetTop,p=el.offsetParent;while(p&&p!==pedalPanel){x+=p.offsetLeft;yy+=p.offsetTop;p=p.offsetParent;}
     const left=pr.left+bl+x,top=pr.top+bt+yy;return {left,top,right:left+el.offsetWidth,bottom:top+el.offsetHeight,height:el.offsetHeight};};
-  const g=rect(pedals.gas),b=rect(pedals.brake);
+  const g=rect(pedals.gas),b=rect(pedals.brake),e=rect($('ebBtn'));
+  if(x>=e.left-3&&x<=e.right+3&&y>=e.top&&y<=e.bottom)return {g:0,b:0,eb:true};
   if(!document.body.classList.contains('pstack')){
     const gas=y>=g.top&&y<=g.bottom&&x>=g.left&&x<=g.right;
     const brake=y>=b.top&&y<=b.bottom&&x>=b.left&&x<=b.right;
@@ -3499,9 +3514,14 @@ function samplePedal(x,y){
   }
   return null;
 }
+const ebBtn=$('ebBtn');
 function applyPedals(){
-  let g=0,b=0;for(const v of ptrs.values()){if(!v)continue;g=Math.max(g,v.g);b=Math.max(b,v.b);}
+  let g=0,b=0,eb=false;for(const v of ptrs.values()){if(!v)continue;g=Math.max(g,v.g);b=Math.max(b,v.b);eb=eb||!!v.eb;}
   input.gas=g;input.brake=b;   // targets; the applied amounts ease toward these in step()
+  input.pBrk=b>0;              // the touch brake pedal stops the car but never backs it up (REV does that)
+  // e-brake lever (2026-12-17): part of the pedal touch zone, so a thumb can slide brake -> e-brake and back
+  if(eb&&!input.tEB){initAudio();try{rumble.enabled&&navigator.vibrate&&navigator.vibrate(30);}catch(_){}}
+  input.tEB=eb;ebBtn.classList.toggle('on',eb);
 }
 let proTouch = false;
 function renderPedal(k,a){
@@ -3526,8 +3546,8 @@ pedalPanel.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;p
 const pedalUp=e=>{if(ptrs.delete(e.pointerId))applyPedals();};
 pedalPanel.addEventListener('pointerup',pedalUp);pedalPanel.addEventListener('pointercancel',pedalUp);pedalPanel.addEventListener('lostpointercapture',pedalUp);
 pedalPanel.addEventListener('contextmenu',e=>e.preventDefault());
-{ // e-brake button: held while a finger is on it (its own pointers, so the pedals ignore it)
-  const eb=$('ebBtn'),ids=new Set(),sync=()=>{input.tEB=ids.size>0;eb.classList.toggle('on',input.tEB);};
+{ // REV: hold to back up (its own pointers, so the pedals ignore it). Moving forward it brakes first.
+  const eb=$('revBtn'),ids=new Set(),sync=()=>{input.tRev=ids.size>0;eb.classList.toggle('on',input.tRev);};
   eb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ids.add(e.pointerId);try{eb.setPointerCapture(e.pointerId);}catch(_){}sync();initAudio();try{rumble.enabled&&navigator.vibrate&&navigator.vibrate(30);}catch(_){}});
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])eb.addEventListener(ev,e=>{e.stopPropagation();ids.delete(e.pointerId);sync();});
 }
@@ -3847,12 +3867,14 @@ $('modeBtn').addEventListener('click',()=>setMode((MODE+1)%4,true));setMode(MODE
  const upd=()=>{$('fsBtn').setAttribute('aria-pressed',String(isFs()));$('fsMenuBtn').textContent='FULL SCREEN: '+(isFs()?'ON':'OFF');requestAnimationFrame(sizeMini);};
  const tog=()=>{try{if(isFs())ex.call(document);else{if(window.GPScreen)GPScreen.enter();else req.call(de,{navigationUI:'hide'});}}catch(_){}};
  // SCREEN TURN: which way full screen holds the phone (ui/screen-turn.js): LANDSCAPE → PORTRAIT → AUTO (follows the phone)
- const turnUpd=()=>{$('turnBtn').textContent='SCREEN TURN: '+(window.GPScreen?GPScreen.label():'LANDSCAPE');const c=$('pFsCap');if(c&&c.querySelector('small'))c.querySelector('small').textContent=(isFs()?'on':'off')+' · '+(window.GPScreen?GPScreen.get():'landscape');};
+ const turnUpd=()=>{$('turnBtn').textContent='SCREEN TURN: '+(window.GPScreen?GPScreen.label():'LANDSCAPE');{const tt=$('turnTool'),v=window.GPScreen?GPScreen.get():'landscape';tt.dataset.turn=v;tt.setAttribute('aria-label','Screen turn: '+v);tt.title='Screen: '+v;}const c=$('pFsCap');if(c&&c.querySelector('small'))c.querySelector('small').textContent=(isFs()?'on':'off')+' · '+(window.GPScreen?GPScreen.get():'landscape');};
  $('turnBtn').addEventListener('click',()=>{if(window.GPScreen)GPScreen.next();turnUpd();});turnUpd();
+ // toolbar twin (2026-12-17): LANDSCAPE -> PORTRAIT -> AUTO; not in full screen yet, it goes full screen so the turn happens
+ $('turnTool').addEventListener('click',()=>{if(!window.GPScreen)return;GPScreen.next();turnUpd();if(!isFs()&&matchMedia('(pointer:coarse)').matches)tog();showMsg('SCREEN',GPScreen.label(),900);});
  const afUpd=()=>{$('autoFsBtn').textContent='FULL SCREEN ON FIRST TAP: '+(window.GPScreen&&GPScreen.auto()?'ON':'OFF');};
  $('autoFsBtn').addEventListener('click',()=>{if(window.GPScreen)GPScreen.auto(!GPScreen.auto());afUpd();});afUpd();
  if(!req||!window.GPScreen||!matchMedia('(pointer:coarse)').matches)$('autoFsBtn').style.display='none';
- if(!req||!window.GPScreen||!screen.orientation||!screen.orientation.lock)$('turnBtn').style.display='none';
+ if(!req||!window.GPScreen||!screen.orientation||!screen.orientation.lock){$('turnBtn').style.display='none';$('turnTool').hidden=true;}
  if(!req){$('fsBtn').style.display='none';$('fsMenuBtn').style.display='none';}
  $('fsBtn').addEventListener('click',tog);$('fsMenuBtn').addEventListener('click',tog);
  document.addEventListener('fullscreenchange',upd);document.addEventListener('webkitfullscreenchange',upd);upd();
@@ -3949,7 +3971,7 @@ function ctlPlace(){
   const placed=!document.body.classList.contains('one-hand')&&!!(L&&Object.keys(L).some(k=>L[k]&&L[k].x!=null))&&CTL.scheme==='touch';
   document.body.classList.toggle('gp-placed',placed);
   const jp=$('joyPanel');
-  for(const el of [jp,pedals.gas,pedals.brake,$('ebBtn'),$('btnPanel').querySelector('.gearRow')])if(el)el.removeAttribute('style');
+  for(const el of [jp,pedals.gas,pedals.brake,$('ebBtn'),$('revBtn'),$('btnPanel').querySelector('.gearRow')])if(el)el.removeAttribute('style');
   if(camPad)camPad.hidden=true;
   const W=innerWidth,H=innerHeight,{sizes:sz,pos}=gpTouchLayout(W,H,t);
   jp.style.setProperty('--J',sz.steer[0]+'px');
@@ -3957,12 +3979,13 @@ function ctlPlace(){
     pedals[k].style.width=sz[k][0]+'px';
     pedals[k].style.height=sz[k][1]+'px';
   }
+  for(const [id,k] of [['ebBtn','ebrake'],['revBtn','rev']]){$(id).style.width=sz[k][0]+'px';$(id).style.height=sz[k][1]+'px';}
   // Keep the pause target clear even at larger touch sizes on narrow phones.
   if(!placed){
     const nearCenter=W/2-40;
     if(sz.steer[0]>nearCenter)jp.style.bottom='calc(52px + env(safe-area-inset-bottom))';
     const panel=$('btnPanel');
-    panel.style.bottom=(t?.pedals==='stack'?sz.gas[0]:2*sz.gas[0]+8)>nearCenter?
+    panel.style.bottom=(t?.pedals==='stack'?sz.gas[0]:2*sz.gas[0]+6)+sz.ebrake[0]+6>nearCenter?
       'calc(52px + env(safe-area-inset-bottom))':'';
     return;
   }
@@ -3973,43 +3996,35 @@ function ctlPlace(){
     el.dataset.cx=p.x/100*W;el.dataset.cy=p.y/100*H;el.dataset.r=p.r;};
   if(t.steering!=='tilt')put(jp,pos('steer'),...sz.steer);
   put(pedals.gas,pos('gas'),sz.gas[0],sz.gas[1]);put(pedals.brake,pos('brake'),sz.brake[0],sz.brake[1]);
-  // Keep the E-brake clear of the top-right HUD and above both pedals.
+  // 2026-12-17: the e-brake is a slim lever beside the brake (away from the gas) with REV on top of it
+  put($('ebBtn'),pos('ebrake'),...sz.ebrake);put($('revBtn'),pos('rev'),...sz.rev);
+  // manual shifting: the -/+ row floats just above the pedals, clear of the toolbar
   const gr=$('btnPanel').querySelector('.gearRow'),g=pos('gas'),b=pos('brake');
   const top=p=>{
     const angle=p.r*Math.PI/180;
     return p.y*H/100-(Math.abs(Math.sin(angle))*sz.gas[0]+Math.abs(Math.cos(angle))*sz.gas[1])/2;
   };
-  const x=Math.max(56,Math.min(W-56,(g.x+b.x)*W/200));
-  const y=Math.min(top(g),top(b))-25;
   const toolsRect=$('raceTools').getBoundingClientRect();
-  const manual=document.body.classList.contains('manual');
-  // Reserve space for lap splits before they appear. On short screens
-  // dock beside the pair if there isn't enough room above it.
-  const limit=toolsRect.bottom+(H<=450?80:110)+(manual?74:22);
-  const left=Math.min(g.x,b.x)*W/100-sz.gas[0]/2;
-  const right=Math.max(g.x,b.x)*W/100+sz.gas[0]/2;
-  const side=left>W/2+85?left-82:right<W/2-85?right+82:null;
-  const flank=y<limit&&side!==null;
-  const rowX=flank?side:x;
-  const rowY=flank?H-85:Math.max(y,toolsRect.bottom+(manual?74:22));
-  put($('ebBtn'),{x:rowX*100/W,y:rowY*100/H,r:0},96,34);
-  if(gr)put(gr,{x:Math.max(90,Math.min(W-90,rowX))*100/W,y:(rowY-48)*100/H,r:0});
+  const rowX=Math.max(90,Math.min(W-90,(g.x+b.x)*W/200));
+  const rowY=Math.max(Math.min(top(g),top(b))-30,toolsRect.bottom+40);
+  if(gr)put(gr,{x:rowX*100/W,y:rowY*100/H,r:0});
   // View already lives in the toolbar. Only add a second shortcut if explicitly placed.
   if(!L.cam || L.cam.x==null)return;
   const cam=pos('cam');
   const tools=toolsRect;
   // Old layouts often saved CAM directly under the menu.
   if(cam.x*W/100+sz.cam[0]/2>tools.left && cam.y*H/100-sz.cam[1]/2<tools.bottom+110)return;
-  if(Math.abs(cam.x*W/100-rowX)<48+sz.cam[0]/2 && Math.abs(cam.y*H/100-rowY)<17+sz.cam[1]/2)return;
+  {const e=pos('ebrake');if(Math.abs(cam.x-e.x)*W/100<(sz.ebrake[0]+sz.cam[0])/2 && Math.abs(cam.y-e.y)*H/100<(sz.ebrake[1]+sz.cam[1])/2)return;}
   if(!camPad){camPad=document.createElement('button');camPad.id='ctlCam';camPad.className='pbtn';camPad.textContent='CAM';camPad.setAttribute('aria-label','Camera');
     camPad.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();cycleCam();});document.body.appendChild(camPad);}
   camPad.hidden=false;put(camPad,cam,sz.cam[0],sz.cam[1]);
 }
 // pressure along a placed pedal's own axis (top = full), so it still reads right when the pedal is turned
 function placedSample(x,y){
+  {const e=$('ebBtn'),dx=x-(+e.dataset.cx),dy=y-(+e.dataset.cy);if(Math.abs(dx)<=e.offsetWidth/2+3&&Math.abs(dy)<=e.offsetHeight/2)return {g:0,b:0,eb:true};}
   for(const k of ['gas','brake']){const el=pedals[k],w=el.offsetWidth,h=el.offsetHeight,r=(+el.dataset.r||0)*Math.PI/180,dx=x-(+el.dataset.cx),dy=y-(+el.dataset.cy);
     const lx=dx*Math.cos(r)+dy*Math.sin(r),ly=-dx*Math.sin(r)+dy*Math.cos(r);
-    if(Math.abs(lx)<=w/2+3&&Math.abs(ly)<=h/2+3){const lv=Math.ceil((0.25+0.75*Math.min(1,Math.max(0,0.5-ly/h)))*10-1e-6)/10;return k==='gas'?{g:lv,b:0}:{g:0,b:lv};}}
+    if(Math.abs(lx)<=w/2+4&&Math.abs(ly)<=h/2+3){const lv=Math.ceil((0.25+0.75*Math.min(1,Math.max(0,0.5-ly/h)))*10-1e-6)/10;return k==='gas'?{g:lv,b:0}:{g:0,b:lv};}}
   return {g:0,b:0};
 }
 // ---- built-in Pocket Player deck: the race view (and its HUD) moves into a #stage the deck fits into its screen ----
