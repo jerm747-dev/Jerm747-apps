@@ -276,7 +276,7 @@
 <script src="hazards/classification.js?v=20261215"></script>
 <script src="ui/gp-ui.js?v=20261215"></script>
 <script src="ui/keys-card.js?v=20261216"></script>
-<script src="ui/screen-turn.js?v=20261216"></script>
+<script src="ui/screen-turn.js?v=20261217"></script>
 <style>
 /* ===== 1.2.17: shared button kit in the race ===== */
 .tog{border-radius:0 !important;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));
@@ -3404,7 +3404,7 @@ $('menuBtn').addEventListener('click',e=>{e.stopPropagation();menu.classList.tog
 $('showBtn').addEventListener('click',()=>{location.assign(GPLaunch.link('showroom.html'));});
 $('trackSelBtn').addEventListener('click',()=>{location.assign(GPLaunch.link('tracks.html'));});
 $('mainBtn').addEventListener('click',()=>{location.assign(GPLaunch.link('index.html#setup'));});
-$('raceTitle').onclick=()=>{window.top.location.href=new URL('play.html',location.href).href;};
+$('raceTitle').onclick=()=>{(window.GPScreen&&GPScreen.inShell?window:window.top).location.href=new URL('play.html',location.href).href;};
 $('raceView').onclick=()=>cycleCam();
 function updGame(){$('gameBtn').textContent='GAME: '+(GAMEMODE==='arcade'?'ARCADE ('+ARCADE_LAPS+' LAPS)':'TIME TRIAL');}
 // TRACK GRIP ASSIST levels. When race difficulty lands (easy / medium / hard) it picks HIGH / MEDIUM / LOW;
