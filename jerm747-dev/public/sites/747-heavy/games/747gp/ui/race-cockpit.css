@@ -31,6 +31,9 @@ body #hud,body.wheel-on #hud{display:none!important}
 .raceRpm i{flex:1;border-right:1px solid #ebebeb5c;background:#9da1a122}
 #strip #posHud{padding:3px;justify-content:center;align-items:center;gap:5px}
 #strip #posHud i{height:12px;width:2px;margin:0;background:#ffc16a}
+/* gas, brake, steer rings sized to the speed box above (ui/input-dials.js) */
+#strip #inDials{padding:4px 5px 3px;--gid:calc((clamp(74px,22cqw,108px) - 18px)/3.25)}
+#strip #inDials .gp-inputs{width:100%}
 #strip #corner{padding:4px;text-align:center;white-space:normal;overflow-wrap:anywhere}
 #strip #lapClock{width:100%;position:relative;inset:auto;padding:4px 6px;font:500 clamp(12px,2vmin,17px)/1.15 HudNum,Arial,sans-serif}
 #strip #lapClock li{gap:3px}

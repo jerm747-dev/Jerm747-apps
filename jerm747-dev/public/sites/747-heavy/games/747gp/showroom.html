@@ -88,10 +88,19 @@ html,body{height:100%;background:#07080b;color:#e9ecf2;font-family:'Barlow',syst
 <link rel="stylesheet" href="ui/compact-menu.css?v=crumbs1">
 <link rel="stylesheet" href="ui/breadcrumbs.css?v=1">
 <script defer src="ui/breadcrumbs.js?v=1"></script>
+<style>
+/* 2026-12-17 Retroid Pocket Nova (4:3, 640x480 CSS px): give the turntable the screen. The setup trail moves up into the
+   top bar (one short line beside the class badge) instead of taking its own row under the ride strip. */
+@media (orientation:landscape) and (max-height:900px){
+ .showroom .panel .gp-breadcrumb{position:fixed;top:max(10px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 58px);left:auto;bottom:auto;margin:0;gap:0;justify-content:flex-end;flex-wrap:nowrap;font-size:9.5px;pointer-events:auto;padding:0 6px;border-radius:10px;background:rgba(10,12,17,.66);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+ .showroom .panel .gp-breadcrumb :is(a,button,span){min-height:30px;padding:0 4px}
+ .showroom #session-label .ask{display:none}
+ .showroom .dots{background:linear-gradient(transparent,rgba(7,8,11,.45));padding-bottom:max(4px,env(safe-area-inset-bottom))}
+}
+</style>
 </head>
 <body class="showroom">
 <canvas id="c"></canvas>
-<details class="gp-look gp-showroom" data-gp-visuals></details>
 <div class="hint" id="hint">LOADING SHOWROOM…</div>
 <div class="ui">
   <div class="top">
@@ -121,12 +130,13 @@ html,body{height:100%;background:#07080b;color:#e9ecf2;font-family:'Barlow',syst
 </div>
 <script>
 document.getElementById('back').href = GPLaunch.link('index.html#setup');
-document.getElementById('session-label').textContent = (GPLaunch.mode === 'arcade' ? 'ARCADE' : 'TIME TRIAL') + ' · SELECT YOUR RIDE';
+document.getElementById('session-label').textContent = (GPLaunch.mode === 'arcade' ? 'ARCADE' : 'TIME TRIAL');
+document.getElementById('session-label').insertAdjacentHTML('beforeend','<span class="ask"> · SELECT YOUR RIDE</span>');
 {const w=GPUI.gpChip({inline:document.getElementById('nm').parentNode});w.el.style.cssText='pointer-events:auto;margin:6px 0 0';document.getElementById('nm').parentNode.insertBefore(w.el,document.getElementById('nm'));}
 </script>
 <script src="vendor/three-r128.min.js"></script>
 <script src="cars/vehicle-kit.js?v=2"></script>
-<script src="cars/assembled-car.js?v=3"></script>
+<script src="cars/assembled-car.js?v=4"></script>
 <script>
 (function(){
 if(!window.THREE){document.getElementById('hint').textContent='3D LIBRARY BLOCKED';return}
@@ -144,7 +154,13 @@ const cars=[
  {id:'iou',cc:1800,kind:'iou',type:'Bikes',n:'I.O.U. V4',m:'Italian Overtaking Unit',c:'1800cc',col:'#ff7a00',wb:1.46,len:3.2,gears:'8-speed auto',dt:'flagship superbike',s:{Speed:98,Accel:99,Handling:82,Braking:88}},
  {id:'ptar',cc:1800,kind:'ptar',type:'Bikes',n:'P.T.A. R',m:'Permission to Apex',c:'1800cc',col:'#ffb347',wb:1.41,len:3.2,gears:'8-speed auto',dt:'track superbike',s:{Speed:100,Accel:97,Handling:88,Braking:92}}
 ];
-const TOPMPH=c=>Math.round(380*({100:.25,600:.5,1200:.75,1800:1}[c.cc])*2.237);
+// Top speed = what the race speedo actually reaches on a flat straight in RACE mode, readout factor included.
+// Mirrors race.html: VMAX=345*f*top, ACC=56*f*acc, DRAG=0.0001125/f, push ACC*min(1,1.4*(1-(v/VMAX)^1.7)) vs drag v²,
+// then SPEED_READOUT 0.39 (PR 112). Bars stay as they are; only this number follows the race.
+const SPEED_READOUT=0.39,RACE_CLASS={100:{f:.25},600:{f:.5},1200:{f:.75},1800:{f:1,top:.94,acc:.92}};
+const TOPMPH=c=>{const k=RACE_CLASS[c.cc],V=345*k.f*(k.top||1),A=56*k.f*(k.acc||1),D=.0001125/k.f;let lo=0,hi=V;
+ for(let i=0;i<40;i++){const v=(lo+hi)/2;if(A*Math.min(1,Math.max(0,1.4*(1-Math.pow(v/V,1.7))))>D*v*v)lo=v;else hi=v;}
+ return Math.round(lo*2.23694*SPEED_READOUT);};
 
 const $=id=>document.getElementById(id);
 const canvas=$('c');
@@ -334,9 +350,16 @@ let idx=0;try{const sc=GPLaunch.car||localStorage.getItem('heavy-gp747car'),sv=+
 let current=makeCar(cars[idx]);holder.add(current);
 
 /* layout */
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
- const portrait=w/h<1;camera.fov=portrait?44:32;const d=portrait?11.5+(1-w/h)*3:11.5;
- camera.position.set(0,portrait?4.6:3.6,d);camera.lookAt(0,portrait?-.9:.7,0);camera.setViewOffset(w,h,!portrait&&h<=520?w*.21:0,0,w,h);camera.updateProjectionMatrix()}
+// Landscape: the turntable sits dead centre and fills the height between the title block and the ride strip
+// (2026-12-17, Retroid Pocket Nova 4:3 = 640x480 CSS px). Squarer screens pull the camera back a little so the
+// plate still fits the narrower width; wide phones get the same framing as before, just centred.
+function resize(){const w=innerWidth,h=innerHeight,a=w/h;renderer.setSize(w,h,false);camera.aspect=a;
+ const portrait=a<1;
+ if(portrait){camera.fov=44;camera.position.set(0,4.6,11.5+(1-a)*3);camera.lookAt(0,-.9,0);camera.clearViewOffset();}
+ else{camera.fov=30;const d=9+Math.max(0,1.6-a)*3.2;camera.position.set(0,d*.3,d);camera.lookAt(0,.62,0);
+  // nudge the view up a touch so the plate clears the ride strip along the bottom
+  camera.setViewOffset(w,h,0,h<=900?h*.035:0,w,h);}
+ camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 
 /* sound */

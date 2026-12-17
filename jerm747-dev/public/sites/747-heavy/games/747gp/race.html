@@ -359,7 +359,9 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </style>
 <link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
 <link rel="stylesheet" href="ui/one-hand.css">
-<link rel="stylesheet" href="ui/race-cockpit.css?v=5">
+<link rel="stylesheet" href="ui/race-cockpit.css?v=6">
+<link rel="stylesheet" href="ui/input-dials.css?v=1">
+<script src="ui/input-dials.js?v=2"></script>
 <script src="ui/drive-ui.js?v=2"></script>
 <script src="ui/one-hand.js?v=2"></script>
 <script src="ui/touch-layout.js?v=2"></script>
@@ -385,6 +387,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
   <section class="raceRpm" id="raceRpm" aria-label="Shift lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></section>
   <section class="raceSpeed"><div><b id="sSpd">0</b><b id="sGear">N</b></div><div><span id="raceUnits">MPH</span><span>Gear</span></div></section>
   </div>
+  <div id="inDials" class="raceGlass"></div>
   <div id="posHud"><i></i><b id="posN">P1</b><small id="posOf">/ 4</small></div>
   <div id="corner"></div>
  </div>
@@ -2373,6 +2376,7 @@ function chassisFor(){
   const def=GPChassis.fitWheelbase(GPChassis.VEHICLES[kind]||GPChassis.VEHICLES.gt,WB);
   CHS.ch=GPChassis.create(def,GPChassis.PRESETS[CHS.tune]);CHS.key=key;CHS.real=def.realTop||80;return CHS.ch;}
 const SURF=GPChassis.SURFACES;
+const LOW_TORQUE=0.3;     // 2026-12-17: extra pull off the line and out of slow corners, see step()
 const STEER_GRIP=1.12;   // 2026-12-17: player's cornering grip, all cars (more turn from the same stick). Not in the RL plan, so the AI's corner speeds don't rise with it.
 
 function step(dt){
@@ -2450,7 +2454,10 @@ function step(dt){
      const push=gasA-Math.pow(v/VMAX,1.7);
      const limiter=Math.min(1,Math.max(0,(1-v/GTOP[st.gear-1])/0.04));   // rev limiter holds you in this gear
      const lug=GEARBOX==='manual'&&st.gear>1?Math.min(1,0.25+0.75*v/(GTOP[st.gear-2]*0.85)):1;
-     if(push>0)vF+=ACC*TPHYS.power*Math.min(1,push*1.4)*limiter*lug*dt*(dirt?DIRT_DRIVE:1)*TL.driveShare;
+     // 2026-12-17 low-end torque: up to +30% pull from a standstill, fading out by 35% of top speed (player only; the
+     // tyres still cap it through driveShare, and the AI / racing-line plan keep the old curve)
+     const lowEnd=1+LOW_TORQUE*Math.max(0,1-v/(0.35*VMAX));
+     if(push>0)vF+=ACC*TPHYS.power*Math.min(1,push*1.4)*lowEnd*limiter*lug*dt*(dirt?DIRT_DRIVE:1)*TL.driveShare;
    }}
   st.braking=false;
   if(brk){
@@ -2747,7 +2754,9 @@ function skinTexture(kind,mat,skin){
   const darkBase=Dl<0.14 && Math.max(Dr,Dg,Db)-Math.min(Dr,Dg,Db)<.08;
   const [tr,tg,tb]=skin.c;
   const simOf=(r,g,b,l,sat)=>{
-    if(darkBase)return Math.max(0,1-Math.max(0,l-0.22)/0.12)*Math.max(0,1-Math.max(0,sat-0.3)/0.2);
+    // Near-black texels read as highly "saturated" from tiny colour noise (rgb 20,5,5 = sat .75), so judging them by sat
+    // left black specks on every repainted rival that looked like holes. Low chroma (max-min) also counts as paint.
+    if(darkBase)return Math.max(0,1-Math.max(0,l-0.22)/0.12)*Math.max(Math.max(0,1-Math.max(0,sat-0.3)/0.2),Math.max(0,1-Math.max(0,Math.max(r,g,b)-Math.min(r,g,b)-0.16)/0.12));
     const sum=r+g+b+1e-3,dc=Math.hypot(r/sum-Dr/Dsum,g/sum-Dg/Dsum,b/sum-Db/Dsum);return Math.min(1,Math.max(0,1-(dc-0.07)/0.1))*(l>Dl*0.2&&l<Math.min(1,Dl*2.8+0.15)?1:0);};
   for(let i=0;i<d.length;i+=4){
     if(md[i]<64)continue;
@@ -3248,6 +3257,7 @@ let tick=0;
 const wheelRim=$('rim'),ledEls=[];
 for(const box of [$('leds'),$('rpmLeds')])for(let i=0;i<15;i++){const e=document.createElement('i');box.appendChild(e);ledEls.push(e);}
 const steerFill=$('steerFill'),steerRaw=$('steerRaw'),pressFill=$('pressFill'),pLab=$('pLab');
+const INDIALS=GPInputDials.mount($('inDials'));
 function hud(){
   const v=Math.abs(st.vF),[g,rpm]=gearInfo(v);
   updateAudio(rpm,input.gasS);
@@ -3260,6 +3270,7 @@ function hud(){
   // pedal pressure: orange = throttle, red = brake
   const ga=input.gasS,ba=input.brakeS,useB=ba>0.01;
   renderPedal('gas',ga>0.01?ga:0);renderPedal('brake',ba>0.01?ba:0);
+  INDIALS.update(ga>0.01?ga:0,ba>0.01?ba:0,st.steer);
   pressFill.style.width=((useB?ba:ga)*100).toFixed(0)+'%';pressFill.classList.toggle('brk',useB);pLab.textContent=useB?'BRK':'GAS';
   if(++tick%3)return;
   GPLapClock.update(raceTime);
@@ -3748,6 +3759,10 @@ let padLook=false,padPrev=[],padName='';
 addEventListener('gamepadconnected',e=>{padName=e.gamepad.id;const B=GPPadBinds.load(),n=i=>GPPad.label(i);   // names follow Controls > Button labels
   showMsg('CONTROLLER',GEARBOX==='manual'?'Left stick steer · '+n(B.gas)+' gas · '+n(B.brake)+' brake · '+n(B.up)+' shift up · '+n(B.down)+' shift down · '+n(B.ebrake)+' e-brake':'Left stick steer · '+n(B.gas)+' gas · '+n(B.brake)+' brake · '+n(B.ebrake)+' e-brake · right stick look',3600);});
 addEventListener('gamepaddisconnected',()=>{input.padActive=false;input.padGas=input.padBrake=0;padLook=false;});
+// 2026-12-17 progressive brake trigger (controller playtest): the first quarter stays a light trail-brake (0.8x linear),
+// then the curve climbs fast so 30-60% clearly scrubs speed and 70-80% is a big slow-down that still rolls. 100% is unchanged.
+//   trigger 25% → 20% · 40% → 49% · 50% → 65% · 60% → 77% · 70% → 87% · 80% → 94% · 100% → 100%
+function brakeTrigger(x){x=Math.max(0,Math.min(1,x));if(x<=0.25)return 0.8*x;const t=(x-0.25)/0.75;return 0.2+0.8*(1-(1-t)*(1-t));}
 function pollPad(dt){
   const pads=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const p of pads)if(p&&p.connected){g=p;break;}
   if(!g){input.padGas=input.padBrake=0;input.pEB=false;input.padActive=false;padLook=false;return;}
@@ -3766,7 +3781,7 @@ function pollPad(dt){
   const dflt=PAD_BIND.gas===7&&PAD_BIND.brake===6;   // A / B stay as gas / brake unless remapped (by position, after face calibration)
   const FA=GPPad.phys(0),FB=GPPad.phys(1),FX=GPPad.phys(2),FY=GPPad.phys(3);
   input.padGas=Math.max(btn(PAD_BIND.gas),dflt&&btn(FA)>0.5?1:0);
-  input.padBrake=Math.max(btn(PAD_BIND.brake),dflt&&btn(FB)>0.5?1:0);
+  input.padBrake=Math.max(brakeTrigger(btn(PAD_BIND.brake)),dflt&&btn(FB)>0.5?1:0);
   // e-brake: its own button (R1 by default), L3, and in automatic X / Square too when nothing else uses it
   const fxFree=!['gas','brake','cam','pause','ebrake'].some(k=>PAD_BIND[k]===FX);
   input.pEB=btn(PAD_BIND.ebrake)>0.5||btn(10)>0.5||(GEARBOX!=='manual'&&fxFree&&btn(FX)>0.5);
