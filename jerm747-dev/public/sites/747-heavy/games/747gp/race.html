@@ -372,7 +372,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 .rBtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:4px}.rBtns .gp-button:first-child,.rBtns #rPodium[hidden]+#rNext{grid-column:1/-1}
 @media (orientation:portrait){#results{background:linear-gradient(0deg,#07080af7 0%,#07080aee 62%,#07080a99 82%,transparent)}#results .rwrap{margin:0 auto;justify-content:flex-end}}
 @media (max-height:720px){#results .rwrap{gap:6px}.rHead big{font-size:56px}.rTable{max-height:24vh}.rRow{padding:3px 8px}#shareNote{display:none}.rKick{font-size:10px}.rRide{font-size:12px}.rBtns .gp-button{min-height:34px}}
-@media (max-height:520px){.rHead big{font-size:40px}.rTable{max-height:20vh}.rStat{padding:3px 8px}.rStat b{font-size:14px}.rLaps span{padding:2px 6px;font-size:11px}#results .rwrap{width:min(600px,60vw)}}
+@media (max-height:520px){.rHead big{font-size:40px}.rTable{max-height:20vh;gap:2px}.rRow{padding:2px 8px}.rStat{padding:3px 8px}.rStat b{font-size:14px}.rLaps span{padding:2px 6px;font-size:11px}#results .rwrap{width:min(600px,60vw)}}
 </style>
 <link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
 <link rel="stylesheet" href="ui/one-hand.css">
@@ -1381,12 +1381,19 @@ function silhouette(src){
   silhouettes.set(src,mesh);return mesh;
 }
 const distant=new WeakMap();
+// 2026-12-17: a full field is 9 copies of your car (the F1 is ~310k triangles each). In AUTO the nearest
+// FULL_NEAR rivals in front of the camera keep the full model out to 155 m as before; any more than that switch
+// to the silhouette past 85 m. Fields of 5 or fewer look exactly as before.
+const FULL_NEAR=5,camFwd=new THREE.Vector3(),rivalTo=new THREE.Vector3();
 function rivalDetail(){
   if(!ghostGroup.visible)return;
+  camera.getWorldDirection(camFwd);
+  const dist=ghosts.map(g=>rivalTo.subVectors(g.position,camera.position).dot(camFwd)>0?g.position.distanceToSquared(camera.position):Infinity),
+    rank=dist.map(d=>dist.filter(e=>e<d).length);
   ghosts.forEach((g,i)=>{
     let proxy=distant.get(g);
-    const d=g.position.distanceToSquared(camera.position);
-    const far=quality.detail==='AUTO'&&!RSS.active&&AI.on&&d>(proxy?.visible?125:155)**2;
+    const d=g.position.distanceToSquared(camera.position),cut=rank[i]<FULL_NEAR||dist[i]===Infinity?(proxy?.visible?125:155):(proxy?.visible?80:85);
+    const far=quality.detail==='AUTO'&&!RSS.active&&AI.on&&d>cut**2;
     if(far&&!proxy){
       const bike=VEH.type==='bike',kart=M.kind==='kart';
       const w=VEH.w||(kart?1.35:1.94),l=VEH.len||(kart?2.1:4.7),h=bike?1.4:kart?.72:M.kind==='f1'?.88:1.32;
@@ -2746,13 +2753,14 @@ function trackFrame(fi,lat){
 const ghostGroup=new THREE.Group();scene.add(ghostGroup);let ghosts=[];
 // Match the score markers and fallback cars to the sRGB body finish.
 // Keep the model's original graphic design and hardware on every rival.
-const SKINS=[
-  ['azure',0x2459ab], ['verde',0x176451], ['ember',0xc35a29],
-  ['pearl',0xe6e5df], ['gunmetal',0x545b66], ['bordeaux',0x852337],
-  ['onyx',0x24262c], ['violet',0x604687], ['steel',0x7994a8]
+const SKINS=[   // 2026-12-17: nine clearly different paints for a full 10-car field (house rule: no cyan, yellow or magenta)
+  ['azure',0x1f6bff], ['verde',0x1f9a3e], ['ember',0xff6a12],
+  ['pearl',0xf1f0ea], ['crimson',0xc8102a], ['violet',0x6a32d8],
+  ['onyx',0x141518], ['silver',0x808a96], ['bronze',0x6b3e1c]
 ].map(([n,hex])=>({n,c:[hex>>16,(hex>>8)&255,hex&255].map(v=>v/255)}));
 // rival names follow the livery (same order as SKINS and the race-setup grid)
-const RIVALS=[{tag:'AZR',n:'Azure'},{tag:'VRD',n:'Verde'},{tag:'EMB',n:'Ember'},{tag:'PRL',n:'Pearl'},{tag:'GUN',n:'Gunmetal'},{tag:'BDX',n:'Bordeaux'},{tag:'ONX',n:'Onyx'},{tag:'VIO',n:'Violet'},{tag:'STL',n:'Steel'}];
+const RIVALS=[{tag:'AZR',n:'Azure'},{tag:'VRD',n:'Verde'},{tag:'EMB',n:'Ember'},{tag:'PRL',n:'Pearl'},{tag:'CRM',n:'Crimson'},{tag:'VIO',n:'Violet'},{tag:'ONX',n:'Onyx'},{tag:'SLV',n:'Silver'},{tag:'BRZ',n:'Bronze'}];
+const YOU_CSS='#ffb627';   // your colour in the minimap, results and race setup
 const LIVERY_CSS=SKINS.map(k=>'#'+k.c.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join(''));
 const boxGhosts=[];
 {const blk=new THREE.MeshStandardMaterial({color:0x111214,roughness:.7});
@@ -3046,18 +3054,20 @@ function renderOrder(){
   };
   tb.innerHTML=rows.map(e=>{
     const me=e.id==='player',c=AI.cars.find(c=>'grid-'+(c.k+1)===e.id);
-    const color=me?'#c8202a':LIVERY_CSS[c.k%LIVERY_CSS.length];
+    const color=me?YOU_CSS:LIVERY_CSS[c.k%LIVERY_CSS.length];
     const label=me?'You · '+VEH.name:e.name;
     const time=e.total==null?'Racing · L'+Math.min(ARCADE_LAPS,e.laps.length+1):clock(e.total);
     const gap=e.position>1 && e.total!=null?'<small>+'+(e.total-lead.total).toFixed(3)+'</small>':'';
     return '<div class="rRow'+(me?' me':'')+'"><span class="p">'+e.position+'</span><span class="c" style="background:'+color+'"></span><span>'+label+'</span><span class="t">'+time+gap+'</span></div>';
   }).join('');
+  // a 10-car order is taller than the box on small screens: keep your own row in view
+  const mine=tb.querySelector('.rRow.me');if(mine&&tb.scrollHeight>tb.clientHeight)tb.scrollTop=Math.max(0,mine.offsetTop-tb.offsetTop-tb.clientHeight/2+mine.offsetHeight/2);
 }
 function renderBoard(){
   const rows=board(),myBest=lapTimes.length?Math.min(...lapTimes):null;let rank=-1;
   rows.forEach((r,i)=>{if(r.me&&myBest!=null&&Math.abs(r.t-myBest)<1e-6&&rank<0)rank=i;});
   const top=rows.slice(0,10);if(rank>=10)top.push(rows[rank]);
-  $('rTable').innerHTML=top.map(r=>{const i=rows.indexOf(r);return '<div class="rRow'+(r.me?' me':'')+'"><span class="p">'+(i+1)+'</span><span class="c" style="background:'+(r.me?'#c8202a':'#3a3d44')+'"></span><span>'+r.n+'<small>'+r.ride+'</small></span><span class="t">'+fmt(r.t)+'</span></div>';}).join('');
+  $('rTable').innerHTML=top.map(r=>{const i=rows.indexOf(r);return '<div class="rRow'+(r.me?' me':'')+'"><span class="p">'+(i+1)+'</span><span class="c" style="background:'+(r.me?YOU_CSS:'#3a3d44')+'"></span><span>'+r.n+'<small>'+r.ride+'</small></span><span class="t">'+fmt(r.t)+'</span></div>';}).join('');
   $('rRank').innerHTML=rank>=0?'Your best lap ranks <b>#'+(rank+1)+'</b> of '+rows.length+' on the '+rsTrackName()+' board ('+CC+'cc · '+MODES[MODE].n.toLowerCase()+').':'Finish a full lap to get on the board.';
 }
 function setTab(t){RES.tab=t;$('tabOrder').classList.toggle('on',t==='order');$('tabBoard').classList.toggle('on',t==='board');$('rRank').textContent='';if(t==='order')renderOrder();else renderBoard();}
@@ -3349,8 +3359,13 @@ function drawMini(){
   for(let i=0;i<=S;i+=10){const p=T[i%S];i?mctx.lineTo(X(p.x),Z(p.z)):mctx.moveTo(X(p.x),Z(p.z));}
   mctx.stroke();
   mctx.fillStyle='#fff';mctx.fillRect(X(T[0].x)-1,Z(T[0].z)-w/30,3,w/15);
-  if(AI.on)for(const c of AI.cars){mctx.fillStyle=LIVERY_CSS[c.k%LIVERY_CSS.length];mctx.beginPath();mctx.arc(X(c.g.position.x),Z(c.g.position.z),w/42,0,Math.PI*2);mctx.fill();}
-  mctx.fillStyle='#ffb627';mctx.beginPath();mctx.arc(X(st.x),Z(st.z),w/30,0,Math.PI*2);mctx.fill();mctx.strokeStyle='#000';mctx.lineWidth=1;mctx.stroke();
+  // rivals: livery dots with a dark rim so pearl/silver still read on the white track line
+  if(AI.on){mctx.lineWidth=Math.max(1,w/150);mctx.strokeStyle='rgba(0,0,0,.75)';
+    for(const c of AI.cars){mctx.fillStyle=LIVERY_CSS[c.k%LIVERY_CSS.length];mctx.beginPath();mctx.arc(X(c.g.position.x),Z(c.g.position.z),w/42,0,Math.PI*2);mctx.fill();mctx.stroke();}}
+  // you: an amber arrow pointing where you're heading, drawn last so it sits on top of a busy pack
+  {const px=X(st.x),pz=Z(st.z),r=w/20,fx=Math.sin(st.h),fz=Math.cos(st.h);
+   mctx.fillStyle=YOU_CSS;mctx.strokeStyle='#000';mctx.lineWidth=Math.max(1.5,w/100);mctx.beginPath();
+   mctx.moveTo(px+fx*r,pz+fz*r);mctx.lineTo(px-fx*r*0.6+fz*r*0.62,pz-fz*r*0.6-fx*r*0.62);mctx.lineTo(px-fx*r*0.25,pz-fz*r*0.25);mctx.lineTo(px-fx*r*0.6-fz*r*0.62,pz-fz*r*0.6+fx*r*0.62);mctx.closePath();mctx.fill();mctx.stroke();}
 }
 let tick=0;
 const wheelRim=$('rim'),ledEls=[];
