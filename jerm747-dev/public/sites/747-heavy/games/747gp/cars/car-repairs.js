@@ -119,37 +119,26 @@ window.GPCarRepairs = (() => {
     g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
     X.parts.tire = { ...X.parts.tire, geo: g, mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .77, metalness: 0, side: THREE.DoubleSide }), min: g.boundingBox.min.toArray(), max: g.boundingBox.max.toArray() };
   }
-  // ---- P.T.O.: shorten the upper cab toward the firewall, blended into the beltline; bed floor, front clip and wheel pivots stay
-  function fitPtoCab(X) {
-    const pos = X.B.geo.attributes.position, n = X.B.geo.attributes.normal;
-    const shift = (y, z) => .16 * smooth(.59, 1.28, y) * smooth(-1.30, -.08, z) * (1 - smooth(.0, 1.52, z));
-    for (let i = 0; i < pos.count; i++) {
-      const y = pos.getY(i), z = pos.getZ(i);
-      if (n) {
-        const a = (shift(y + .001, z) - shift(y - .001, z)) / .002, b = 1 + (shift(y, z + .001) - shift(y, z - .001)) / .002;
-        const nz = n.getZ(i) / b, ny = n.getY(i) - a * nz, nx = n.getX(i), l = Math.hypot(nx, ny, nz) || 1; n.setXYZ(i, nx / l, ny / l, nz / l);
-      }
-      pos.setZ(i, z + shift(y, z));
-    }
-    for (const p of X.E.fit.parts) for (const a of p.at || []) a.p[2] += shift(a.p[1], a.p[2]);
-    const scr = X.E.fit.cabin && X.E.fit.cabin.screen; if (scr) scr.p[2] += shift(scr.p[1], scr.p[2]);
-    pos.needsUpdate = true; X.B.geo.computeBoundingBox(); X.B.geo.computeBoundingSphere();
-  }
-  // ---- P.T.O.: the Meshy study came out with a bed and rear overhang far longer than the concept (TR03_pto_view1).
-  // Pull the rear axle forward and shorten the tail. The rear wheel arch moves as one piece so it stays round;
-  // the bed ahead of it and the overhang behind it take up the change. Cab, doors and front clip are untouched.
-  const PTO_BED = { cab: -.06, archF: -.86, archR: -1.82, tail: -2.64, axle: .14, tailIn: .3 };
-  function fitPtoBed(X) {
-    const B = PTO_BED, pos = X.B.geo.attributes.position, n = X.B.geo.attributes.normal;
-    const shift = z => B.axle * smooth(B.cab, B.archF, z) + B.tailIn * smooth(B.archR, B.tail, z);
+  // ---- P.T.O.: match the concept (meshy-studio TR03_pto_view1): a roomier single cab and a shorter bed.
+  // One z remap for the whole body (car frame, +z forward), measured on the raw Meshy study:
+  //  - cab: the back of the cab moves rearward by `cabGrow`, stretched evenly from the door's front edge to the cab's back
+  //    wall, so the seats sit inside it again (an earlier showroom fix shortened the cab and left them poking out the back)
+  //  - bed: the length the cab gains comes out of the bed, and the rear axle comes forward a little more; the rear wheel
+  //    arch moves as one piece so it stays round; the overhang behind it comes in by `tailIn`.
+  const PTO = { door: .9, cabBack: -.06, archF: -.86, archR: -1.82, tail: -2.64, cabGrow: .15, axle: .14, tailIn: .3 };
+  function fitPto(X) {
+    const P = PTO, pos = X.B.geo.attributes.position, n = X.B.geo.attributes.normal;
+    const shift = z => -P.cabGrow * smooth(P.door, P.cabBack, z) + (P.cabGrow + P.axle) * smooth(P.cabBack, P.archF, z) + P.tailIn * smooth(P.archR, P.tail, z);
     for (let i = 0; i < pos.count; i++) {
       const z = pos.getZ(i);
-      if (z > B.cab) continue;
+      if (z > P.door) continue;
       if (n) { const k = 1 + (shift(z + .001) - shift(z - .001)) / .002, nx = n.getX(i), ny = n.getY(i), nz = n.getZ(i) / k, l = Math.hypot(nx, ny, nz) || 1; n.setXYZ(i, nx / l, ny / l, nz / l); }
       pos.setZ(i, z + shift(z));
     }
-    for (const w of X.E.wheels) if (!w.front) w.z += shift(w.z);
-    for (const b of Object.values(X.E.body.box || {})) if (b.max[2] < B.cab) { b.min[2] += shift(b.min[2]); b.max[2] += shift(b.max[2]); }
+    for (const w of X.E.wheels) w.z += shift(w.z);
+    // seats, dash and wheel stay put: the longer cab gives them room behind the seat backs
+    const cab = X.E.fit.cabin; if (cab && cab.tubZ != null) cab.tubZ += shift(cab.tubZ);
+    for (const b of Object.values(X.E.body.box || {})) { b.min[2] += shift(b.min[2]); b.max[2] += shift(b.max[2]); }
     pos.needsUpdate = true; if (n) n.needsUpdate = true; X.B.geo.computeBoundingBox(); X.B.geo.computeBoundingSphere();
   }
 
@@ -194,7 +183,7 @@ window.GPCarRepairs = (() => {
         smoothNormals(X.B.geo, 38);
         break;
       }
-      case 'truck-pto': fitPtoCab(X); fitPtoBed(X); stripLowerTireShells(X); break;
+      case 'truck-pto': fitPto(X); stripLowerTireShells(X); break;
       case 'truck-vipgt':
         // The body is already a double shell. Its dark inner lining sat a hair under the paint and z-fought with it
         // (the "carbon fibre" pattern), and faceted normals broke the clear-coat into triangles. Draw the shell once,
