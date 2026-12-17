@@ -164,7 +164,9 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
   .opt{grid-template-columns:96px 1fr}.note{margin-left:104px}
 }
 </style>
-<link rel="stylesheet" href="ui/hud.css?v=rest2">
+<link rel="stylesheet" href="ui/hud.css?v=dials1">
+<link rel="stylesheet" href="ui/input-dials.css?v=1">
+<script src="ui/input-dials.js?v=1"></script>
 <link rel="stylesheet" href="ui/pause.css?v=1">
 <style>
 /* keyboard card in the pause screen's action column (ui/keys-card.js); shown when keyboard is the way you drive */
@@ -220,6 +222,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
     <div class="sv"><b id="spd" class="hn">0</b><i id="gear">N</i></div>
     <div class="sl"><span id="unit" class="hl">MPH</span><span class="hl">Gear</span></div>
   </div>
+  <div id="inDialsSlot"></div>
   <div id="btns"><button id="restartBtn" aria-label="Restart"><b>↺</b><small>RESET</small></button><button id="camBtn" aria-label="Camera"><b>◎</b><small>VIEW</small></button><button id="doorBtn" aria-label="Open or close the doors" hidden><b>⇡</b><small id="doorLbl">DOORS</small></button></div>
   <button id="ctlBtn" type="button" aria-label="Switch controls">
     <svg aria-hidden="true" viewBox="0 0 26 16" width="25" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
@@ -1508,12 +1511,14 @@ const HS={g:0,pitch:0,roll:0};   // smoothed readouts: numbers settle instead of
 const rpmBar=$('rpmBar'),rpmSegs=[...rpmBar.children];
 const timeHTML=t=>{const f=fmt(t),i=f.lastIndexOf('.');return i<0?f:f.slice(0,i)+'<small>'+f.slice(i)+'</small>';};
 const tyreEls=[...document.querySelectorAll('#chas .ty b')],chTxt=$('chTxt');
+const INDIALS=GPInputDials.mount($('inDialsSlot'),{cls:'hp',id:'inDials'});$('inDialsSlot').replaceWith(INDIALS.el);
 function hud(dt){
   // pedals + steering bar every frame (they are your hands)
   const gv=st.gas,bv=st.brake;
   pG.firstElementChild.style.height=(gv*100).toFixed(1)+'%';pB.firstElementChild.style.height=(bv*100).toFixed(1)+'%';
   pG.classList.toggle('on',IN.gasT>0);pB.classList.toggle('on',IN.brakeT>0);
   if(POCKET)POCKET.render(gv,bv,st.ebrake);
+  INDIALS.update(gv,bv,st.steer);
   const sv=st.steer,sa=$('steerActual');sa.style.left=(sv<0?50+sv*50:50)+'%';sa.style.width=(Math.abs(sv)*50)+'%';
   $('steerThumb').style.left=(50+clamp(IN.touchActive&&!(POCKET&&POCKET.on)?IN.touchSteer:readInputCache.steer,-1,1)*50)+'%';
   // longitudinal G: right = accelerating, left = slowing

@@ -16,6 +16,7 @@
   --pauseSpace:104px;
   --rpmH:calc(var(--u)*2.5 + 2px);
   --spdH:calc(var(--u)*2 + 2px + var(--sp)*.9 + var(--lb)*1.2);
+  --gidS:clamp(26px,4.8vmin,42px);--inH:calc(var(--u)*2 + 2px + var(--gidS)*1.42);
   --hink:#f4f4f2;--hdim:#b9bcb6;--hlow:#6e716c}
 
 /* panel: barely tinted, slanted, engraved edge (light top/left, dark bottom/right) */
@@ -54,6 +55,11 @@
 #gear{font:italic 500 var(--gr)/1 HudLabel,BarlowC,Arial;color:var(--hink);width:1.3ch;text-align:center}
 #spdBox .sl{display:flex;justify-content:flex-end;gap:calc(var(--u)*2)}
 
+/* ---- input dials (gas, brake, steer) under speed + gear ---- */
+#inDials{--gid:var(--gidS);top:calc(var(--m) + var(--st) + var(--rpmH) + var(--spdH) + var(--u)*2);right:calc(var(--m) + var(--sr) + var(--pauseSpace));
+  gap:calc(var(--u)*1.2);padding:var(--u) calc(var(--u)*1.4)}
+#inDials .gid{transform:skewX(4deg)}   /* rings stay round inside the slanted panel */
+
 /* ---- buttons: same slant + engraved edge, still thumb-sized ---- */
 #menuBtn,#ctlBtn{position:absolute;top:calc(var(--m) + var(--st));right:calc(var(--m) + var(--sr));
   width:46px;height:44px;display:grid;place-content:center;justify-items:center;gap:5px;
@@ -68,7 +74,7 @@ body.pocket #hud{--pauseSpace:52px}
 body.pocket #ctlBtn{right:var(--m)}
 body.external :is(#stick,#steerZone,#knob,#pedals,#ebrake,#shifter,#btns){display:none!important}
 body.pocket .pp-sys button.start{color:#ffc273}
-#btns{position:absolute;right:calc(var(--m) + var(--sr));top:calc(var(--m) + var(--st) + max(48px,var(--rpmH) + var(--spdH) + var(--u)*2));display:flex;gap:var(--u);pointer-events:auto}
+#btns{position:absolute;right:calc(var(--m) + var(--sr));top:calc(var(--m) + var(--st) + max(48px,var(--rpmH) + var(--spdH) + var(--inH) + var(--u)*3));display:flex;gap:var(--u);pointer-events:auto}
 #btns button{width:44px;height:36px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0;font-size:15px;line-height:1;border-radius:0;transform:skewX(-4deg);
   background:rgba(8,9,10,.2);border:1px solid;border-color:rgba(255,255,255,.16) rgba(0,0,0,.35) rgba(0,0,0,.55) rgba(255,255,255,.07)}
 #btns button:active{background:rgba(255,255,255,.16)}
@@ -80,6 +86,7 @@ body.pocket .pp-sys button.start{color:#ffc273}
 @media (orientation:landscape) and (min-width:620px){
   #btns{top:calc(var(--m) + var(--st));right:calc(var(--m) + var(--sr) + var(--pauseSpace) + max(80px,var(--u)*24))}
   body.hud-sim #btns{right:calc(var(--m) + var(--sr) + var(--pauseSpace))}
+  body.hud-sim #inDials{top:calc(var(--m) + var(--st) + 44px + var(--u)*2)}
 }
 
 /* ---- left side: telemetry gauges, slanted like everything else ---- */

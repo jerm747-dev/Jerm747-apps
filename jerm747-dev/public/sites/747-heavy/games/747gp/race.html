@@ -359,7 +359,9 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </style>
 <link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
 <link rel="stylesheet" href="ui/one-hand.css">
-<link rel="stylesheet" href="ui/race-cockpit.css?v=5">
+<link rel="stylesheet" href="ui/race-cockpit.css?v=6">
+<link rel="stylesheet" href="ui/input-dials.css?v=1">
+<script src="ui/input-dials.js?v=1"></script>
 <script src="ui/drive-ui.js?v=2"></script>
 <script src="ui/one-hand.js?v=2"></script>
 <script src="ui/touch-layout.js?v=2"></script>
@@ -385,6 +387,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
   <section class="raceRpm" id="raceRpm" aria-label="Shift lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></section>
   <section class="raceSpeed"><div><b id="sSpd">0</b><b id="sGear">N</b></div><div><span id="raceUnits">MPH</span><span>Gear</span></div></section>
   </div>
+  <div id="inDials" class="raceGlass"></div>
   <div id="posHud"><i></i><b id="posN">P1</b><small id="posOf">/ 4</small></div>
   <div id="corner"></div>
  </div>
@@ -3248,6 +3251,7 @@ let tick=0;
 const wheelRim=$('rim'),ledEls=[];
 for(const box of [$('leds'),$('rpmLeds')])for(let i=0;i<15;i++){const e=document.createElement('i');box.appendChild(e);ledEls.push(e);}
 const steerFill=$('steerFill'),steerRaw=$('steerRaw'),pressFill=$('pressFill'),pLab=$('pLab');
+const INDIALS=GPInputDials.mount($('inDials'));
 function hud(){
   const v=Math.abs(st.vF),[g,rpm]=gearInfo(v);
   updateAudio(rpm,input.gasS);
@@ -3260,6 +3264,7 @@ function hud(){
   // pedal pressure: orange = throttle, red = brake
   const ga=input.gasS,ba=input.brakeS,useB=ba>0.01;
   renderPedal('gas',ga>0.01?ga:0);renderPedal('brake',ba>0.01?ba:0);
+  INDIALS.update(ga>0.01?ga:0,ba>0.01?ba:0,st.steer);
   pressFill.style.width=((useB?ba:ga)*100).toFixed(0)+'%';pressFill.classList.toggle('brk',useB);pLab.textContent=useB?'BRK':'GAS';
   if(++tick%3)return;
   GPLapClock.update(raceTime);
