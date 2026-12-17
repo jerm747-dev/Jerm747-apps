@@ -45,6 +45,15 @@
 <link rel="stylesheet" href="ui/compact-menu.css?v=crumbs1">
 <link rel="stylesheet" href="ui/breadcrumbs.css?v=1">
 <script defer src="ui/breadcrumbs.js?v=1"></script>
+<style>
+/* Give only the mode plates the same headline hierarchy as Podium & Rewards. */
+#setup [data-mode] .gp-caption{inset-inline:12%;align-content:center;gap:clamp(3px,1.2cqw,5px);font-size:clamp(16px,6.2cqw,25px);line-height:1;text-align:center}
+#setup [data-mode] .gp-caption small{font-size:clamp(9px,2.9cqw,11px);margin:0}
+#setup:has([data-step="mode"]:not([hidden])){background:linear-gradient(90deg,#0a0c0bf5 0%,#0a0c0be8 29%,#090b09ae 45%,#090b0944 59%,transparent 80%)}
+@media(orientation:portrait){
+ #setup:has([data-step="mode"]:not([hidden])){background:linear-gradient(0deg,#090c0b 5%,#090c0bf5 29%,#090c0bac 40%,#090c0b38 51%,transparent 62%)}
+}
+</style>
 </head>
 <body>
 <a id="gameInfo" href="play.html" target="_top">Game info</a>
