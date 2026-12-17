@@ -179,6 +179,10 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
 .gp-result .pz-n{font-size:clamp(20px,5vmin,44px)}
 .gp-result #rTitle.best{color:var(--pa)}
 @media (orientation:portrait){.gp-result .rz-stats{grid-template-columns:1fr 1fr}}
+/* credits earned for the run: full-width chip under the stats, same type, accent number */
+.gp-result .rz-cr{grid-column:1/-1;flex-direction:row;align-items:baseline;justify-content:space-between;gap:calc(var(--u)*1.2)}
+.gp-result .rz-cr .pz-n{color:var(--pa)}
+.gp-result .rz-cr[hidden]{display:none}
 </style>
 <link rel="stylesheet" href="ui/one-hand.css">
 <script src="ui/one-hand.js?v=2"></script>
@@ -368,6 +372,7 @@ body.pocket #stage{--sl:0px;--sr:0px;--st:0px;--sb:0px}
     <div class="pz-chip"><span class="pz-l">Average</span><b class="pz-n" id="rAvg">--</b></div>
     <div class="pz-chip"><span class="pz-l">Chicane time</span><b class="pz-n" id="rChi">--</b></div>
     <div class="pz-chip"><span class="pz-l">Wall hits</span><b class="pz-n" id="rHits">0</b></div>
+    <div class="pz-chip rz-cr" id="rCrChip" hidden><span class="pz-l">Credits earned</span><b class="pz-n" id="rCr">+0</b></div>
   </section>
  </div>
 </div>
@@ -1541,6 +1546,19 @@ function showMsg(a,b,ms){$('msg').innerHTML=`<big>${a}</big><small>${b}</small>`
 function hideMsg(){$('msg').style.opacity=0;}
 
 // ======================= RUN FLOW / MENUS =======================
+// Credits for reaching the finish (2026-12-17). Same wallet as the races: one immutable record per
+// finished run under heavy-gp747.finish.v1. (finish/rewards.js, ui/gp-ui.js career()). Credits only, no GP.
+const PS_CREDITS={full:150,chi:50};
+const CR_PREFIX='heavy-gp747.finish.v1.';
+function creditBalance(){let cr=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith(CR_PREFIX))continue;
+  try{const r=JSON.parse(localStorage.getItem(k));if(r&&Number.isSafeInteger(r.cr)&&r.cr>=0)cr+=r.cr;}catch(_){}}}catch(_){}return cr;}
+function awardCredits(t){
+  const cr=PS_CREDITS[run.mode]||0;if(!cr)return null;
+  const id='proving-'+(crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
+  const row={id,group:'proving-straight',mode:'proving',track:'proving-straight',run:run.mode,time:t,when:Date.now(),gp:0,cr};
+  let saved=false;try{localStorage.setItem(CR_PREFIX+id,JSON.stringify(row));saved=true;}catch(_){}
+  return {cr,saved,balance:creditBalance()};
+}
 function finishRun(){
   run.done=true;const t=run.t,key=run.mode;
   const prev=BEST[key];if(prev==null||t<prev){BEST[key]=t;saveBest();}
@@ -1552,6 +1570,8 @@ function finishRun(){
   const u=SET.units==='kmh'?' KM/H':' MPH';
   $('rTop').textContent=spdTxt(run.top)+u;$('rAvg').textContent=spdTxt(dist/Math.max(t,0.01))+u;
   $('rChi').textContent=run.chiT0==null?'--':fmt(t-run.chiT0);$('rHits').textContent=run.hits;
+  const aw=awardCredits(t);$('rCrChip').hidden=!aw;
+  if(aw)$('rCr').innerHTML='+'+aw.cr+(aw.saved?' <small>· balance '+aw.balance.toLocaleString()+'</small>':' <small>· not saved on this device</small>');
   showMsg('FINISH',fmt(t),1800);
   setTimeout(()=>{if(run.done&&!run.paused)$('resP').hidden=false;},1600);
 }
