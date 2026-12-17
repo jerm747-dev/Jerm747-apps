@@ -4,8 +4,8 @@
 // (the last registered wins when several are) gets the controller:
 //   D-pad / left stick  move to the nearest button in that direction (hold to repeat)
 //                       on a slider or a select, left / right change the value instead
-//   A                   press the highlighted button
-//   B                   the panel's onBack (close / go back)
+//   A                   press the highlighted button (menu confirm: bottom or right face button, set on the Controls screen)
+//   B                   the panel's onBack (close / go back) (the other of the two)
 //   START               the panel's onStart, if it has one
 //   LB / RB             the panel's onTab(-1 / +1), if it has one
 // The highlighted button gets .pad-lift: it rises, grows a touch and glows (no outline), see pad-nav.css.
@@ -148,8 +148,9 @@
     const ph = i => (P && P.phys ? P.phys(i) : i);
     const dp = d => (P && P.dpad ? P.dpad(pad, d) : b({u: 12, d: 13, l: 14, r: 15}[d]));
     const st = (P && P.stick && P.stick(pad, 'ls')) || [pad.axes[0] || 0, pad.axes[1] || 0];
+    const M = P && P.menu ? P.menu() : {ok: ph(0), back: ph(1)};   // confirm / back follow the Controls screen (intro/session.js)
     return {
-      confirm: b(ph(0)), back: b(ph(1)), start: b(9), lb: b(4), rb: b(5),
+      confirm: b(M.ok), back: b(M.back), start: b(9), lb: b(4), rb: b(5),
       up: dp('u') || st[1] < -0.6, down: dp('d') || st[1] > 0.6, left: dp('l') || st[0] < -0.6, right: dp('r') || st[0] > 0.6
     };
   }

@@ -36,6 +36,11 @@
   function padHint() {
     let on = false; try { on = Array.from(navigator.getGamepads?.() || []).some(p => p?.connected); } catch {}
     const h = byId('pad-hint'); if (h && h.hidden === on) h.hidden = !on;
+    if (h && on && window.GPPad && GPPad.menu) {   // names from Controls > Button labels / Menu confirm
+      const M = GPPad.menu(), b = h.querySelectorAll('b');
+      if (b[0] && b[0].textContent !== GPPad.label(M.ok)) b[0].textContent = GPPad.label(M.ok);
+      if (b[1] && b[1].textContent !== GPPad.label(M.back)) b[1].textContent = GPPad.label(M.back);
+    }
     document.documentElement.classList.toggle('pad-nav', on);
   }
   setInterval(padHint, 700); addEventListener('gamepadconnected', padHint);
