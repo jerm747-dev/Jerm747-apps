@@ -4,7 +4,7 @@
 // (daytime running lights, headlights at dusk, tail lamps that flare under braking) and a live dash screen.
 // H = page helpers: { parseGLB, parseStaticGLB, b64buf, loadScript, jetBlack, DS2, v, drawScreen(ctx,w,h), state(), lights() }
 window.GPAssembledCar = (function () {
-  const DEG = Math.PI / 180;
+  const DEG = Math.PI / 180, REPAIRS_V = 2;
 
   async function load(id, H) {
     const THREE = window.THREE;
@@ -33,7 +33,11 @@ window.GPAssembledCar = (function () {
     }
     const parts = {};
     for (const [pid, p] of Object.entries(E.parts)) { const m = await H.parseStaticGLB(H.b64buf(p.b), p.maps); m.min = p.min; m.max = p.max; parts[pid] = m; }
-    return { E, B, sub, glass, glow, parts, lined };
+    const X = { E, B, sub, glass, glow, parts, lined };
+    // per-car clean-up (cars/car-repairs.js): window glass, body normals, wheel wells, whitewalls, cab and bed fits
+    if (!window.GPCarRepairs) await H.loadScript('cars/car-repairs.js?v=' + REPAIRS_V).catch(e => console.warn('car repairs', e));
+    if (window.GPCarRepairs) GPCarRepairs.prepare(X);
+    return X;
   }
 
   // a part centred on its box and scaled so its longest side (or sizeAxis) = size metres. Returns the outer group;
@@ -74,7 +78,7 @@ window.GPAssembledCar = (function () {
     const shell = (geo, parent) => { const m = new THREE.Mesh(geo, X.B.mat); parent.add(m); if (X.lined) { const b = new THREE.Mesh(geo, lining); b.name = 'lining'; parent.add(b); } return m; };
     shell(X.sub('body'), root);
     let glassLining = null;
-    if (X.lined) { // inside of the glazing: dark where the albedo is paint or trim, see-through where it is glass
+    if (X.lined && X.glassLined !== false) { // inside of the glazing: dark where the albedo is paint or trim, see-through where it is glass
       X.glass.side = THREE.FrontSide;
       glassLining = new THREE.MeshStandardMaterial({ color: 0x121317, roughness: 0.85, side: THREE.BackSide, alphaMap: X.glass.alphaMap, alphaTest: 0.6 });
     }
@@ -171,6 +175,7 @@ window.GPAssembledCar = (function () {
         const key = H.drawScreen(screen.ctx, 512, 192, screen.key); if (key !== screen.key) { screen.key = key; screen.tex.needsUpdate = true; }
       }
     };
+    if (window.GPCarRepairs) GPCarRepairs.finish(X, root);
     let n = 0; root.traverse(o => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); X.tris = Math.round(n);
     return { root, spins, fronts, doors, cabin };
   }
