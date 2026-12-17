@@ -350,6 +350,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 .rRow.me{background:#ffac2826}.rRow.me .p,.rRow.me .t{color:#ffcf6e}.rRow small{color:#7d8597;font-size:10.5px;margin-left:6px}
 .rRank{font-size:12px;color:#aab0ba;min-height:16px}.rRank b{color:#ffcf6e}
 .rShare{display:flex;align-items:center;gap:10px;font-size:11px;color:#7d8597}.rShare .gp-chip{min-height:26px;padding:4px 10px;font-size:10.5px;flex:none}
+#results .rBtns .gp-button[hidden]{display:none!important}
 .rBtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:4px}.rBtns .gp-button:first-child,.rBtns #rPodium[hidden]+#rNext{grid-column:1/-1}
 @media (orientation:portrait){#results{background:linear-gradient(0deg,#07080af7 0%,#07080aee 62%,#07080a99 82%,transparent)}#results .rwrap{margin:0 auto;justify-content:flex-end}}
 @media (max-height:720px){#results .rwrap{gap:6px}.rHead big{font-size:56px}.rTable{max-height:24vh}.rRow{padding:3px 8px}#shareNote{display:none}.rKick{font-size:10px}.rRide{font-size:12px}.rBtns .gp-button{min-height:34px}}
@@ -3017,11 +3018,31 @@ function finishRace(){
   $('rTotK').textContent=arcade?'TOTAL':'SESSION';$('rTot').textContent=fmtT(raceTime);$('rBest').textContent=fmtT(bestLap);$('rTop').textContent=Math.round(topSpeed*2.23694)+' mph';
   $('rLaps').innerHTML=lapTimes.map((t,i)=>'<span'+(t===bestLap?' class="best"':'')+'>L'+(i+1)+' '+fmt(t)+GPLapClock.delta(lapTimes,i)+'</span>').join('');
   $('tabOrder').textContent=arcade?'RACE ORDER':'LAPS';
-  const order=tracksForRide(VEH.id),ni=order[(order.indexOf(TRK.id)+1)%order.length];RES.next=ni;
-  $('rNextCap').innerHTML='Next race<small>'+TRACKS[ni].short+'</small>';
+  const order=tracksForRide(VEH.id),ni=arcade?arcadeNext():order[(order.indexOf(TRK.id)+1)%order.length];RES.next=ni;
+  $('rNextCap').innerHTML='Next race<small>'+(arcade?'Random · ':'')+TRACKS[ni].short+'</small>';
   setTab(arcade?'order':'board');updShare();
-  resultsNav.active=true;setTimeout(()=>resultsNav.focus(0),60);
+  // Arcade: the lifted highlight starts on Next race, so A / Enter / START rolls straight on
+  resultsNav.active=true;setTimeout(()=>resultsNav.focus(arcade&&RES.podium?1:0),60);
   hideMsg();
+}
+// Arcade run (2026-12-17): Next race loads a random different track right here, no trip back to setup.
+// Shuffle bag in sessionStorage, so every track in the set (road or dirt, allowed for this ride) comes up once before any repeat.
+function arcadeNext(){
+  const pool=tracksForRide(VEH.id).filter(id=>id!==TRK.id&&Object.hasOwn(TRACKS,id)&&GPDirt.allowed(VEH.id,id));
+  if(!pool.length)return TRK.id;
+  let bag=[];try{bag=JSON.parse(sessionStorage.getItem('heavy-gp747arcadeBag')||'[]');}catch(_){}
+  bag=Array.isArray(bag)?bag.filter(id=>pool.includes(id)):[];
+  if(!bag.length){bag=pool.slice();for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}}
+  const id=bag.shift();try{sessionStorage.setItem('heavy-gp747arcadeBag',JSON.stringify(bag));}catch(_){}
+  return id;
+}
+function arcadeGoNext(){
+  const id=RES.next;if(!id||!Object.hasOwn(TRACKS,id))return;
+  resultsClose();if(paused)setPause(false);
+  // keep the address on the new track, so a reload stays on it
+  try{const u=new URL(location.href);u.searchParams.set('track',id);window.history.replaceState(window.history.state,'',u);}catch(_){}
+  if(id===TRK.id){startRace(true);return;}
+  showMsg('LOADING',TRACKS[id].name,0);setTimeout(()=>loadTrack(id,true),30);
 }
 function resultsClose(){if(!finished&&!AUTO.on)return;finished=false;AUTO.on=false;document.body.classList.remove('finished');if(resultsNav)resultsNav.active=false;camInit=false;notifyPocketControls();}
 function updShare(){let on=false;try{on=localStorage.getItem('heavy-gp747share')==='1';}catch(_){}$('shareBtn').textContent='SHARE TIMES: '+(on?'ON':'OFF');
@@ -3924,12 +3945,12 @@ const wallet=GPUI.gpChip({where:'race'});wallet.el.classList.add('at-race');
 $('shareBtn').addEventListener('click',()=>{let on=false;try{on=localStorage.getItem('heavy-gp747share')==='1';localStorage.setItem('heavy-gp747share',on?'0':'1');}catch(_){}updShare();});
 $('tabOrder').addEventListener('click',()=>setTab('order'));$('tabBoard').addEventListener('click',()=>setTab('board'));
 $('rPodium').addEventListener('click',()=>{if(RES.podium)location.assign(RES.podium);});
-$('rNext').addEventListener('click',()=>location.assign(GPLaunch.link('tracks.html',{track:RES.next})));
+$('rNext').addEventListener('click',()=>{if(GAMEMODE==='arcade')arcadeGoNext();else location.assign(GPLaunch.link('tracks.html',{track:RES.next}));});
 $('rAgain').addEventListener('click',()=>{resultsClose();if(paused)setPause(false);startRace(true);});
 $('rRide2').addEventListener('click',()=>location.assign(GPLaunch.link('showroom.html')));
 $('rSetup').addEventListener('click',()=>location.assign(GPLaunch.link('tracks.html')));
 $('rMain').addEventListener('click',()=>location.assign(GPLaunch.link('index.html#setup')));
-resultsNav=GPUI.menu(()=>[...document.querySelectorAll('#results .rBtns .gp-button')],{noBack:true,onSide:()=>setTab(RES.tab==='order'?'board':'order'),onOther:a=>{if(a==='lb'||a==='rb')setTab(RES.tab==='order'?'board':'order');}});
+resultsNav=GPUI.menu(()=>[...document.querySelectorAll('#results .rBtns .gp-button')],{noBack:true,onStart:()=>{if(GAMEMODE==='arcade')arcadeGoNext();},onSide:()=>setTab(RES.tab==='order'?'board':'order'),onOther:a=>{if(a==='lb'||a==='rb')setTab(RES.tab==='order'?'board':'order');}});
 resultsNav.active=false;
 // ================= LOOP =================
 startRace(true);
