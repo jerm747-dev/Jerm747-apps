@@ -154,9 +154,13 @@ const cars=[
  {id:'iou',cc:1800,kind:'iou',type:'Bikes',n:'I.O.U. V4',m:'Italian Overtaking Unit',c:'1800cc',col:'#ff7a00',wb:1.46,len:3.2,gears:'8-speed auto',dt:'flagship superbike',s:{Speed:98,Accel:99,Handling:82,Braking:88}},
  {id:'ptar',cc:1800,kind:'ptar',type:'Bikes',n:'P.T.A. R',m:'Permission to Apex',c:'1800cc',col:'#ffb347',wb:1.41,len:3.2,gears:'8-speed auto',dt:'track superbike',s:{Speed:100,Accel:97,Handling:88,Braking:92}}
 ];
-// Same readout factor as race.html's SPEED_READOUT (PR 112), so the showroom and the race HUD speak one scale.
-const SPEED_READOUT=0.39;
-const TOPMPH=c=>Math.round(380*({100:.25,600:.5,1200:.75,1800:1}[c.cc])*2.237*SPEED_READOUT);
+// Top speed = what the race speedo actually reaches on a flat straight in RACE mode, readout factor included.
+// Mirrors race.html: VMAX=345*f*top, ACC=56*f*acc, DRAG=0.0001125/f, push ACC*min(1,1.4*(1-(v/VMAX)^1.7)) vs drag v²,
+// then SPEED_READOUT 0.39 (PR 112). Bars stay as they are; only this number follows the race.
+const SPEED_READOUT=0.39,RACE_CLASS={100:{f:.25},600:{f:.5},1200:{f:.75},1800:{f:1,top:.94,acc:.92}};
+const TOPMPH=c=>{const k=RACE_CLASS[c.cc],V=345*k.f*(k.top||1),A=56*k.f*(k.acc||1),D=.0001125/k.f;let lo=0,hi=V;
+ for(let i=0;i<40;i++){const v=(lo+hi)/2;if(A*Math.min(1,Math.max(0,1.4*(1-Math.pow(v/V,1.7))))>D*v*v)lo=v;else hi=v;}
+ return Math.round(lo*2.23694*SPEED_READOUT);};
 
 const $=id=>document.getElementById(id);
 const canvas=$('c');
