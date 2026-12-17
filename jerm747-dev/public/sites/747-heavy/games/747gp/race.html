@@ -2784,7 +2784,9 @@ const boxGhosts=[];
   g.userData.mats=[m,blk,ac];boxGhosts.push(g);}}
 // Repaint only the dominant clear-coated finish. Avoid overprinting UV
 // seams, glass and factory graphics with procedural stripes.
-const SKIN_TEX={};
+// Rival paint finish (2026-12-17): a touch deeper than the swatch, satin base, little metal, under the clear coat.
+const PAINT_BASE=.74,PAINT_ROUGH=.46,PAINT_METAL=.1,PAINT_HI=1.06;
+const SKIN_TEX={},SKIN_COAT=new WeakMap();   // old three builds have no texture.userData
 function skinTexture(kind,mat,skin){
   const key=kind+'|'+skin.n;if(SKIN_TEX[key])return SKIN_TEX[key];
   const src=mat.map&&mat.map.image,mk=mat.metalnessMap&&mat.metalnessMap.image;
@@ -2792,7 +2794,11 @@ function skinTexture(kind,mat,skin){
   if(!drawable(src)||!drawable(mk))return null;
   const N=1024,cv=document.createElement('canvas');cv.width=cv.height=N;const x=cv.getContext('2d',{willReadFrequently:true});
   x.drawImage(src,0,0,N,N);const im=x.getImageData(0,0,N,N),d=im.data;
-  const cm=document.createElement('canvas');cm.width=cm.height=N;const xm=cm.getContext('2d',{willReadFrequently:true});xm.drawImage(mk,0,0,N,N);const md=xm.getImageData(0,0,N,N).data;
+  const cm=document.createElement('canvas');cm.width=cm.height=N;const xm=cm.getContext('2d',{willReadFrequently:true});xm.drawImage(mk,0,0,N,N);const mim=xm.getImageData(0,0,N,N),md=mim.data;
+  // 2026-12-17: the paint itself also gets a new coat map (R clear coat, G roughness, B metal, like the model's own).
+  // The Meshy maps mark the old body as patchy bare metal; repainted in a bright colour that read as jelly and
+  // sparkled as rivals went by. Repainted texels become solid paint under a full clear coat, like your car's finish.
+  const mo=new Uint8ClampedArray(md);
   // find the main paint colour: the most common colour among clear-coated texels
   // a strong coloured body (blue truck) wins over black trim when it covers enough of the paint
   const hist=new Map(),hsat=new Map();let tot=0,satTot=0;
@@ -2819,14 +2825,24 @@ function skinTexture(kind,mat,skin){
     if(w<=.01)continue;
     // Compress baked highlights so bright finishes retain detail and black
     // paint still shows the original panel shading.
-    const shade=Math.max(.28,Math.min(1.35,1+(l-Dl)/Math.max(.14,Dl+.04)));
+    const shade=Math.max(.28,Math.min(PAINT_HI,1+(l-Dl)/Math.max(.14,Dl+.04)));   // PAINT_HI: baked Meshy glare read as pale blotches
     const channel=c=>shade<=1?c*shade:c+(1-c)*(shade-1)*.55;
-    d[i]=255*(r+(channel(tr)-r)*w);
-    d[i+1]=255*(g+(channel(tg)-g)*w);
-    d[i+2]=255*(b+(channel(tb)-b)*w);
+    d[i]=255*(r+(channel(tr*PAINT_BASE)-r)*w);
+    d[i+1]=255*(g+(channel(tg*PAINT_BASE)-g)*w);
+    d[i+2]=255*(b+(channel(tb*PAINT_BASE)-b)*w);
+    mo[i]=Math.max(md[i],255*w);mo[i+1]=md[i+1]+(255*PAINT_ROUGH-md[i+1])*w;mo[i+2]=md[i+2]+(255*PAINT_METAL-md[i+2])*w;
   }
   x.putImageData(im,0,0);const t=new THREE.CanvasTexture(cv);t.flipY=mat.map.flipY;t.wrapS=mat.map.wrapS;t.wrapT=mat.map.wrapT;setSRGB(t);t.anisotropy=MAXANISO;
+  mim.data.set(mo);xm.putImageData(mim,0,0);
+  const src2=mat.metalnessMap,c2=new THREE.CanvasTexture(cm);c2.flipY=src2.flipY;c2.wrapS=src2.wrapS;c2.wrapT=src2.wrapT;c2.anisotropy=MAXANISO;
+  SKIN_COAT.set(t,c2);
   return SKIN_TEX[key]=t;
+}
+function paintRival(m,tex){
+  m.map=tex;const c=SKIN_COAT.get(tex);
+  if(c){if(m.metalnessMap)m.metalnessMap=c;if(m.roughnessMap)m.roughnessMap=c;if(m.clearcoatMap)m.clearcoatMap=c;}
+  if(m.clearcoat!==undefined){m.clearcoat=1;m.clearcoatRoughness=.06;}
+  m.needsUpdate=true;
 }
 let ghostKey='';
 function setupGhosts(){
@@ -2837,7 +2853,7 @@ function setupGhosts(){
     let g=null;
     if(mdl){const skin=SKINS[(k-1)%SKINS.length],tex=skinTexture(M.kind,mdl.mat,skin);
       if(tex){g=M.car.clone(true);g.userData.mats=[];g.userData.spins=[];
-        g.traverse(o=>{if(o.userData&&o.userData.spinR)g.userData.spins.push(o);if(!o.isMesh)return;const base=o.material===mdl.mat;o.material=(base&&mdl.factory?mdl.factory:o.material).clone();if(base)o.material.map=tex;if(probe&&o.material.envMap===probe.renderTarget.texture)o.material.envMap=null;g.userData.mats.push(o.material);});
+        g.traverse(o=>{if(o.userData&&o.userData.spinR)g.userData.spins.push(o);if(!o.isMesh)return;const base=o.material===mdl.mat;o.material=(base&&mdl.factory?mdl.factory:o.material).clone();if(base)paintRival(o.material,tex);if(probe&&o.material.envMap===probe.renderTarget.texture)o.material.envMap=null;g.userData.mats.push(o.material);});
         g.traverse(o=>{if(o.userData&&o.userData.rider)o.visible=true;});
         g.rotation.set(0,0,0);const bi=M.car.children.indexOf(M.body);if(bi>=0&&g.children[bi])g.children[bi].rotation.set(0,0,0);}}
     if(!g)g=boxGhosts[k-1];
