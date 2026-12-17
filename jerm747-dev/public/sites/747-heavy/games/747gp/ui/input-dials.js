@@ -36,7 +36,7 @@
     const box=document.createElement('div');box.className='gp-inputs'+(opts.cls?' '+opts.cls:'');box.setAttribute('aria-hidden','true');
     if(opts.id)box.id=opts.id;
     const d={gas:dial('gas','Gas'),brake:dial('brake','Brk'),steer:dial('steer','Steer')};
-    box.append(d.gas.wrap,d.brake.wrap,d.steer.wrap);
+    box.append(d.brake.wrap,d.steer.wrap,d.gas.wrap);   // brake left, steer middle, gas right (like the pedals)
     if(opts.before)parent.insertBefore(box,opts.before);else parent.appendChild(box);
     function pedal(o,v){
       v=Math.max(0,Math.min(1,v||0));const q=Math.round(v*100);
