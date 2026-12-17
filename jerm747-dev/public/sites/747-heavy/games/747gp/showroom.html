@@ -97,6 +97,8 @@ html,body{height:100%;background:#07080b;color:#e9ecf2;font-family:'Barlow',syst
  .showroom #session-label .ask{display:none}
  .showroom .dots{background:linear-gradient(transparent,rgba(7,8,11,.45));padding-bottom:max(4px,env(safe-area-inset-bottom))}
 }
+/* Keep portrait navigation above the outer rim. */
+@media (orientation:portrait){.mid{align-items:flex-start;padding-top:6px}}
 </style>
 </head>
 <body class="showroom">
@@ -249,9 +251,21 @@ async function assemble(kind){
  let built;
  if(id==='model-e'){
    const kit=GPVehicleKit.modelE(studio),root=new THREE.Group();
-   built={root,...kit.build(root,await kit.load())};
+   const loaded=await kit.load();
+   // Model E already has a pair molded into the body. Keep the interior mirror.
+   loaded.E.fit.parts=loaded.E.fit.parts.filter(p=>p.id!=='sideMirror');
+   built={root,...kit.build(root,loaded)};
  }else{
    const loaded=await GPAssembledCar.load(id,studio);
+   if(id==='velvet-fang'){
+     // The long axis of this part is local Z. Point the stalk into the door,
+     // then reflect the entire fit across the vehicle centreline.
+     const mirror=loaded.E.fit.parts.find(p=>p.id==='sideMirror');
+     if(mirror)mirror.at=[
+       {attach:'doorL',p:[.985,1.025,.22],r:[0,-90,0]},
+       {attach:'doorR',p:[-.985,1.025,.22],r:[0,90,0],flipX:true}
+     ];
+   }
    built=GPAssembledCar.build(loaded,studio);
  }
  built.cabin.update(0,true);
@@ -350,17 +364,50 @@ let idx=0;try{const sc=GPLaunch.car||localStorage.getItem('heavy-gp747car'),sv=+
 let current=makeCar(cars[idx]);holder.add(current);
 
 /* layout */
-// Landscape: the turntable sits dead centre and fills the height between the title block and the ride strip
-// (2026-12-17, Retroid Pocket Nova 4:3 = 640x480 CSS px). Squarer screens pull the camera back a little so the
-// plate still fits the narrower width; wide phones get the same framing as before, just centred.
-function resize(){const w=innerWidth,h=innerHeight,a=w/h;renderer.setSize(w,h,false);camera.aspect=a;
- const portrait=a<1;
- if(portrait){camera.fov=44;camera.position.set(0,4.6,11.5+(1-a)*3);camera.lookAt(0,-.9,0);camera.clearViewOffset();}
- else{camera.fov=30;const d=9+Math.max(0,1.6-a)*3.2;camera.position.set(0,d*.3,d);camera.lookAt(0,.62,0);
-  // nudge the view up a touch so the plate clears the ride strip along the bottom
-  camera.setViewOffset(w,h,0,h<=900?h*.035:0,w,h);}
- camera.updateProjectionMatrix()}
-addEventListener('resize',resize);resize();
+// Fit the projected rim between the controls, including the near edge that
+// extends farther down than a flat screen-space ellipse would suggest.
+function resize(){
+ const w=innerWidth,h=innerHeight,portrait=w<=h;
+ renderer.setSize(w,h,false);
+ camera.clearViewOffset();camera.aspect=w/h;camera.zoom=1;
+ camera.fov=portrait?44:30;
+ camera.position.set(0,portrait?4.6:2.7,portrait?11.5:9);
+ camera.lookAt(0,.62,0);camera.updateMatrixWorld();camera.updateProjectionMatrix();
+
+ const rect=s=>document.querySelector(s).getBoundingClientRect();
+ const compact=!portrait&&h<=900;
+ const ceiling=rect('.top').bottom,base=rect(compact?'#dots':'.panel').top;
+ const above=[rect('#pv'),rect('#nx')];
+ const below=compact?[rect('#bars'),rect('.specs'),rect('#go')]:[];
+ const gap=Math.max(6,Math.min(w,h)*.022);
+ const rim=[];
+ for(let i=0;i<96;i++){
+   const a=i*Math.PI/48;
+   const v=new THREE.Vector3(3.44*Math.cos(a),0,3.44*Math.sin(a)).project(camera);
+   rim.push([v.x*w/2,-v.y*h/2]);
+ }
+ // At each scale, find the range of vertical centres that clears both
+ // corner cards and the arrows. Reserve headroom for the rotating vehicle.
+ const roof=new THREE.Vector3(0,2.25,1.2).project(camera);
+ let lo=0,hi=1,centre=(ceiling+base)/2;
+ for(let i=0;i<12;i++){
+   const scale=(lo+hi)/2;
+   let min=ceiling+gap+roof.y*h/2*scale,max=base-gap;
+   for(const [dx,dy] of rim){
+     const x=w/2+dx*scale,y=dy*scale;
+     if(x<gap||x>w-gap){min=Infinity;break}
+     max=Math.min(max,base-gap-y);
+     for(const r of above)if(x>=r.left-gap&&x<=r.right+gap)min=Math.max(min,r.bottom+gap-y);
+     for(const r of below)if(r.width&&x>=r.left-gap&&x<=r.right+gap)max=Math.min(max,r.top-gap-y);
+   }
+   if(min<=max){lo=scale;centre=(min+max)/2}else hi=scale;
+ }
+ camera.zoom=Math.max(.1,lo);
+ camera.setViewOffset(w,h,0,h/2-centre,w,h);
+}
+addEventListener('resize',resize);
+const layoutObserver=new ResizeObserver(resize);
+for(const el of document.querySelectorAll('.top,.panel,#bars,#dots,.specs,#go'))layoutObserver.observe(el);
 
 /* sound */
 let ac;function ctx(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac}
@@ -433,7 +480,7 @@ const renderLook=window.GPVisuals?GPVisuals.createRenderer(THREE,renderer,scene,
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;
  spin+=dt*.38;table.rotation.y=spin;current.rotation.y=spin;
  stepAnim(dt);renderLook();requestAnimationFrame(loop)}
-paint();requestAnimationFrame(loop);
+paint();resize();requestAnimationFrame(loop);
 })();
 </script>
 </body>
