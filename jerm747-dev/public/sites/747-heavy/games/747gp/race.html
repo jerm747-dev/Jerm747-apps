@@ -107,10 +107,6 @@
   .fRow{display:flex;justify-content:space-between;font:700 13px 'Titillium Web',sans-serif;color:#aab}.fRow b{font:900 16px 'Orbitron',monospace;color:#fff}
   .fNote{font:600 10px 'Titillium Web',sans-serif;color:#7d8597;line-height:1.35}
   #finishOv .tog{background:#0b0c0e;font-size:12px;padding:10px 14px}
-  #pauseOv{position:fixed;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
-  body.paused #pauseOv{display:flex}
-  #pauseOv>div{display:flex;flex-direction:column;gap:8px;padding:18px 22px;border-radius:14px;border-top:3px solid var(--orange);text-align:center;min-width:200px}
-  #pauseOv big{font:700 22px 'Orbitron',monospace;color:#fff;letter-spacing:3px} #pauseOv small{font:600 10px 'Titillium Web',sans-serif;color:#8b929c;letter-spacing:1px}
   #menuBtn i{width:18px;height:2px;background:#f2f4f7;border-radius:1px}
   #menu{position:fixed;top:calc(56px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:6;display:flex;flex-direction:column;gap:6px;padding:10px;
     border:1px solid #000;border-top:3px solid var(--orange);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.6);
@@ -147,7 +143,6 @@
   #menu .msec h4{margin:2px 2px 0;font:800 10px 'Orbitron',sans-serif;letter-spacing:2px;color:#ff9f1c;border-bottom:1px solid #2b2e33;padding-bottom:4px}
   @media (max-width:760px){#menu .msecs{grid-template-columns:1fr 1fr}} @media (max-width:440px){#menu .msecs{grid-template-columns:1fr}}
   #menu{max-height:calc(100vh - 70px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain}
-  #pauseOv .tog{background:#0b0c0e;font-size:12px;padding:10px 14px}
   #trackList{position:fixed;top:calc(56px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:7;display:none;grid-template-columns:1fr 1fr;gap:6px;padding:10px;
     border:1px solid #000;border-top:3px solid var(--orange);border-radius:12px;box-shadow:0 10px 24px rgba(0,0,0,.6);max-height:70vh;overflow:auto}
   #trackList.open{display:grid}
@@ -254,6 +249,8 @@
 <link rel="stylesheet" href="ui/gp-ui.css?v=20261215">
 <link rel="stylesheet" href="ui/pad-nav.css?v=1">
 <script src="ui/pad-nav.js?v=2"></script>
+<link rel="stylesheet" href="ui/pause.css?v=1">
+<script src="ui/pause.js?v=1"></script>
 <link rel="stylesheet" href="visuals/look.css?v=20261215">
 <script src="visuals/look.js?v=20261215"></script>
 <script src="visuals/render.js?v=3"></script>
@@ -286,21 +283,41 @@
 .tog:focus-visible,.tog.is-focused{background:linear-gradient(#fff36a,#ffd21c 70%,#ffb800) !important;color:#101115 !important;outline:none}
 .ctl{border-radius:0 !important;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,12px 100%,0 calc(100% - 12px))}
 #menu{border-radius:0 !important;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
-/* pause: menu plates */
-#pauseOv{background:linear-gradient(90deg,#07080af2 0%,#07080ad9 38%,#07080a66 70%,#07080a33) !important;justify-content:flex-start !important}
-#pauseOv>.pwrap{width:min(420px,86vw);margin-left:max(5vw,env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px;text-align:left}
-#pauseOv .pwrap img{width:min(220px,50vw)}
-#pauseOv .pwrap big{font:italic 800 clamp(30px,5vw,46px)/1 Arial,sans-serif;color:#fff;letter-spacing:.02em}
-#pauseOv .pwrap small{font:600 11px Arial,sans-serif;color:#8b929c;letter-spacing:.06em}
-#pauseOv .gp-button{min-height:38px}
 #pEndBtn{display:none}body.trial #pEndBtn{display:block}
 body.paused #joyPanel,body.paused #btnPanel,body.paused #strip,body.paused #mini,body.paused #corner,body.paused #mWheel,body.paused #msg,body.paused #dash,body.paused #meters,body.paused #hud,body.paused .gp-wallet{visibility:hidden !important}
-body.paused #pauseOv{background:linear-gradient(90deg,#07080af5 0%,#07080ae6 42%,#07080ab3 75%,#07080a99) !important}
-/* keyboard card beside the pause plates (ui/keys-card.js), when you drive on the keyboard */
-#pauseOv>#pKeys[hidden]{display:none!important}
-#pauseOv>#pKeys{text-align:left;width:min(330px,32vw);margin-left:clamp(16px,4vw,64px);max-height:86vh;overflow:auto;padding:12px 14px;background:rgba(8,9,10,.4);border-left:3px solid var(--orange,#ffac54)}
-@media (max-width:760px),(orientation:portrait){#pauseOv>#pKeys{display:none!important}}
-@media (max-height:520px){#pauseOv>.pwrap{gap:5px}#pauseOv .pwrap img{display:none}#pauseOv .gp-button{min-height:33px}#pauseOv .pwrap big{font-size:26px}#pauseOv .gp-stack{gap:4px}}
+/* pause (2026-12-17): shared screen, ui/pause.css. The race's own bits: where it sits, the settings menu's
+   toggles / sliders / control cards restyled in the same HUD language once they're moved into the tabs. */
+#pauseOv{position:fixed;inset:0;z-index:5;display:grid;--accent:var(--orange,#ffac54);
+  padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+#pauseOv[hidden],body.finished #pauseOv{display:none!important}
+#pauseOv .pz-btn small{display:none}
+#pauseOv #trackSelBtn,#pauseOv #mainBtn{display:none}   /* already in the actions column */
+#pauseOv .msec{display:flex;flex-direction:column;gap:calc(var(--u)*.7);margin-bottom:calc(var(--u)*2)}
+#pauseOv .msec h4{display:none}
+#pauseOv .msec+.msec h4{display:block;margin:calc(var(--u)*1.2) 0 0;font:italic 500 clamp(10px,1.6vmin,14px)/1.2 HudLabel,BarlowC,Arial;letter-spacing:.14em;color:var(--pa);
+  border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:4px}
+#pauseOv .tog{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:var(--u);width:100%;text-align:left;clip-path:none;
+  padding:calc(var(--u)*1.2) calc(var(--u)*1.8);transform:skewX(-4deg);border:1px solid;border-color:var(--edge);box-shadow:none;
+  background:rgba(8,9,10,.35)!important;color:var(--pk)!important;font:500 clamp(12px,1.9vmin,16px)/1.15 HudNum,BarlowC,Arial;letter-spacing:.08em}
+#pauseOv .tog small{font:italic 500 clamp(10px,1.5vmin,13px)/1.2 HudLabel,BarlowC,Arial;letter-spacing:.14em;color:var(--pd)!important}
+#pauseOv .tog span{text-align:right}
+#pauseOv .tog:hover,#pauseOv .tog:focus-visible,#pauseOv .tog.is-focused{background:rgba(255,255,255,.1)!important;color:var(--pk)!important;box-shadow:inset 3px 0 0 var(--pa)}
+#pauseOv .sl{background:rgba(8,9,10,.35);border:1px solid;border-color:var(--edge);border-left:3px solid var(--pa);border-radius:0;transform:skewX(-4deg);padding:calc(var(--u)*1) calc(var(--u)*1.8)}
+#pauseOv .sl small{font:italic 500 clamp(10px,1.5vmin,13px)/1.2 HudLabel,BarlowC,Arial;letter-spacing:.14em;color:var(--pd)}
+#pauseOv .sl input{accent-color:var(--pa)}
+#pauseOv .ctlrow{grid-template-columns:1fr;gap:calc(var(--u)*1.2);margin-bottom:calc(var(--u)*1.5)}
+#pauseOv .ctlpair{grid-template-columns:1fr 1fr}
+#pauseOv .ctl{clip-path:none;border-radius:0;transform:skewX(-4deg);min-height:0;background:rgba(8,9,10,.35);border:1px solid;border-color:var(--edge);padding:calc(var(--u)*1.2) calc(var(--u)*1.8)}
+#pauseOv .ctl em{font:italic 500 clamp(11px,1.7vmin,15px)/1.2 HudLabel,BarlowC,Arial;letter-spacing:.14em}
+#pauseOv .ctl strong{font:500 clamp(14px,2.3vmin,20px)/1.1 HudNum,BarlowC,Arial;letter-spacing:.06em}
+#pauseOv .ctl u{display:none}
+#pauseOv .gp-look{color:var(--pk)}
+#pauseOv .pad-lift{box-shadow:0 14px 24px -6px #000e,0 4px 8px #0009,0 0 26px #ffcf6e8c!important}
+/* keyboard card in the actions column (ui/keys-card.js), when you drive on the keyboard */
+#pKeys{margin-top:auto;min-height:0;overflow:auto;padding:calc(var(--u)*1.2) calc(var(--u)*.4) 0 0}
+#pKeys[hidden]{display:none!important}
+#pKeys:not([hidden])~.pz-keys{display:none}
+@media (orientation:portrait){#pKeys{display:none!important}#pauseOv .pz-side{grid-template-columns:1fr 1fr}}
 /* GP wallet: not during the race, only on the results sheet */
 .gp-wallet.at-race{display:none;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));left:auto}
 body.finished .gp-wallet.at-race{display:flex}
@@ -465,20 +482,35 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </div></div>
 <div id="ctlOv"><iframe id="ctlFrame" title="Controls" src="about:blank"></iframe></div>
 
-<div id="pauseOv"><div class="pwrap">
-  <img src="intro/747-gp-mark.png" alt="747 GP"><big>PAUSED</big>
-  <div class="gp-stack" id="pStack">
-    <button class="gp-button gp-custom" id="resumeBtn"><span class="gp-marks one"></span><span class="gp-caption">Resume</span></button>
-    <button class="gp-button gp-custom" id="pResetBtn"><span class="gp-marks one"></span><span class="gp-caption">Restart race</span></button>
-    <button class="gp-button gp-custom" id="pEndBtn"><span class="gp-marks one"></span><span class="gp-caption">End session<small>see your times</small></span></button>
-    <button class="gp-button gp-custom" id="pCtlBtn"><span class="gp-marks"></span><span class="gp-caption">Controls<small>move · remap</small></span></button>
-    <button class="gp-button gp-custom" id="pFsBtn"><span class="gp-marks one"></span><span class="gp-caption" id="pFsCap">Full screen</span></button>
-    <button class="gp-button gp-custom" id="pMenuBtn"><span class="gp-marks"></span><span class="gp-caption">Settings</span></button>
-    <button class="gp-button gp-custom" id="pSetupBtn"><span class="gp-marks"></span><span class="gp-caption">Race setup</span></button>
-    <button class="gp-button gp-custom" id="pMainBtn"><span class="gp-marks"></span><span class="gp-caption">Main menu</span></button>
-  </div>
-  <small>P / Esc / Start to resume · ↑ ↓ / D-pad to choose</small>
-</div><div id="pKeys" hidden></div></div>
+<!-- pause (2026-12-17): the shared 747 GP pause screen (ui/pause.js + ui/pause.css), same as the proving straight.
+     Race actions on the left; the settings tabs on the right are the settings menu's own sections, moved in at boot (PZ_TABS). -->
+<div id="pauseOv" class="gp-pause" hidden>
+ <div class="pz">
+  <header class="pz-head">
+    <div class="pz-title"><span class="pz-l" id="pzSub">747 GP · Race</span><b>Paused</b></div>
+    <div class="pz-stats"></div>
+  </header>
+  <nav class="pz-side" id="pStack">
+    <button class="pz-btn pri" id="resumeBtn">Resume</button>
+    <button class="pz-btn" id="pResetBtn">Restart race</button>
+    <button class="pz-btn" id="pEndBtn">End session · see times</button>
+    <button class="pz-btn" id="pCtlBtn">Controls</button>
+    <button class="pz-btn" id="pFsBtn"><span id="pFsCap">Full screen</span></button>
+    <button class="pz-btn quiet" id="pSetupBtn">Race setup</button>
+    <button class="pz-btn quiet" id="pMainBtn">Main menu</button>
+    <div id="pKeys" hidden></div>
+    <div class="pz-keys pz-l">Esc · P · Start&nbsp;&nbsp;resume<br>Q / E · LB / RB&nbsp;&nbsp;tabs</div>
+  </nav>
+  <section class="pz-body">
+    <div class="pz-tabs"></div>
+    <div class="pz-page" data-tab="race" data-title="Race"></div>
+    <div class="pz-page" data-tab="controls" data-title="Controls"></div>
+    <div class="pz-page" data-tab="view" data-title="View"></div>
+    <div class="pz-page" data-tab="sound" data-title="Sound"></div>
+    <div class="pz-page" data-tab="dev" data-title="Dev"></div>
+  </section>
+ </div>
+</div>
 <div id="trackList" class="carbon"></div>
 <div id="menu" class="carbon">
   <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.33</small></div><button id="menuX" aria-label="Close">✕</button></div>
@@ -3445,7 +3477,8 @@ window.GP747Pocket={
   }
 };
 const menu=$('menu');
-$('menuBtn').addEventListener('click',e=>{e.stopPropagation();menu.classList.toggle('open');});
+// the menu button opens the pause screen: the settings live in its tabs now (PZ_TABS below)
+$('menuBtn').addEventListener('click',e=>{e.stopPropagation();if(!finished)setPause(!paused);});
 $('showBtn').addEventListener('click',()=>{location.assign(GPLaunch.link('showroom.html'));});
 $('trackSelBtn').addEventListener('click',()=>{location.assign(GPLaunch.link('tracks.html'));});
 $('mainBtn').addEventListener('click',()=>{location.assign(GPLaunch.link('index.html#setup'));});
@@ -3618,24 +3651,26 @@ $('sndBtn').addEventListener('click',()=>setSound(!soundOn));setSound(soundOn,tr
  sl.addEventListener('input',()=>{setVol(sl.value/100);if(!soundOn&&VOL>0)setSound(true);show();});
  pop.addEventListener('pointerdown',e=>{e.stopPropagation();show();});}
 let pauseT=0;
-function setPause(on){const now=performance.now();if(on!==paused&&now-pauseT<350)return;pauseT=now;paused=on;if(on){oneWheel.release();rumble.stop();};document.body.classList.toggle('paused',on);notifyPocketControls();
+function setPause(on){const now=performance.now();if(on!==paused&&now-pauseT<350)return;pauseT=now;paused=on;if(on){oneWheel.release();rumble.stop();};document.body.classList.toggle('paused',on);$('pauseOv').hidden=!on||finished;notifyPocketControls();
   if(on&&typeof syncKeysCard==='function')syncKeysCard();
-  if(typeof pauseNav!=='undefined'){pauseNav.active=on&&!finished;if(on&&!finished)setTimeout(()=>pauseNav.focus(0),0);}
+  if(typeof pauseNav!=='undefined')pauseNav.active=on&&!finished;
   for(const k of ['kL','kR','kU','kD'])input[k]=false;
   if(audio){if(on)audio.ac.suspend();else if(soundOn)audio.ac.resume();}
   if(GS&&GS!=='loading'&&soundOn){if(on){GS.pause();setTimeout(()=>{if(paused)GS.ctx.suspend();},450);}else{GS.ctx.resume();GS.resume();}}
 }
 $('pauseBtn').addEventListener('click',()=>setPause(!paused));$('resumeBtn').addEventListener('click',()=>{menuPaused=false;menu.classList.remove('open');setPause(false);if(keySet==='mouse'&&mouseMode==='spring'){try{viewEl.requestPointerLock();}catch(_){}}});
 $('pResetBtn').addEventListener('click',()=>{menuPaused=false;menu.classList.remove('open');setPause(false);startRace(true);});
-$('pMenuBtn').addEventListener('click',e=>{e.stopPropagation();menu.classList.add('open');});
 $('pEndBtn').addEventListener('click',()=>{setPause(false);finishRace();});
-{const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),upd=()=>{$('pFsCap').innerHTML='Full screen<small>'+(isFs()?'on':'off')+' · '+(window.GPScreen?GPScreen.get():'landscape')+'</small>';};
+{const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement),upd=()=>{$('pFsCap').textContent='Full screen · '+(isFs()?'on':'off');};
  const de=document.documentElement;if(!(de.requestFullscreen||de.webkitRequestFullscreen))$('pFsBtn').style.display='none';
  $('pFsBtn').addEventListener('click',()=>{$('fsBtn').click();setTimeout(upd,300);});addEventListener('fullscreenchange',upd);addEventListener('webkitfullscreenchange',upd);upd();}
 $('pSetupBtn').addEventListener('click',()=>location.assign(GPLaunch.link('tracks.html')));
 $('pMainBtn').addEventListener('click',()=>location.assign(GPLaunch.link('index.html#setup')));
 let padAxisHeld=false,padPrevDU=false,padPrevDD=false;
-const pauseNav=GPUI.menu(()=>[...document.querySelectorAll('#pStack .gp-button')],{pad:false,noBack:true});pauseNav.active=false;
+// keyboard: arrows + Enter walk the actions column; controller: GPPadNav below (D-pad over everything, LB / RB tabs)
+const pauseNav=GPUI.menu(()=>[...document.querySelectorAll('#pStack .pz-btn')],{pad:false,noBack:true});pauseNav.active=false;
+if(window.GPPadNav)GPPadNav.layer($('pauseOv'),{open:()=>paused&&!finished&&!ctlOpen&&!$('pauseOv').hidden,first:()=>$('resumeBtn'),
+  onBack:()=>{if(paused)$('resumeBtn').click();},z:10});
 addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)setPause(true);});
 // ================= INPUT BINDINGS: pick what drives GAS, BRAKE and STEERING =================
 // Arrows / WASD / Space, the controller and the touch controls always work; these add an extra choice on top.
@@ -3702,8 +3737,18 @@ $('modeBtn').addEventListener('click',()=>setMode((MODE+1)%4,true));setMode(MODE
 // split "LABEL: VALUE" into two lines for readability, whatever code sets the text
 {const split=t=>{const n=t.firstChild;if(!n||n.nodeType!==3||t.childNodes.length!==1)return;const tx=n.nodeValue,k=tx.indexOf(': ');if(k<0)return;
    const a=document.createElement('small'),b=document.createElement('span');a.textContent=tx.slice(0,k);b.textContent=tx.slice(k+2);t.textContent='';t.append(a,b);};
- const fix=()=>menu.querySelectorAll('.tog').forEach(split);fix();
- new MutationObserver(fix).observe(menu,{childList:true,subtree:true,characterData:true});}
+ const fix=()=>document.querySelectorAll('#menu .tog,#pauseOv .tog').forEach(split);fix();
+ for(const el of [menu,$('pauseOv')])new MutationObserver(fix).observe(el,{childList:true,subtree:true,characterData:true});}
+// PZ_TABS (2026-12-17): the settings menu's sections move into the pause screen's tabs, buttons and handlers as they are,
+// so every track gets the same pause screen as the proving straight. A section added to #menu later lands in its tab by heading.
+{const PZ_TABS={RACE:'race',DISPLAY:'view',GRAPHICS:'view',SOUND:'sound',DEV:'dev'},pg=t=>document.querySelector('#pauseOv .pz-page[data-tab="'+t+'"]');
+ const ctl=menu.querySelector('.ctlrow');if(ctl)pg('controls').append(ctl);
+ for(const sec of [...menu.querySelectorAll('.msec')]){const h=sec.querySelector('h4'),t=PZ_TABS[(h&&h.textContent.trim().toUpperCase())||'']||'race';pg(t).append(sec);}
+ for(const id of ['calPadBtn','hapticBtn','tiltBtn'])if($(id))pg('controls').append($(id));
+ const pz=window.GPPause?GPPause.mount($('pauseOv'),{id:'race',onOpen:()=>{
+   const field=document.body.classList.contains('racing-field'),T=id=>($(id)&&$(id).textContent)||'--';
+   $('pzSub').textContent='747 GP · '+((TRK&&TRK.name)||'Race')+' · '+(GAMEMODE==='arcade'?'Arcade':'Time trial');
+   pz&&pz.stats([...(field?[['Pos',T('posN'),T('posOf')]]:[]),['Lap',T('lap')],['Time',T('time')],['Best',T('best')],['Speed',T('spd'),T('raceUnits')]]);}}):null;}
 // full screen (hidden where the browser can't do it, e.g. iPhone Safari)
 {const de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,ex=document.exitFullscreen||document.webkitExitFullscreen;
  const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
@@ -3794,9 +3839,7 @@ function pollPad(dt){
   if(GEARBOX==='manual'&&!paused){if(pressed(PAD_BIND.up))input.shiftUp=true;if(pressed(PAD_BIND.down))input.shiftDown=true;}
   if(finished){padPrev=g.buttons.map(b=>b.pressed);return;}
   if(pressed(PAD_BIND.pause))setPause(!paused);
-  else if(paused&&!menu.classList.contains('open')){const ax=LS?LS[1]:(g.axes[1]||0),du=GPPad.dpad(g,'u'),dd=GPPad.dpad(g,'d');
-    if((du&&!padPrevDU)||(ax<-0.6&&!padAxisHeld))pauseNav.act('up');if((dd&&!padPrevDD)||(ax>0.6&&!padAxisHeld))pauseNav.act('down');padPrevDU=du;padPrevDD=dd;padAxisHeld=Math.abs(ax)>0.6;
-    const M=GPPad.menu();if(pressed(M.ok))pauseNav.act('confirm');if(pressed(M.back))setPause(false);}
+  // while paused the pause screen's GPPadNav layer has the pad (D-pad lift, A / B per the Controls screen)
   padPrev=g.buttons.map(b=>b.pressed);
 }
 
@@ -3983,7 +4026,7 @@ function syncKeysCard(){
   for(const c of ['KeyP','Escape'])if(free(c))add('pause',c);
   GPKeys.render(el,[['Gas',A.gas],['Brake',A.brake],['Steer left',A.left],['Steer right',A.right],['E-brake',eb,'hold'],
     ['Shift up',man?A.up:[]],['Shift down',man?A.down:[]],['Camera',A.cam],['Restart',free('KeyR')?['KeyR']:[]],['Sound',free('KeyM')?['KeyM']:[]],
-    ['Pause',A.pause],['Pause menu',['ArrowUp','ArrowDown','Enter']]],{sub:(TRK&&TRK.name)||'Race',note:'Change keys in Controls.'});
+    ['Pause',A.pause],['Pause menu',['ArrowUp','ArrowDown','Enter']],['Tabs',['KeyQ','KeyE']]],{sub:(TRK&&TRK.name)||'Race',note:'Change keys in Controls.'});
 }
 // the controls page over the paused race
 function ctlShow(on,hash){
