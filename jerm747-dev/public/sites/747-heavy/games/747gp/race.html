@@ -925,6 +925,23 @@ function terrainY(x,z){
 const view=document.getElementById('view');
 let renderer,RENDER_LABEL='WEBGL';
 if(THREE.WebGPURenderer){
+  // three r170 packs an InstancedMesh's whole matrix array into one uniform buffer when .count <= 1000 at first draw.
+  // A mesh made with room for more (the living turf holds 5600 blades and starts at count 0) then asks for a 358 KB
+  // uniform, over the 64 KB limit: the GPU rejects that bind group and drops the whole scene pass, so the race
+  // showed only the HUD on a black screen on desktop (WebGPU) browsers. Pick the per-instance attribute path
+  // whenever the array is larger than 1000 matrices, whatever the count happens to be at that first draw.
+  if(THREE.InstanceNode&&!THREE.InstanceNode.prototype.__gpBig){
+    const IN=THREE.InstanceNode.prototype,setup=IN.setup;
+    IN.setup=function(builder){
+      const m=this.instanceMesh;
+      if(this.instanceMatrixNode===null&&m&&m.count<=1000&&m.instanceMatrix&&m.instanceMatrix.count>1000){
+        const c=m.count;m.count=1001;
+        try{return setup.call(this,builder);}finally{m.count=c;}
+      }
+      return setup.call(this,builder);
+    };
+    IN.__gpBig=true;
+  }
   renderer=new THREE.WebGPURenderer({antialias:true,powerPreference:'high-performance'});
   // some phones never answer the GPU request: give it 10 s, then the boot below falls back to classic WebGL
   await Promise.race([renderer.init(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('WebGPU did not start')),10000))]);
@@ -933,6 +950,17 @@ if(THREE.WebGPURenderer){
   // with no message. Drop to classic WebGL and reload once; after that, say so.
   const dev=renderer.backend&&renderer.backend.device;
   if(dev&&dev.lost)dev.lost.then(info=>{if(info&&info.reason==='destroyed')return;window.__gpGpuLost&&window.__gpGpuLost('webgpu',info&&info.message);});
+  // WebGPU validation errors don't throw: a bad draw just drops that frame's work and the screen stays black with
+  // nothing in the console. Log the first one, and if they keep coming (a few seconds' worth of frames), drop to
+  // classic WebGL once instead of leaving a black race.
+  if(dev&&dev.addEventListener){
+    let gpuErrs=0;
+    dev.addEventListener('uncapturederror',e=>{
+      const msg=e&&e.error&&e.error.message||'GPU error';
+      if(++gpuErrs===1)console.warn('747 GP: WebGPU error',msg);
+      if(gpuErrs===240&&window.__gpLoopStarted)window.__gpGpuLost&&window.__gpGpuLost('webgpu',msg.split('\n')[0]);
+    });
+  }
 }else{
   renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
   RENDER_LABEL='WEBGL';
