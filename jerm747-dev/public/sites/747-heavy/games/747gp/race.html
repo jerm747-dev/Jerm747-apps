@@ -16,8 +16,6 @@
   #stage #view{position:absolute}
   body.pp-deck #joyPanel,body.pp-deck #btnPanel,body.pp-deck #ctlCam{display:none!important}
   body.pp-deck #pauseBtn,body.pp-deck #muteBtn,body.pp-deck #fsBtn{display:none}   /* START on the deck pauses */
-  body.pp-deck #menuBtn{top:58px;right:8px;width:38px;height:34px}
-  body.pp-deck #mini{top:58px;left:8px;width:104px;height:76px}
   #view canvas{display:block;width:100%;height:100%}
   .carbon{background-color:var(--cf2);
     background-image:linear-gradient(135deg,rgba(255,255,255,.07),transparent 45%),
@@ -44,28 +42,9 @@
   #spd{font-size:13px;font-weight:700}
   #dash .mid small{font:600 7px 'Titillium Web',sans-serif;color:#8b929c;letter-spacing:1px;margin-left:2px}
 
-  #mini{position:fixed;left:10px;top:10px;width:150px;height:110px;z-index:3;border:1px solid #000;border-radius:10px;
-    box-shadow:inset 0 0 0 1px rgba(255,159,28,.35),0 4px 10px rgba(0,0,0,.45)}
-  @media (orientation:portrait){#mini{top:62px;width:118px;height:88px} body.wheel-on #mini{top:150px}}
   body:not(.wheel-on) #hud{display:none}
-  body.wheel-on #strip{display:none}
-
-  /* slim top info strip (when the wheel is hidden) */
-  #strip{position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:2px;padding:4px;
-    border:1px solid #000;border-radius:10px;border-top:2px solid var(--orange);box-shadow:0 4px 10px rgba(0,0,0,.45);pointer-events:none}
-  #strip div{background:#050607;border-radius:5px;padding:2px 4px;text-align:center;flex:none}
-  #strip .w-cc{width:42px}#strip .w-gear{width:34px}#strip .w-mph{width:48px}#strip .w-lap{width:30px}#strip .w-time{width:78px}#strip .w-best{width:78px}
-  #strip b{display:block;font:600 8px 'Titillium Web',sans-serif;letter-spacing:1.3px;color:#8b929c}
-  #strip span{display:block;font:700 13px 'Orbitron',monospace;color:#f2f4f7;font-variant-numeric:tabular-nums;white-space:nowrap}
-  #spd,#time,#best{display:inline-block;font-variant-numeric:tabular-nums;white-space:nowrap}
-  #spd{min-width:34px;text-align:right}#time,#best{min-width:66px}
-  #strip .og{color:var(--orange)}
-  @media (orientation:landscape){#strip{left:auto;right:auto;left:50%}}
-
   /* pop-out menu */
-  @media (orientation:portrait){#menuBtn{top:calc(62px + env(safe-area-inset-top)) !important} #menu{top:calc(108px + env(safe-area-inset-top)) !important} body.wheel-on #menuBtn{top:calc(150px + env(safe-area-inset-top)) !important} body.wheel-on #menu{top:calc(196px + env(safe-area-inset-top)) !important}}
-  #menuBtn{position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));z-index:6;width:44px;height:40px;border-radius:10px;
-    border:1px solid #000;border-left:3px solid var(--orange);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;cursor:pointer}
+  #menuBtn{flex-direction:column;gap:4px}
   body.flip #joyPanel{left:auto;right:calc(14px + env(safe-area-inset-right))}
   body.flip #btnPanel{right:auto;left:calc(14px + env(safe-area-inset-left))}
   body.no-touch #joyPanel,body.no-touch #btnPanel{display:none !important}
@@ -115,9 +94,6 @@
   body.rs-loading #rsSkip{opacity:0}
   body.rs-intro #msg,body.rs-intro .panel,body.rs-intro #strip,body.rs-intro #mini,body.rs-intro .topBtn,body.rs-intro #muteBtn.off,body.rs-intro #menuBtn,body.rs-intro #mWheel{opacity:0;pointer-events:none}
   .panel,#strip,#mini,.topBtn,#menuBtn{transition:opacity .6s}
-  .topBtn{position:fixed;top:calc(10px + env(safe-area-inset-top));z-index:6;width:44px;height:40px;border-radius:10px;border:1px solid #000;color:#f2f4f7;font:700 14px sans-serif;cursor:pointer;padding:0}
-  #pauseBtn{right:calc(62px + env(safe-area-inset-right))} #muteBtn{right:calc(114px + env(safe-area-inset-right))} #fsBtn{right:calc(166px + env(safe-area-inset-right));font-size:20px}
-  @media (orientation:portrait){.topBtn{top:calc(62px + env(safe-area-inset-top)) !important} body.wheel-on .topBtn{top:calc(150px + env(safe-area-inset-top)) !important}}
   #volPop{position:fixed;top:calc(56px + env(safe-area-inset-top));right:calc(104px + env(safe-area-inset-right));z-index:7;display:none;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;border:1px solid #000;border-top:3px solid var(--orange);box-shadow:0 8px 20px rgba(0,0,0,.5)}
   #volPop.open{display:flex} #volPop span,#volPop b{font:700 10px 'Orbitron',monospace;color:#f2f4f7;letter-spacing:1px;min-width:22px}
   #volPop input{width:150px;accent-color:#ff9f1c;touch-action:none}
@@ -303,10 +279,6 @@
 <script src="ui/screen-turn.js?v=20261216"></script>
 <style>
 /* ===== 1.2.17: shared button kit in the race ===== */
-.topBtn,#menuBtn{border-radius:0 !important;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,9px 100%,0 calc(100% - 9px));border:0 !important;
-  background:linear-gradient(#2c3037,#16181c) !important;box-shadow:inset 0 -2px 0 #000,inset 0 1px 0 #ffffff1f}
-.topBtn:active,#menuBtn:active,.topBtn:focus-visible{background:linear-gradient(#fff36a,#ffd21c 70%,#ffb800) !important;color:#101115 !important}
-#menuBtn{border-left:0 !important}#menuBtn::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:#ffac28}
 .tog{border-radius:0 !important;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px));
   background:linear-gradient(#262a30,#15171b) !important;box-shadow:inset 0 -2px 0 #000,inset 0 1px 0 #ffffff17;font-style:italic}
 @media (hover:hover){.tog:hover{background:linear-gradient(#fff36a,#ffd21c 70%,#ffb800) !important;color:#101115 !important}.tog:hover small{color:#4a3a00 !important}}
@@ -385,10 +357,10 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 </style>
 <link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
 <link rel="stylesheet" href="ui/one-hand.css">
-<link rel="stylesheet" href="ui/race-cockpit.css?v=3">
+<link rel="stylesheet" href="ui/race-cockpit.css?v=4">
 <script src="ui/drive-ui.js?v=2"></script>
 <script src="ui/one-hand.js?v=2"></script>
-<script src="ui/touch-layout.js?v=1"></script>
+<script src="ui/touch-layout.js?v=2"></script>
 </head>
 <body>
 <div id="gpLoad" class="gp-loader on"></div>
@@ -398,11 +370,41 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
  window.GPL=GPUI.loader({el:document.getElementById('gpLoad'),show:true,name:(R[GPLaunch.car]||'747 GP')});})();
 </script>
 <div id="view"></div>
+<div id="strip" aria-label="Race instruments">
+ <div class="timingGroup">
+  <section class="raceTimes raceGlass">
+    <span>Lap</span><b id="sLap">1</b><span>Time</span><b id="sTime">0:00.00</b><span>Best</span><b id="sBest">--</b>
+    <span>Class</span><b id="sCC">1800</b>
+  </section>
 <canvas id="mini"></canvas>
+ </div>
+ <div class="driveGroup">
+  <div class="dial raceGlass">
+  <section class="raceRpm" id="raceRpm" aria-label="Shift lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></section>
+  <section class="raceSpeed"><div><b id="sSpd">0</b><b id="sGear">N</b></div><div><span id="raceUnits">MPH</span><span>Gear</span></div></section>
+  </div>
+  <div id="posHud"><i></i><b id="posN">P1</b><small id="posOf">/ 4</small></div>
+  <div id="corner"></div>
+ </div>
+ <div class="actionGroup">
+  <nav id="raceTools" aria-label="Race controls">
+   <button type="button" id="raceCtl" aria-label="Switch controls">Touch</button>
+   <button type="button" id="menuBtn" aria-label="Menu"><i></i><i></i><i></i></button>
+   <button type="button" id="raceView" aria-label="Change camera view">View</button>
+   <button type="button" id="muteBtn" aria-label="Sound" aria-pressed="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="soundOn" d="M16 8q4 4 0 8m3-11q6 7 0 14"/><path class="soundOff" d="m16 9 6 6m0-6-6 6"/></svg>
+   </button>
+   <button type="button" id="fsBtn" aria-label="Full screen" aria-pressed="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path class="expand" d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/><path class="shrink" d="M4 10h6V4m4 0v6h6m0 4h-6v6m-4 0v-6H4"/></svg>
+   </button>
+  </nav>
 <aside id="lapClock" hidden aria-label="Session best and recent lap times compared to the previous lap">
   <header><b>BEST LAP</b><output></output></header>
   <ol></ol><footer><b>TOTAL</b><span></span></footer><strong role="status" hidden></strong>
 </aside>
+ </div>
+</div>
+<button type="button" id="pauseBtn" aria-label="Pause"></button>
 <link rel="stylesheet" href="ui/lap-clock.css?v=20261215">
 <script src="ui/lap-clock.js?v=20261215"></script>
 
@@ -429,24 +431,9 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
     <div class="col r"><b>PB</b><span id="best">--</span></div>
   </div>
 </div>
-<div id="corner"></div>
 <div id="msg"><big>747 GP</big>Top of a pedal = full · bottom = light</div>
 <div id="err"><span id="errMsg">This needs WebGL. Try opening the page in Chrome or Safari.</span><small id="errWhy"></small><button type="button" id="errRetry">Reload race</button><button type="button" id="errBasic">Try basic graphics</button><a href="play.html" target="_top">Title page</a></div>
 
-<div id="strip" aria-label="Race instruments">
-  <section class="raceTimes raceGlass">
-    <span>Lap</span><b id="sLap">1</b><span>Time</span><b id="sTime">0:00.00</b><span>Best</span><b id="sBest">--</b>
-    <span>Class</span><b id="sCC">1800</b>
-  </section>
-  <section class="raceRpm raceGlass" id="raceRpm" aria-label="Shift lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></section>
-  <section class="raceSpeed raceGlass"><div><b id="sSpd">0</b><b id="sGear">N</b></div><div><span id="raceUnits">MPH</span><span>Gear</span></div></section>
-</div>
-<button type="button" id="raceCtl" class="raceQuick">Touch</button>
-<button type="button" id="raceView" class="raceQuick" aria-label="Change camera view">View</button>
-<button id="menuBtn" class="carbon" aria-label="Menu"><i></i><i></i><i></i></button>
-<button id="pauseBtn" class="carbon topBtn" aria-label="Pause">❚❚</button>
-<button id="muteBtn" class="carbon topBtn" aria-label="Sound">🔊</button>
-<button id="fsBtn" class="carbon topBtn" aria-label="Full screen">⛶</button>
 <div id="volPop" class="carbon"><span>VOL</span><input id="volSl" type="range" min="0" max="100" step="1"><b id="volV">70</b></div>
 <div id="mWheel"><svg viewBox="-60 -60 120 120"><circle r="52" fill="none" stroke="#f2f4f7" stroke-width="9" opacity=".9"/><circle r="52" fill="none" stroke="#000" stroke-width="1" opacity=".5"/>
 <g id="mWheelG"><path d="M-48 6 L-14 6 L-8 18 L8 18 L14 6 L48 6" fill="none" stroke="#f2f4f7" stroke-width="8" stroke-linejoin="round"/><path d="M0 18 L0 48" stroke="#f2f4f7" stroke-width="8"/><circle r="11" fill="#1a1c20" stroke="#f2f4f7" stroke-width="3"/><rect x="-4" y="-60" width="8" height="15" rx="2" fill="#ff9f1c"/></g>
@@ -472,7 +459,7 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
   </div>
 </div></div>
 <div id="ctlOv"><iframe id="ctlFrame" title="Controls" src="about:blank"></iframe></div>
-<div id="posHud"><i></i><b id="posN">P1</b><small id="posOf">/ 4</small></div>
+
 <div id="pauseOv"><div class="pwrap">
   <img src="intro/747-gp-mark.png" alt="747 GP"><big>PAUSED</big>
   <div class="gp-stack" id="pStack">
@@ -3184,11 +3171,12 @@ function gearInfo(v){if(st.vF<-0.3)return['R',0.3];const rpm=Math.max(0.1,Math.m
 const mini=$('mini'),mctx=mini.getContext('2d');
 function sizeMini(){const r=mini.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);mini.width=r.width*d;mini.height=r.height*d;}
 sizeMini();
+if(window.ResizeObserver)new ResizeObserver(sizeMini).observe(mini);
 function drawMini(){
   const w=mini.width,h=mini.height,pad=10*(w/150);
   const s=Math.min((w-2*pad)/(bx1-bx0),(h-2*pad)/(bz1-bz0));
   const X=x=>pad+(x-bx0)*s+((w-2*pad)-(bx1-bx0)*s)/2, Z=z=>pad+(z-bz0)*s+((h-2*pad)-(bz1-bz0)*s)/2;
-  mctx.fillStyle='rgba(12,13,16,.72)';mctx.clearRect(0,0,w,h);mctx.fillRect(0,0,w,h);
+  mctx.clearRect(0,0,w,h);
   mctx.lineWidth=Math.max(2,w/60);mctx.strokeStyle='rgba(242,244,247,.9)';mctx.beginPath();
   for(let i=0;i<=S;i+=10){const p=T[i%S];i?mctx.lineTo(X(p.x),Z(p.z)):mctx.moveTo(X(p.x),Z(p.z));}
   mctx.stroke();
@@ -3407,7 +3395,7 @@ function setSusp(t,say){CHS.tune=t;try{localStorage.setItem('heavy-gp747susp',t)
   $('suspBtn').textContent='SUSPENSION: '+t.toUpperCase();if(say)showMsg('SUSPENSION · '+t.toUpperCase(),{soft:'more pitch, roll and bounce',medium:'stiff, but you can see it work',hard:'flat and sharp, harsh over kerbs'}[t],1800);}
 $('suspBtn').addEventListener('click',()=>setSusp(SUSP_LEVELS[(SUSP_LEVELS.indexOf(CHS.tune)+1)%3],true));setSusp(CHS.tune,false);
 $('gripBtn').addEventListener('click',()=>setGripAssist((GRIPA.i+1)%GRIPA_LEVELS.length,true));setGripAssist(GRIPA.i,false);
-$('gearBtn').addEventListener('click',()=>{GEARBOX=GEARBOX==='manual'?'auto':'manual';GPLaunch.set('transmission',GEARBOX==='manual'?'manual':'automatic');updGear();});
+$('gearBtn').addEventListener('click',()=>{GEARBOX=GEARBOX==='manual'?'auto':'manual';GPLaunch.set('transmission',GEARBOX==='manual'?'manual':'automatic');updGear();ctlPlace();});
 updGame();updGear();
 {const tap=(id,f)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();f();});};
  tap('gUp',()=>{input.shiftUp=true;});tap('gDn',()=>{input.shiftDown=true;});}
@@ -3539,7 +3527,7 @@ $('hapticBtn').addEventListener('click',()=>{
   try{localStorage.setItem('heavy-gp747hazardHaptics',rumble.enabled?'1':'0');}catch(_){}
   labelHaptics();
 });labelHaptics();
-function setSound(on,init){soundOn=on;$('sndBtn').textContent='SOUND: '+(on?'ON':'OFF');$('muteBtn').textContent=on?'🔊':'🔇';$('muteBtn').classList.toggle('off',!on);
+function setSound(on,init){soundOn=on;$('sndBtn').textContent='SOUND: '+(on?'ON':'OFF');$('muteBtn').setAttribute('aria-pressed',String(on));$('muteBtn').classList.toggle('off',!on);
   try{localStorage.setItem('heavy-gp747sound',on?'1':'0');}catch(_){}
   if(init)return;
   if(on){initAudio();if(audio&&!paused)audio.ac.resume();if(GS&&GS!=='loading'&&!paused)GS.ctx.resume();}else{if(audio){audio.g.gain.cancelScheduledValues(0);audio.g.gain.value=0;audio.ac.suspend();}if(GS&&GS!=='loading')GS.ctx.suspend();}}
@@ -3559,7 +3547,7 @@ $('sndBtn').addEventListener('click',()=>setSound(!soundOn));setSound(soundOn,tr
  sl.addEventListener('input',()=>{setVol(sl.value/100);if(!soundOn&&VOL>0)setSound(true);show();});
  pop.addEventListener('pointerdown',e=>{e.stopPropagation();show();});}
 let pauseT=0;
-function setPause(on){const now=performance.now();if(on!==paused&&now-pauseT<350)return;pauseT=now;paused=on;if(on){oneWheel.release();rumble.stop();};document.body.classList.toggle('paused',on);notifyPocketControls();$('pauseBtn').textContent=on?'▶':'❚❚';
+function setPause(on){const now=performance.now();if(on!==paused&&now-pauseT<350)return;pauseT=now;paused=on;if(on){oneWheel.release();rumble.stop();};document.body.classList.toggle('paused',on);notifyPocketControls();
   if(on&&typeof syncKeysCard==='function')syncKeysCard();
   if(typeof pauseNav!=='undefined'){pauseNav.active=on&&!finished;if(on&&!finished)setTimeout(()=>pauseNav.focus(0),0);}
   for(const k of ['kL','kR','kU','kD'])input[k]=false;
@@ -3648,7 +3636,7 @@ $('modeBtn').addEventListener('click',()=>setMode((MODE+1)%4,true));setMode(MODE
 // full screen (hidden where the browser can't do it, e.g. iPhone Safari)
 {const de=document.documentElement,req=de.requestFullscreen||de.webkitRequestFullscreen,ex=document.exitFullscreen||document.webkitExitFullscreen;
  const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
- const upd=()=>{$('fsBtn').textContent=isFs()?'🗗':'⛶';$('fsMenuBtn').textContent='FULL SCREEN: '+(isFs()?'ON':'OFF');requestAnimationFrame(sizeMini);};
+ const upd=()=>{$('fsBtn').setAttribute('aria-pressed',String(isFs()));$('fsMenuBtn').textContent='FULL SCREEN: '+(isFs()?'ON':'OFF');requestAnimationFrame(sizeMini);};
  const tog=()=>{try{if(isFs())ex.call(document);else{if(window.GPScreen)GPScreen.enter();else req.call(de,{navigationUI:'hide'});}}catch(_){}};
  // SCREEN TURN: which way full screen holds the phone (ui/screen-turn.js): LANDSCAPE → PORTRAIT → AUTO (follows the phone)
  const turnUpd=()=>{$('turnBtn').textContent='SCREEN TURN: '+(window.GPScreen?GPScreen.label():'LANDSCAPE');const c=$('pFsCap');if(c&&c.querySelector('small'))c.querySelector('small').textContent=(isFs()?'on':'off')+' · '+(window.GPScreen?GPScreen.get():'landscape');};
@@ -3753,7 +3741,16 @@ function ctlPlace(){
     pedals[k].style.width=sz[k][0]+'px';
     pedals[k].style.height=sz[k][1]+'px';
   }
-  if(!placed)return;
+  // Keep the pause target clear even at larger touch sizes on narrow phones.
+  if(!placed){
+    const nearCenter=W/2-40;
+    if(sz.steer[0]>nearCenter)jp.style.bottom='calc(52px + env(safe-area-inset-bottom))';
+    const panel=$('btnPanel');
+    panel.style.bottom=(t?.pedals==='stack'?sz.gas[0]:2*sz.gas[0]+8)>nearCenter?
+      'calc(52px + env(safe-area-inset-bottom))':'';
+    return;
+  }
+  $('btnPanel').style.bottom='';
   const put=(el,p,w,h)=>{const s=el.style;s.setProperty('position','fixed','important');s.setProperty('left',p.x+'%','important');s.setProperty('top',p.y+'%','important');
     s.setProperty('right','auto','important');s.setProperty('bottom','auto','important');s.setProperty('transform','translate(-50%,-50%) rotate('+p.r+'deg)','important');
     if(w){s.setProperty('width',w+'px','important');s.setProperty('height',h+'px','important');}
@@ -3766,15 +3763,31 @@ function ctlPlace(){
     const angle=p.r*Math.PI/180;
     return p.y*H/100-(Math.abs(Math.sin(angle))*sz.gas[0]+Math.abs(Math.cos(angle))*sz.gas[1])/2;
   };
-  const x=Math.max(90,Math.min(W-90,(g.x+b.x)*W/200));
+  const x=Math.max(56,Math.min(W-56,(g.x+b.x)*W/200));
   const y=Math.min(top(g),top(b))-25;
-  const below=y<(document.body.classList.contains('manual')?72:18);
-  const rowY=below?H-25:y;
-  put($('ebBtn'),{x:x*100/W,y:rowY*100/H,r:0},96,34);
-  if(gr)put(gr,{x:x*100/W,y:(rowY-48)*100/H,r:0});
+  const toolsRect=$('raceTools').getBoundingClientRect();
+  const manual=document.body.classList.contains('manual');
+  // Reserve space for lap splits before they appear. On short screens
+  // dock beside the pair if there isn't enough room above it.
+  const limit=toolsRect.bottom+(H<=450?80:110)+(manual?74:22);
+  const left=Math.min(g.x,b.x)*W/100-sz.gas[0]/2;
+  const right=Math.max(g.x,b.x)*W/100+sz.gas[0]/2;
+  const side=left>W/2+85?left-82:right<W/2-85?right+82:null;
+  const flank=y<limit&&side!==null;
+  const rowX=flank?side:x;
+  const rowY=flank?H-85:Math.max(y,toolsRect.bottom+(manual?74:22));
+  put($('ebBtn'),{x:rowX*100/W,y:rowY*100/H,r:0},96,34);
+  if(gr)put(gr,{x:Math.max(90,Math.min(W-90,rowX))*100/W,y:(rowY-48)*100/H,r:0});
+  // View already lives in the toolbar. Only add a second shortcut if explicitly placed.
+  if(!L.cam || L.cam.x==null)return;
+  const cam=pos('cam');
+  const tools=toolsRect;
+  // Old layouts often saved CAM directly under the menu.
+  if(cam.x*W/100+sz.cam[0]/2>tools.left && cam.y*H/100-sz.cam[1]/2<tools.bottom+110)return;
+  if(Math.abs(cam.x*W/100-rowX)<48+sz.cam[0]/2 && Math.abs(cam.y*H/100-rowY)<17+sz.cam[1]/2)return;
   if(!camPad){camPad=document.createElement('button');camPad.id='ctlCam';camPad.className='pbtn';camPad.textContent='CAM';camPad.setAttribute('aria-label','Camera');
     camPad.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();cycleCam();});document.body.appendChild(camPad);}
-  camPad.hidden=false;put(camPad,pos('cam'),sz.cam[0],sz.cam[1]);
+  camPad.hidden=false;put(camPad,cam,sz.cam[0],sz.cam[1]);
 }
 // pressure along a placed pedal's own axis (top = full), so it still reads right when the pedal is turned
 function placedSample(x,y){
@@ -3795,7 +3808,7 @@ const DECK={d:null,stage:null,moved:[],on:false,
 function pocketDeck(){
   if(DECK.d)return DECK.d;if(!window.GPPocketDeck)return null;
   const stage=document.createElement('div');stage.id='stage';document.body.appendChild(stage);DECK.stage=stage;
-  for(const id of ['view','mini','hud','corner','msg','strip','raceCtl','raceView','posHud','lapClock','qcPit','menuBtn','pauseBtn','muteBtn','fsBtn','volPop','mWheel','mCentre']){
+  for(const id of ['view','hud','msg','strip','qcPit','pauseBtn','volPop','mWheel','mCentre']){
     const el=$(id);if(el)DECK.moved.push({el,parent:el.parentNode,next:el.nextSibling});}
   DECK.d=GPPocketDeck.mount({stage,title:'747 GP · '+((TRK&&TRACK_DB[TRK.id]&&TRACK_DB[TRK.id].game_name)||(TRK&&TRK.name)||'RACE').toUpperCase(),ebrake:true,
     steerCurve:GPDriveUI.steer,reach:()=>({short:95,mid:130,long:170}[GPDriveUI.read().reach]||130)/1.3,pedalValue:GPDriveUI.pedal,
