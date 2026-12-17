@@ -7,7 +7,7 @@
 <title>747 GP · Controls</title>
 <link rel="stylesheet" href="ui/gp-ui.css?v=1128">
 <link rel="stylesheet" href="ui/pad-nav.css?v=1">
-<script src="ui/screen-turn.js?v=1"></script>
+<script src="ui/screen-turn.js?v=20261217"></script>
 <script src="intro/session.js?v=1128"></script>
 <script src="ui/gp-ui.js?v=1128"></script>
 <style>
@@ -418,16 +418,16 @@ function renderTouch(){
 // The stage is the whole screen. On a phone it follows how the phone is held, so turning it
 // switches between the landscape and portrait layouts. On a desktop the other layout shows boxed.
 const ed=$('#editor'),stage=$('#stage'),coarse=matchMedia('(pointer:coarse)');
-let testMode=false,act=null,sel=null,edO='landscape',boxed=false,lastO=null;
+let testMode=false,act=null,sel=null,edO='landscape',boxed=false,lastO=null,edFs=false;
 async function lockTo(o){try{if(screen.orientation&&screen.orientation.lock){await screen.orientation.lock(o);return true;}}catch(_){}return false;}
 async function openEditor(){
   edO=S.touch.orientation;sel=null;lastO=null;ed.classList.add('on');if(menu)menu.active=false;
-  try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen({navigationUI:'hide'});}catch(_){}
+  edFs=false;try{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen({navigationUI:'hide'});edFs=true;}}catch(_){}
   await lockTo(edO);layoutStage();setTimeout(layoutStage,250);sfx('click.select');
 }
 function closeEditor(){
   ed.classList.remove('on');sel=null;try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();}catch(_){}
-  try{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();}catch(_){}
+  try{if(edFs&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen();else if(window.GPScreen)GPScreen.apply();}catch(_){}edFs=false;
   if(menu)menu.active=true;renderTouch();save('Layout saved');
 }
 function layoutStage(){

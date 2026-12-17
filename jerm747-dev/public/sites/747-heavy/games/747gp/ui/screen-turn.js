@@ -14,6 +14,12 @@
 // Full screen right away: browsers only allow full screen from a tap or key, so every page that loads this
 // file goes full screen on its first tap/key (phones and tablets only; leaving a page leaves full screen).
 // If you back out of full screen, that page leaves you be until the next page.
+// Staying full screen between pages (2026-12-17): browsers drop full screen whenever the page changes, so on
+// phones/tablets a page that loads this file swaps itself for shell.html?p=<page>, which shows the game in one
+// full-window frame. Pages change inside the frame, the shell never navigates, so full screen and the screen
+// lock hold all the way through. Inside the shell this file points full screen, the lock, fullscreenElement,
+// exitFullscreen, requestFullscreen and fullscreenchange at the shell, so page code needs no changes.
+// Add ?noshell to a URL to skip the shell. GPScreen.inShell tells a page it is inside it.
 // Browsers only lock while in full screen, and iPhone Safari can do neither, so the lock is best-effort.
 // ------------------------------------------------------------------
 (function (root) {
@@ -21,7 +27,12 @@
   const KEY = 'heavy-gp747screen', CTL = 'heavy-gp747.controls.v1';
   const ORDER = ['landscape', 'portrait', 'auto'];
   const ok = v => ORDER.indexOf(v) >= 0;
-  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const SELF = (document.currentScript && document.currentScript.src) || '';
+  const IS_HOST = !!root.GP_SHELL;                                   // this page is shell.html
+  const HOSTWIN = (() => { if (IS_HOST) return null; try { const p = window.parent; if (p && p !== window && p.GPScreen && p.GPScreen.isHost) return p; } catch (_) {} return null; })();
+  const HOST = HOSTWIN && HOSTWIN.GPScreen;
+  const ownFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const isFs = () => HOST ? HOST.isFs() : ownFs();
 
   function get() {
     try {
@@ -32,6 +43,7 @@
     return 'landscape';
   }
   function apply() {
+    if (HOST) { HOST.apply(); return; }
     const so = screen.orientation; if (!so || !isFs()) return;
     const v = get();
     try {
@@ -46,10 +58,17 @@
   }
   function next() { return set(ORDER[(ORDER.indexOf(get()) + 1) % ORDER.length]); }
   function enter() {
-    const de = document.documentElement, req = de.requestFullscreen || de.webkitRequestFullscreen;
-    if (!req || isFs()) { apply(); return; }
-    try { const p = req.call(de, { navigationUI: 'hide' }); if (p && p.then) p.then(apply).catch(() => {}); else setTimeout(apply, 300); } catch (_) {}
+    if (HOST) return HOST.enter();
+    const de = document.documentElement, req = FSREQ || de.requestFullscreen || de.webkitRequestFullscreen;
+    if (!req || isFs()) { apply(); return Promise.resolve(); }
+    try {
+      const p = req.call(de, { navigationUI: 'hide' });
+      if (p && p.then) return p.then(apply, () => {});
+      setTimeout(apply, 300);
+    } catch (_) {}
+    return Promise.resolve();
   }
+  const FSREQ = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
   const AKEY = 'heavy-gp747autofs';
   function auto(on) {
     if (on === undefined) { try { return localStorage.getItem(AKEY) !== '0'; } catch (_) { return true; } }
@@ -62,7 +81,8 @@
     const de = document.documentElement;
     if (!(de.requestFullscreen || de.webkitRequestFullscreen)) return;
     if (!matchMedia('(pointer:coarse)').matches) return;          // desktops keep their window
-    try { if (window.top !== window) return; } catch (_) { return; } // inside play.html's player: it owns full screen
+    if (IS_HOST) return;                                             // the shell itself: taps land in its frame
+    if (!HOST) { try { if (window.top !== window) return; } catch (_) { return; } } // inside play.html's player: it owns full screen
     armed = true;
     // the cue: a slanted pill at the bottom, "TAP ANYWHERE · FULL SCREEN"; the first tap anywhere does it
     let cue = null;
@@ -91,6 +111,47 @@
     evs.forEach(t => addEventListener(t, go, true));
     disarm = () => { off(); };
   }
-  if (auto()) arm();
-  root.GPScreen = { get, set, next, apply, enter, isFs, auto, label: v => (v || get()).toUpperCase() };
+  // ---- inside the shell: this page's full screen is the shell's full screen ----
+  if (HOST) {
+    const hd = HOSTWIN.document, de = document.documentElement;
+    const fsEl = () => (isFs() ? de : null);
+    const def = (o, k, get) => { try { Object.defineProperty(o, k, { configurable: true, get }); } catch (_) {} };
+    def(document, 'fullscreenElement', fsEl);
+    def(document, 'webkitFullscreenElement', fsEl);
+    def(document, 'webkitIsFullScreen', isFs);
+    def(screen, 'orientation', () => HOSTWIN.screen.orientation);    // locks turn the real (top) screen
+    document.exitFullscreen = document.webkitExitFullscreen = () => {
+      try { const ex = hd.exitFullscreen || hd.webkitExitFullscreen, r = ex && (hd.fullscreenElement || hd.webkitFullscreenElement) ? ex.call(hd) : null; return r && r.then ? r : Promise.resolve(); }
+      catch (e) { return Promise.reject(e); }
+    };
+    de.requestFullscreen = de.webkitRequestFullscreen = () => HOST.enter();
+    const relay = e => { try { document.dispatchEvent(new Event(e.type, { bubbles: true })); } catch (_) {} };
+    const evs = ['fullscreenchange', 'webkitfullscreenchange'];
+    evs.forEach(t => hd.addEventListener(t, relay));
+    addEventListener('pagehide', () => evs.forEach(t => hd.removeEventListener(t, relay)));
+    // links that would leave the shell (Title page, target=_top) stay inside the frame
+    addEventListener('click', e => {
+      const a = e.target && e.target.closest && e.target.closest('a[target="_top"],a[target="_parent"]');
+      if (a) a.target = '_self';
+    }, true);
+  }
+
+  // ---- top-level page on a phone/tablet: move into the shell so full screen survives page changes ----
+  function shellUrl() {
+    if (!SELF) return null;
+    const dir = new URL('../', SELF).href;                          // the 747gp folder
+    if (location.href.indexOf(dir) !== 0) return null;
+    return new URL('shell.html?p=' + encodeURIComponent(location.href.slice(dir.length)), dir).href;
+  }
+  let moving = false;
+  if (!IS_HOST && !HOST && auto() && FSREQ && !/[?&]noshell\b/.test(location.search)) {
+    let top = false; try { top = window.top === window; } catch (_) {}
+    if (top && matchMedia('(pointer:coarse)').matches) {
+      const u = shellUrl();
+      if (u) { moving = true; try { location.replace(u); } catch (_) { moving = false; } }
+    }
+  }
+
+  if (auto() && !moving) arm();
+  root.GPScreen = { get, set, next, apply, enter, isFs, auto, isHost: IS_HOST, inShell: !!HOST, label: v => (v || get()).toUpperCase() };
 })(window);

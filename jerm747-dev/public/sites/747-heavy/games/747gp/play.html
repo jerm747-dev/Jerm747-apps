@@ -33,6 +33,7 @@ summary{font-weight:650;cursor:pointer;min-height:44px;align-content:center}deta
 </style>
 <link rel="stylesheet" href="ui/pad-nav.css?v=1">
 <script src="ui/pad-nav.js?v=1"></script>
+<script src="ui/screen-turn.js?v=20261217"></script>
 </head>
 <body>
 <main class="home" id="home">
@@ -63,6 +64,8 @@ summary{font-weight:650;cursor:pointer;min-height:44px;align-content:center}deta
   play.addEventListener('click', event => {
     if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
         !document.fullscreenEnabled || !player.requestFullscreen) return;
+    // inside the full screen shell (phones) or any other frame: just open the menu here
+    try { if (window.top !== window) return; } catch { return; }
     event.preventDefault();
     home.hidden = true;
     player.hidden = false;
