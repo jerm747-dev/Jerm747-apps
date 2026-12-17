@@ -2257,20 +2257,23 @@ if(!window.GP_BASIC)scene.add(brakeGlow);
 
 // ================= PHYSICS =================
 // engine classes: 100cc kart = 1x, 600cc = 2x, 1200cc = 3x, 1800cc = 4x
-const CLASSES={100:{f:0.25,kind:'kart',tag:'GO-KART · 1x',wb:1.1,cam:0.55,tcam:0.94},600:{f:0.5,kind:'gt',tag:'GT COUPE · 2x',wb:2.65,cam:0.9,tcam:1.62},1200:{f:0.75,kind:'hyper',tag:'HYPERCAR · 3x',wb:2.77,cam:0.9,tcam:1.42},1800:{f:1,kind:'f1',tag:'F1 · 4x',wb:3.3,cam:1,tcam:1.25}};
+const CLASSES={100:{f:0.25,kind:'kart',tag:'GO-KART · 1x',wb:1.1,cam:0.55,tcam:0.94},600:{f:0.5,kind:'gt',tag:'GT COUPE · 2x',wb:2.65,cam:0.9,tcam:1.62},1200:{f:0.75,kind:'hyper',tag:'HYPERCAR · 3x',wb:2.77,cam:0.9,tcam:1.42},1800:{f:1,kind:'f1',tag:'F1 · 4x',wb:3.3,cam:1,tcam:1.25,top:0.94,acc:0.92}};
+// 2026-12-17 F1-class retune (controller playtest at Queen City): top speed −6% (the MPH readout follows, ~770 → ~725 in RACE)
+// and pick-up −8%. The whole 1800cc class and its AI share VMAX, so the field slows with you. Other classes untouched.
 const GTOP_BASE=[70,110,150,190,235,280,330,385];   // m/s at the rev limit for gears 1-8 (1800cc)
 let MODE=3;const MODES=[{n:'COMFORT',m:0.25},{n:'NORMAL',m:0.5},{n:'SPORT',m:0.75},{n:'RACE',m:1}];try{const v=parseInt(localStorage.getItem('heavy-gp747mode'));if(v>=0&&v<4)MODE=v;}catch(_){}
 // 2026-12-17 stronger brakes: the player's car brakes harder than the base BRAKE (the AI keeps BRAKE). Top speed and
 // coasting are untouched. Supercars (Velvet Fang, Cinder Wyvern / Model E, Midnight Talon) bite hardest; still well short
 // of the old stop-on-a-dime (240 × 1.4).
-const BRAKE_UP={kart:1.15,gt:1.3,hyper:1.3,f1:1.3,truck:1.2,bike:1.15};
+// 2026-12-17 (2nd pass): a further step up after the controller playtest: supercars 1.3 → 1.45, the rest +0.05.
+const BRAKE_UP={kart:1.2,gt:1.45,hyper:1.45,f1:1.45,truck:1.25,bike:1.2};
 const brakeUp=v=>v?BRAKE_UP[v.type==='truck'?'truck':v.type==='bike'?'bike':v.kind]||1.2:1.3;
 let PBRAKE=240,TCAMH=1.25,CC=1800,SF=1,VMAX=380,ACC=60,BRAKE=240,WB=3.3,DRAG=0.0001125,CAMSCALE=1,GTOP=GTOP_BASE.slice();
 function applyClass(cc){
   const c=CLASSES[cc];CC=cc;SF=c.f;
   // drive mode = road rules on top of the class: top speed and gearing scale with the mode, pick-up softens a bit
-  const m=MODES[MODE].m;
-  VMAX=345*SF*m;ACC=56*SF*(0.4+0.6*m);   /* 1.3.24: top speed ~9% lower (was 380 / 60) */BRAKE=120*SF*(0.5+0.5*m);PBRAKE=BRAKE*brakeUp(VEH);DRAG=0.0001125/SF;   /* 1.3.20: was 240 in every mode */GTOP=GTOP_BASE.map(v=>v*SF*m);
+  const m=MODES[MODE].m,top=c.top||1,acc=c.acc||1;
+  VMAX=345*SF*m*top;ACC=56*SF*(0.4+0.6*m)*acc;   /* 1.3.24: top speed ~9% lower (was 380 / 60) */BRAKE=120*SF*(0.5+0.5*m);PBRAKE=BRAKE*brakeUp(VEH);DRAG=0.0001125/SF;   /* 1.3.20: was 240 in every mode */GTOP=GTOP_BASE.map(v=>v*SF*m*top);
   WB=c.wb;CAMSCALE=c.cam;TCAMH=c.tcam;
   if(VEH&&VEH.wb&&VEH.cc===cc){WB=VEH.wb;CAMSCALE=VEH.cam;TCAMH=VEH.tcam;}
   rlProfile();   // new car / drive mode = new brake points
@@ -2360,6 +2363,7 @@ function chassisFor(){
   const def=GPChassis.fitWheelbase(GPChassis.VEHICLES[kind]||GPChassis.VEHICLES.gt,WB);
   CHS.ch=GPChassis.create(def,GPChassis.PRESETS[CHS.tune]);CHS.key=key;CHS.real=def.realTop||80;return CHS.ch;}
 const SURF=GPChassis.SURFACES;
+const STEER_GRIP=1.12;   // 2026-12-17: player's cornering grip, all cars (more turn from the same stick). Not in the RL plan, so the AI's corner speeds don't rise with it.
 
 function step(dt){
   const oldX=st.x, oldZ=st.z;
@@ -2461,12 +2465,15 @@ function step(dt){
   const dig=Math.max(0,(Math.abs(st.steer)-0.6)/0.4);
   const trail=st.braking?brkA*Math.min(1,Math.abs(st.steer)*1.5):0;
   const latBase=dirt?DIRT_GRIP+DIRT_DOWNFORCE*v*TPHYS.down:30+0.2*v*TPHYS.down;
-  const latMax=(latBase*latShare+12*Math.tan(loc.bank))*(1+0.16*dig+0.24*trail);   // m/s²; banking helps you round the turn; latShare = what the tyres have now
+  // 2026-12-17 more turn for every car: the tyres' share of the limit is 12% higher (STEER_GRIP). The banking term is
+  // left alone, so the pull toward the outside on banked turns is still there.
+  const latMax=(latBase*latShare*STEER_GRIP+12*Math.tan(loc.bank))*(1+0.16*dig+0.24*trail);   // m/s²; banking helps you round the turn; latShare = what the tyres have now
   // At high speed the old lock asked for 10-40x more turn than the tyres could give, so the
   // first few % of stick used up all the grip and the rest did nothing. Now full lock is scaled
   // to ~1.25x the grip limit: the whole stick/tilt range stays useful, with a bit left for slides.
-  const gripAngle=Math.atan(1.2*(1+0.3*dig+0.25*trail)*Math.max(latMax,10)*WB/Math.max(v*v,1));
-  const maxAngle=Math.min(0.5*(1-0.6*Math.min(1,v/(320*SF))),Math.max(0.012,gripAngle));
+  // 2026-12-17: full lock reaches ~1.35x the grip limit (was 1.2x), and low-speed lock is a touch deeper
+  const gripAngle=Math.atan(1.35*(1+0.3*dig+0.25*trail)*Math.max(latMax,10)*WB/Math.max(v*v,1));
+  const maxAngle=Math.min(0.55*(1-0.55*Math.min(1,v/(320*SF))),Math.max(0.012,gripAngle));
   const angle=st.steer*maxAngle;
   const yawReq=-vF*Math.tan(angle)/WB;
   const yawCap=latMax/Math.max(v,1);
@@ -2793,7 +2800,7 @@ function aiProfile(skill){
   for(let n=2*S-1;n>=0;n--){const i=n%S,j=(i+1)%S,lim=Math.sqrt(v[j]*v[j]+2*B*DS);if(v[i]>lim)v[i]=lim;}
   return profCache[key]=v;
 }
-const AI_POWER=0.75;   /* 1.3.20: rivals pulled away 3-4x; a quarter less engine */
+const AI_POWER=0.7;    /* 1.3.20: rivals pulled away 3-4x; a quarter less engine. 2026-12-17: 0.75 → 0.7, still too quick */
 function aiAccel(v,f){
   const dirt=TRK.surface==='dirt';
   return Math.max(0,ACC*TPHYS.power*AI_POWER*(f||1)*(dirt?DIRT_DRIVE:1)-DRAG*TPHYS.drag*v*v-(dirt?DIRT_ROLL*v:0));
@@ -2817,7 +2824,7 @@ function aiStart(){
   const n=GRID_N-1,order=[...Array(n).keys()].sort(()=>Math.random()-0.5);
   for(let k=0;k<n;k++){const g=ghosts[k];if(!g)continue;
     // spread of pace: the quickest rival is close to the limit, the slowest a little off it
-    const skill=0.86-0.14*(n>1?order[k]/(n-1):0.5)+(Math.random()-0.5)*0.02;   /* 1.3.20: was 0.93 at the top */
+    const skill=0.82-0.14*(n>1?order[k]/(n-1):0.5)+(Math.random()-0.5)*0.02;   /* 1.3.20: was 0.93 at the top. 2026-12-17: 0.86 → 0.82 */
     const lat0=g.userData.lat!=null?g.userData.lat:(k%2?LANE:-LANE);
     AI.cars.push({k,g,u:wrapU(g.userData.fi!=null?g.userData.fi:-(k+1)*ROW_GAP/DS),v:startType==='rolling'?PACE:0,lat:lat0,bias:lat0*0.6,skill,prof:aiProfile(skill),
       accF:0.9+0.12*skill,spin:0,finT:null,laps:[],lastCross:0,slide:0,spring:new GPContact.Suspension(),passT:0,passLat:0,dev:0,vary:(Math.random()-0.5)*0.9,shake:0,react:0.15+Math.random()*0.35,name:RIVALS[k%RIVALS.length]});}
@@ -3724,7 +3731,8 @@ function pollPad(dt){
   const lx=PAD_DPAD?dpx:slx!==0?slx:(PAD_STICKONLY?0:dpx);
   input.padDpad=lx!==0&&slx===0;
   input.padActive=lx!==0;input.padRaw=lx;
-  {const a=Math.abs(lx),EXPO=0.7;input.padSteer=Math.sign(lx)*((1-EXPO)*a+EXPO*a*a*a);}
+  // 2026-12-17: softer expo (was 0.7) so mid-stick turns more on a controller; full stick is unchanged
+  {const a=Math.abs(lx),EXPO=0.5;input.padSteer=Math.sign(lx)*((1-EXPO)*a+EXPO*a*a*a);}
   const dflt=PAD_BIND.gas===7&&PAD_BIND.brake===6;   // A / B stay as gas / brake unless remapped (by position, after face calibration)
   const FA=GPPad.phys(0),FB=GPPad.phys(1),FX=GPPad.phys(2),FY=GPPad.phys(3);
   input.padGas=Math.max(btn(PAD_BIND.gas),dflt&&btn(FA)>0.5?1:0);
