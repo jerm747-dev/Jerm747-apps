@@ -758,7 +758,7 @@ function rlSolve(){
 // speed plan for the current car / drive mode (cheap: re-run whenever the class or mode changes)
 function rlProfile(){
   if(!RL.off||RL.track!==TRK.id)return;
-  const key=TRK.id+'|'+VMAX.toFixed(2)+'|'+ACC.toFixed(2)+'|'+BRAKE+'|'+DRAG;if(RL.key===key)return;RL.key=key;
+  const key=TRK.id+'|'+VMAX.toFixed(2)+'|'+ACC.toFixed(2)+'|'+PBRAKE+'|'+DRAG;if(RL.key===key)return;RL.key=key;
   const dirt=TRK.surface==='dirt';
   const vc=new Float32Array(S),v=new Float32Array(S),acc=new Float32Array(S),brk=new Float32Array(S),down=TPHYS.down;
   for(let i=0;i<S;i++){
@@ -775,7 +775,7 @@ function rlProfile(){
     sp=Math.min(vc[j],Math.sqrt(Math.max(1,sp*sp+2*a*RL.len[i])));if(n>S)v[j]=Math.min(v[j],sp);else v[j]=sp;}}
   // backward: braking (brake + drag; uphill helps, downhill fights it)
   {let sp=v[i0];for(let n=1;n<=2*S;n++){const j=(i0-n+1+2*S)%S,i=(i0-n+2*S)%S;
-    const d=BRAKE*RL_BRAKE*(dirt?DIRT_BRAKE:1)+DRAG*TPHYS.drag*sp*sp+g*T[i].grade;
+    const d=PBRAKE*RL_BRAKE*(dirt?DIRT_BRAKE:1)+DRAG*TPHYS.drag*sp*sp+g*T[i].grade;
     const lim=Math.sqrt(sp*sp+2*Math.max(4,d)*RL.len[i]);if(v[i]>lim){v[i]=lim;brk[i]=1;}sp=v[i];}}
   let t=0;for(let i=0;i<S;i++){const j=(i+1)%S;acc[i]=(v[j]*v[j]-v[i]*v[i])/(2*RL.len[i]);t+=RL.len[i]/Math.max(1,(v[i]+v[j])/2);}
   // zones for the guide colours: 0 = power (green), 1 = at the grip limit / easing (yellow), 2 = brake (red)
@@ -831,7 +831,7 @@ function rlUpdate(dt){
   RLV.group.visible=show;if(!show||!RL.v)return;
   // undo last frame's warning paint, then paint the stretch ahead you are now too fast for
   if(RLV.lo>=0)for(let i=RLV.lo;i<=RLV.hi;i++)rlRestore(i);
-  RLV.flash+=dt;const vp=Math.max(0,st.vF),dec=BRAKE*RL_BRAKE,hot=0.75+0.25*Math.sin(RLV.flash*14);
+  RLV.flash+=dt;const vp=Math.max(0,st.vF),dec=PBRAKE*RL_BRAKE,hot=0.75+0.25*Math.sin(RLV.flash*14);
   const W=Math.round(700/DS);let d=0,lo=-1,hi=-1;
   for(let n=1;n<W;n++){const i=(st.idx+n)%S;d+=RL.len[(i-1+S)%S];
     const reach2=vp*vp-2*dec*d;if(reach2<=0)break;      // past here you could stop in time for anything
@@ -2259,12 +2259,17 @@ if(!window.GP_BASIC)scene.add(brakeGlow);
 const CLASSES={100:{f:0.25,kind:'kart',tag:'GO-KART · 1x',wb:1.1,cam:0.55,tcam:0.94},600:{f:0.5,kind:'gt',tag:'GT COUPE · 2x',wb:2.65,cam:0.9,tcam:1.62},1200:{f:0.75,kind:'hyper',tag:'HYPERCAR · 3x',wb:2.77,cam:0.9,tcam:1.42},1800:{f:1,kind:'f1',tag:'F1 · 4x',wb:3.3,cam:1,tcam:1.25}};
 const GTOP_BASE=[70,110,150,190,235,280,330,385];   // m/s at the rev limit for gears 1-8 (1800cc)
 let MODE=3;const MODES=[{n:'COMFORT',m:0.25},{n:'NORMAL',m:0.5},{n:'SPORT',m:0.75},{n:'RACE',m:1}];try{const v=parseInt(localStorage.getItem('heavy-gp747mode'));if(v>=0&&v<4)MODE=v;}catch(_){}
-let TCAMH=1.25,CC=1800,SF=1,VMAX=380,ACC=60,BRAKE=240,WB=3.3,DRAG=0.0001125,CAMSCALE=1,GTOP=GTOP_BASE.slice();
+// 2026-12-17 stronger brakes: the player's car brakes harder than the base BRAKE (the AI keeps BRAKE). Top speed and
+// coasting are untouched. Supercars (Velvet Fang, Cinder Wyvern / Model E, Midnight Talon) bite hardest; still well short
+// of the old stop-on-a-dime (240 × 1.4).
+const BRAKE_UP={kart:1.15,gt:1.3,hyper:1.3,f1:1.3,truck:1.2,bike:1.15};
+const brakeUp=v=>v?BRAKE_UP[v.type==='truck'?'truck':v.type==='bike'?'bike':v.kind]||1.2:1.3;
+let PBRAKE=240,TCAMH=1.25,CC=1800,SF=1,VMAX=380,ACC=60,BRAKE=240,WB=3.3,DRAG=0.0001125,CAMSCALE=1,GTOP=GTOP_BASE.slice();
 function applyClass(cc){
   const c=CLASSES[cc];CC=cc;SF=c.f;
   // drive mode = road rules on top of the class: top speed and gearing scale with the mode, pick-up softens a bit
   const m=MODES[MODE].m;
-  VMAX=345*SF*m;ACC=56*SF*(0.4+0.6*m);   /* 1.3.24: top speed ~9% lower (was 380 / 60) */BRAKE=120*SF*(0.5+0.5*m);DRAG=0.0001125/SF;   /* 1.3.20: was 240 in every mode */GTOP=GTOP_BASE.map(v=>v*SF*m);
+  VMAX=345*SF*m;ACC=56*SF*(0.4+0.6*m);   /* 1.3.24: top speed ~9% lower (was 380 / 60) */BRAKE=120*SF*(0.5+0.5*m);PBRAKE=BRAKE*brakeUp(VEH);DRAG=0.0001125/SF;   /* 1.3.20: was 240 in every mode */GTOP=GTOP_BASE.map(v=>v*SF*m);
   WB=c.wb;CAMSCALE=c.cam;TCAMH=c.tcam;
   if(VEH&&VEH.wb&&VEH.cc===cc){WB=VEH.wb;CAMSCALE=VEH.cam;TCAMH=VEH.tcam;}
   rlProfile();   // new car / drive mode = new brake points
@@ -2435,7 +2440,7 @@ function step(dt){
     // pedal at 1.4x). Full pedal is now 1.1x, so the car no longer stops way short of the corner.
     // Chassis: the tyres decide how much of it reaches the road (brakeShare); the e-brake skips the pedal ramp.
     const bite=1.22*(ebrake?1.1:brkA);                                      // 2026-12-15: full pedal 1.22x (was 1.1x)
-    if(vF>1.5){vF-=BRAKE*bite*(dirt?DIRT_BRAKE:1)*brakeGain*dt;st.braking=true;if(vF<0)vF=0;}
+    if(vF>1.5){vF-=PBRAKE*bite*(dirt?DIRT_BRAKE:1)*brakeGain*dt;st.braking=true;if(vF<0)vF=0;}
     else if(!gas)vF=Math.max(vF-8*dt,-9);
   }
   // drag, rolling, grass
@@ -2543,7 +2548,7 @@ function step(dt){
   // body on its springs (chassis): the race's accelerations, rescaled so its full brake / full grip equal the real
   // tyres' limits, push on the corners,
   // the road and kerbs push up from below; the corner loads set next step's grip. Bikes lean instead of roll.
-  {const axR=(st.vF-vF0)/dt*refL/CH.m/(BRAKE*1.1),ayR=st.yawRate*st.vF*refLat/latBase;
+  {const axR=(st.vF-vF0)/dt*refL/CH.m/(PBRAKE*1.1),ayR=st.yawRate*st.vF*refLat/latBase;
    CH.step(dt,Math.max(-40,Math.min(40,axR)),Math.max(-40,Math.min(40,ayR)),vReal,sAt,surfOf);
    const P=CH.pose();st.roll=VEH.type==='bike'?0:P.roll;st.dive=-P.pitch;CHS.heave=P.y;
    if(CH.out.rumble>0.05)shake=Math.max(shake,CH.out.rumble*Math.min(1,vReal/30)*0.04);
