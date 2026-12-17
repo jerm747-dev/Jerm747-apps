@@ -59,10 +59,6 @@ body #pauseBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(3p
 #pauseBtn::after{width:4px;height:8px;border-inline:3px solid #ffc16a;box-sizing:content-box}
 #pauseBtn:active::before{background:#484b50}
 body:is(.rs-intro,.rs-loading,.finished,.paused) :is(#strip,#pauseBtn,#ctlCam){visibility:hidden!important}
-body.pp-deck #raceTools :is(#muteBtn,#fsBtn,#raceView){display:none}
-body.pp-deck #strip{inset:4px 4px auto}
-body.pp-deck #strip .actionGroup{width:100px}
-body.pp-deck #strip #lapClock li:not(:last-child){display:none}
 body.race-sim:not(.pp-deck) #strip .dial{position:fixed;bottom:calc(54px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:96px}
 @media(max-width:600px){
   body.race-sim:not(.pp-deck):not(.no-touch) #strip .dial{position:static;width:auto;transform:none}
@@ -108,4 +104,34 @@ body #err a{color:#ffe0a0;text-decoration:underline}
   #strip #lapClock footer{display:none}
   #strip #lapClock strong{position:absolute;top:0;right:100%;margin:0 4px 0 0}
   body.manual:not(.gp-placed) #strip #lapClock header{display:none}
+}
+
+/* Size Pocket instruments against the inset game screen, not the phone. */
+body.pp-deck #stage{container-type:inline-size}
+body.pp-deck #strip{inset:5px 5px auto;grid-template-columns:minmax(94px,1fr) auto minmax(112px,1fr);gap:4px;--raceL:9px;--raceNum:14px}
+body.pp-deck #strip .actionGroup{width:clamp(112px,35cqw,146px)}
+body.pp-deck #raceTools{grid-template-columns:minmax(0,1fr) 34px 34px;gap:3px}
+body.pp-deck #raceTools button{height:34px;font-size:9px}
+body.pp-deck #raceTools #raceCtl{grid-column:auto}
+body.pp-deck #raceTools #menuBtn{order:1}
+body.pp-deck #raceTools :is(#muteBtn,#raceView){display:none}
+body.pp-deck #strip #lapClock{width:100%;font-size:12px}
+body.pp-deck #strip #lapClock strong{position:static;display:block;margin-top:3px;text-align:center}
+body.pp-deck #strip #lapClock strong[hidden]{display:none}
+body.pp-deck #strip #lapClock li:not(:last-child){display:none}
+body.pp-deck #strip .timingGroup{width:clamp(94px,30cqw,120px)}
+body.pp-deck #strip #mini{width:100%}
+body.pp-deck #strip #sSpd{font-size:26px}
+body.pp-deck #strip #sGear,body.pp-deck #strip #posHud b{font-size:18px}
+@container (min-width:600px){
+  body.pp-deck #strip .timingGroup{width:auto}
+  body.pp-deck #strip #mini{width:108px}
+}
+/* Narrow landscape windows have less room than the portrait phone. */
+@container (max-width:299px){
+  body.pp-deck #strip{grid-template-columns:1fr 112px}
+  body.pp-deck #strip .actionGroup{grid-column:2;grid-row:1}
+  body.pp-deck #strip .driveGroup{grid-row:2;grid-column:1 / -1;justify-self:center;flex-direction:row;width:auto;align-items:start}
+  body.pp-deck #strip .dial{width:76px}
+  body.pp-deck #strip #corner{max-width:64px}
 }
