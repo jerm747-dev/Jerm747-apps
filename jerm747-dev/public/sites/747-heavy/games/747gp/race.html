@@ -2668,7 +2668,7 @@ function gridShots(){const L=(GRID_N/2)*ROW_GAP+6;return [
 function rollingShots(){return [
   {id:'high_lead',space:'car',duration:2.0,ease:'easeInOutSine',card:'title',keys:[{t:0,pos:[0,25,40],look:[0,0,-20],fov:40},{t:1,pos:[0,19,31],look:[0,0,-12],fov:41}]},
   {id:'drop_pass',space:'car',duration:2.0,ease:'easeInOutCubic',card:'pos',keys:[{t:0,pos:[6,9,34],look:[0,0.8,-14],fov:42},{t:0.55,pos:[4.5,1.6,10],look:[0,0.8,-4],fov:40},{t:1,pos:[2.6,1.1,0.6],look:[0,0.7,1.6],fov:40}]},
-  {id:'wrap',space:'car',duration:1.5,ease:'easeInOutSine',keys:[{t:0,pos:[2.6,1.1,0.6],look:[0,0.7,1.6],fov:40},{t:0.5,pos:[3.6,2.0,-4],look:[0,0.8,3],fov:44},{t:1,pos:[0.4,2.8,-8.2],look:[0,0.9,5],fov:50}]},
+  {id:'wrap',space:'car',duration:1.5,ease:'easeInOutSine',keys:[{t:0,pos:[2.6,1.1,0.6],look:[0,0.7,1.6],fov:40},{t:0.5,pos:[2.0,2.5,-4],look:[0,0.8,3],fov:44},{t:1,pos:[0.4,2.8,-8.2],look:[0,0.9,5],fov:50}]},
 ];}
 function crCam(p0,p1,p2,p3,u){const u2=u*u,u3=u2*u;return 0.5*((2*p1)+(-p0+p2)*u+(2*p0-5*p1+4*p2-p3)*u2+(-p0+3*p1-3*p2+p3)*u3);}
 function sampleShot(sh,u){
@@ -2685,7 +2685,9 @@ function trackFrame(fi,lat){
   const sg=Math.sign(a.nx*rx+a.nz*rz)||1;
   const x=a.x+(b.x-a.x)*w+rx*lat,z=a.z+(b.z-a.z)*w+rz*lat;
   const y=hOff(a,lat*sg)*(1-w)+hOff(b,lat*sg)*w;
-  return {x,y,z,fx,fz,rx,rz,h:Math.atan2(fx,fz),i:i0};
+  // roll = the road's banking under this lane (+ raises the car's +x side, same sign as st.bankRoll); pitch = the grade
+  const bank=(a.bank||0)*(1-w)+(b.bank||0)*w,roll=Math.abs(lat)<RW/2+1?sg*BSIDE*bank:0,pitch=Math.atan((a.grade||0)*(1-w)+(b.grade||0)*w);
+  return {x,y,z,fx,fz,rx,rz,h:Math.atan2(fx,fz),i:i0,roll,pitch};
 }
 // ---- grid opponents: copies of your ride in other liveries (they line up and fade at the green until racing lands in 1.3) ----
 // Falls back to simple box cars while your ride's model is still downloading.
@@ -2765,15 +2767,17 @@ function setupGhosts(){
       if(tex){g=M.car.clone(true);g.userData.mats=[];g.userData.spins=[];
         g.traverse(o=>{if(o.userData&&o.userData.spinR)g.userData.spins.push(o);if(!o.isMesh)return;const base=o.material===mdl.mat;o.material=(base&&mdl.factory?mdl.factory:o.material).clone();if(base)o.material.map=tex;if(probe&&o.material.envMap===probe.renderTarget.texture)o.material.envMap=null;g.userData.mats.push(o.material);});
         g.traverse(o=>{if(o.userData&&o.userData.rider)o.visible=true;});
-        g.rotation.set(0,0,0);}}
+        g.rotation.set(0,0,0);const bi=M.car.children.indexOf(M.body);if(bi>=0&&g.children[bi])g.children[bi].rotation.set(0,0,0);}}
     if(!g)g=boxGhosts[k-1];
     ghostGroup.add(g);ghosts.push(g);
   }
 }
 
+// sit a rival on the road: yaw, then the grade, then the banking (YXZ so the tilt follows the car, not the world axes)
+function seatCar(g,p,dh=0,dp=0,dr=0){g.rotation.order='YXZ';g.rotation.set(-p.pitch+dp,p.h+dh,p.roll+dr);}
 function slotPose(k,baseFi){const row=Math.floor(k/2),lat=(k%2?LANE:-LANE);return trackFrame(baseFi-(row*ROW_GAP+(k%2?ROW_GAP/2:0))/DS,lat);}
 function slotFi(k,baseFi){const row=Math.floor(k/2);return baseFi-(row*ROW_GAP+(k%2?ROW_GAP/2:0))/DS;}
-function placeGhosts(baseFi){for(let k=1;k<GRID_N;k++){const g=ghosts[k-1],p=slotPose(k,baseFi);g.position.set(p.x,p.y,p.z);g.rotation.y=p.h;g.userData.fi=slotFi(k,baseFi);g.userData.lat=(k%2?LANE:-LANE);}}
+function placeGhosts(baseFi){for(let k=1;k<GRID_N;k++){const g=ghosts[k-1],p=slotPose(k,baseFi);g.position.set(p.x,p.y,p.z);seatCar(g,p);g.userData.fi=slotFi(k,baseFi);g.userData.lat=(k%2?LANE:-LANE);}}
 function ghostAlpha(a){if(GAMEMODE==='trial'){ghostGroup.visible=false;return;}ghostGroup.visible=a>0.01;for(const g of ghosts)for(const m of g.userData.mats){if(m.userData.tr0===undefined)m.userData.tr0=m.transparent;const tr=m.userData.tr0||a<0.999;if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true;}m.opacity=a;}}
 
 // ================= AI FIELD (1.2.17) =================
@@ -2909,8 +2913,7 @@ function aiStep(dt){
     if(GPClassification.sampleLaps(c,c.oldU,c.u,S,ARCADE_LAPS,AI.t-dt,dt))newFinisher=true;
     const p=trackFrame(c.u,c.lat),g=c.g;
     g.position.set(p.x,p.y,p.z);
-    g.rotation.y=p.h+Math.atan2(c.lateralSpeed,Math.max(5,c.v))*.55;
-    g.rotation.x=c.spring.pitch;g.rotation.z=c.spring.roll;
+    seatCar(g,p,Math.atan2(c.lateralSpeed,Math.max(5,c.v))*.55,c.spring.pitch,c.spring.roll);
     if(VEH.type==='bike')g.rotation.z-=SGN[p.i]*Math.min(.55,c.v*c.v*CURVS[p.i]/9.8*.45);
     c.spin+=c.v*dt;for(const w of (g.userData.spins||[]))w.rotation.x=c.spin/w.userData.spinR;
   }
@@ -3071,7 +3074,7 @@ function rsTrackName(){const d=TRACK_DB[TRK.id];return (d&&d.game_name)||TRK.nam
 function rsSet(cls,on){document.body.classList.toggle(cls,on);}
 function rsUI(card){$('rsKind').textContent=START_TYPES.find(s=>s.id===startType).n;$('rsTrack').textContent=rsTrackName();
   rsSet('rs-card',card==='title');rsSet('rs-pos',card==='pos');}
-function rsPlaceCar(p,v){Object.assign(st,{x:p.x,z:p.z,y:p.y,h:p.h,vx:p.fx*v,vz:p.fz*v,vF:v,vR:0,lat:0,idx:p.i,steer:0,yawRate:0,roll:0,slip:0,swerve:0,unlock:0});}
+function rsPlaceCar(p,v){Object.assign(st,{x:p.x,z:p.z,y:p.y,h:p.h,bankRoll:p.roll||0,pitch:p.pitch||0,vx:p.fx*v,vz:p.fz*v,vF:v,vR:0,lat:0,idx:p.i,steer:0,yawRate:0,roll:0,slip:0,swerve:0,unlock:0});}
 // Hold on a loading screen until your ride's 3D model (and its wheels) are in, so the intro never shows stand-ins.
 function rideReady(){return !useModels||(M.model&&M.kind===VEH.kind&&(!BASE_KINDS.has(M.kind)||M.wheeled));}
 function startRace(full){
@@ -3094,15 +3097,26 @@ function startRace(full){
   prevIdx=st.idx;camInit=false;
 }
 function placeGhostsRolling(){for(let k=1;k<GRID_N;k++){const g=ghosts[k-1],row=Math.floor(k/2),lat=(k%2?LANE:-LANE);
-  const fi=RSS.fi-(row*ROW_GAP+(k%2?ROW_GAP/2:0))/DS,p=trackFrame(fi,lat);g.position.set(p.x,p.y,p.z);g.rotation.y=p.h;g.userData.fi=fi;g.userData.lat=lat;}}
+  const fi=RSS.fi-(row*ROW_GAP+(k%2?ROW_GAP/2:0))/DS,p=trackFrame(fi,lat);g.position.set(p.x,p.y,p.z);seatCar(g,p);g.userData.fi=fi;g.userData.lat=lat;}}
 function rsSkip(){if(!RSS.active||RSS.phase!=='intro'||RSS.t<RSS.allowSkipAt)return;RSS.si=RSS.shots.length-1;RSS.st=RSS.shots[RSS.si].duration;}
 addEventListener('keydown',e=>{if(RSS.active&&!['KeyP','Escape','KeyM','KeyF'].includes(e.code))rsSkip();},true);
 addEventListener('pointerdown',e=>{if(RSS.active&&!e.target.closest('#menu,#menuBtn,#pauseBtn,#muteBtn,#fsBtn,#volPop,#pauseOv'))rsSkip();},true);
 function rsPadSkip(){const pads=navigator.getGamepads?navigator.getGamepads():[];for(const p of pads){if(!p)continue;for(let i=0;i<4;i++)if(p.buttons[i]&&p.buttons[i].pressed)return true;}return false;}
-// world pose of a shot sample
-function rsWorld(space,v){
-  if(space==='car'){const fx=Math.sin(st.h),fz=Math.cos(st.h),rx=fz,rz=-fx;return new THREE.Vector3(st.x+rx*v[0]+fx*v[2],st.y+v[1],st.z+rz*v[0]+fz*v[2]);}
-  const p=trackFrame(RSS.baseFi,0);return new THREE.Vector3(p.x+p.rx*v[0]+p.fx*v[2],p.y+v[1],p.z+p.rz*v[0]+p.fz*v[2]);
+// road surface height (banking included) under a world point; past the edges it holds the edge height
+function roadY(x,z){
+  let bi=st.idx,bd=1e18;
+  const scan=(a,b,step)=>{for(let k=a;k<=b;k+=step){const i=((k%S)+S)%S,dx=T[i].x-x,dz=T[i].z-z,d=dx*dx+dz*dz;if(d<bd){bd=d;bi=i;}}};
+  scan(st.idx-260,st.idx+260,1);
+  if(bd>60*60){scan(0,S-1,4);scan(bi-4,bi+4,1);}
+  const p=T[bi];return hOff(p,(x-p.x)*p.nx+(z-p.z)*p.nz);
+}
+// world pose of a shot sample. Heights are above the road under that point, so low shots ride up the
+// banking instead of slicing through it (ovals tilt up to 31 degrees).
+function rsWorld(space,v,raw){
+  let x,z,y0;
+  if(space==='car'){const fx=Math.sin(st.h),fz=Math.cos(st.h),rx=fz,rz=-fx;x=st.x+rx*v[0]+fx*v[2];z=st.z+rz*v[0]+fz*v[2];y0=st.y;}
+  else{const p=trackFrame(RSS.baseFi,0);x=p.x+p.rx*v[0]+p.fx*v[2];z=p.z+p.rz*v[0]+p.fz*v[2];y0=p.y;}
+  return new THREE.Vector3(x,(raw?y0:Math.max(y0,roadY(x,z)))+v[1],z);
 }
 // called every frame instead of physics while the start runs; returns true if physics should be skipped
 function rsStep(dt){
@@ -3155,12 +3169,12 @@ function rsCamera(dt){
     RSS.cine={p:[d.x*rx+d.z*rz,d.y,d.x*fx+d.z*fz],l:[dl.x*rx+dl.z*rz,dl.y,dl.x*fx+dl.z*fz],fov};
   }else if(RSS.phase==='handoff'){
     if(!RSS.hand)RSS.hand={t:0};RSS.hand.t+=dt/0.9;const w=Math.min(1,RSS.hand.t),s=w*w*w*(w*(w*6-15)+10);
-    if(RSS.cine){const cp=rsWorld('car',RSS.cine.p),cl=rsWorld('car',RSS.cine.l);
+    if(RSS.cine){const cp=rsWorld('car',RSS.cine.p,true),cl=rsWorld('car',RSS.cine.l,true);   // cine already holds the lift
       pos=cp.lerp(chasePos,s).add(hh.multiplyScalar(1-s));look=cl.lerp(chaseLook,s);fov=RSS.cine.fov+(chaseFov-RSS.cine.fov)*s;}
     else{pos=chasePos;look=chaseLook;fov=chaseFov;RSS.hand.t=1;}
   }else return;
-  // terrain safety: stay at least 0.5 m above the road surface near the camera
-  pos.y=Math.max(pos.y,Math.min(st.y,trackFrame(RSS.baseFi,0).y)+0.5);
+  // terrain safety: stay at least 0.6 m above the road surface right under the camera (blends and spline overshoot)
+  pos.y=Math.max(pos.y,roadY(pos.x,pos.z)+0.6);
   camera.position.copy(pos);camera.fov=fov;camera.updateProjectionMatrix();camera.lookAt(look);
 }
 
