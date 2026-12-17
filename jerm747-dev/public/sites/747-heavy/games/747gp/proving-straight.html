@@ -1030,6 +1030,11 @@ function updateDoors(dt){
 // Track-frame car: s = distance along the track, d = metres right of centre, psi = heading relative to the track (+ = pointing right).
 // 2026-12-15: more get-up-and-go (A0 was 11, ADROP 60) and a ~300 mph top end (VTOP was 121 m/s)
 const VTOP=134, A0=15, ADROP=72, B0=19, B1=0.17, BMAX=36, EBITE=12, DRAG=0.00012, ENGBRK=0.35;
+// 2026-12-17: stronger brakes (top speed and coasting untouched). On top of what the tyres give, a full pedal adds
+// BRAKE_AID m/s² (scaled by pedal and surface grip): supercars bite hardest, trucks less. 300 mph to 0 at full pedal
+// went 5.7 s → 4.4 s in a supercar (~4.8 s in a truck). The e-brake gains the same, so it still stops clearly harder.
+const BRAKE_AID={e:8,fang:8,talon:8,high:8,low:8,ss55:5,brb:5,pto:5,vipgt:5};
+const brakeAid=()=>BRAKE_AID[SET.model]??8;
 // Chassis: Model E on four springs and dampers, tyre grip from load × μ (physics/chassis.js). The suspension tune is saved with the settings.
 const CH=GPChassis.create(GPChassis.VEHICLES['model-e'],SET.tune||GPChassis.PRESETS[SET.susp]||GPChassis.PRESETS.medium);
 const MASS=CH.m, SURF=GPChassis.SURFACES;
@@ -1093,7 +1098,9 @@ function step(dt,inp){
   const T=CH.longitudinal(v0,drive,fBrake,st.ebrake?'front':true,reserve);
   let a=T.ax-DRAG*v0*v0-CH.surfaceDrag(v0);                        // tyres, air, then rolling resistance / grass / kerb ribs
   // e-brake bite: on top of the tyres it drags the car down hard (≈1.6x a full ABS stop), less on grass or kerbs
-  if(st.ebrake&&v0>0.05)a-=EBITE*Math.min(1,v0/4)*CH.corners.reduce((m,c)=>m+(c.surf?c.surf.mu:1),0)/4;
+  const muAvg=CH.corners.reduce((m,c)=>m+(c.surf?c.surf.mu:1),0)/4;
+  if(st.ebrake&&v0>0.05)a-=(EBITE+brakeAid())*Math.min(1,v0/4)*muAvg;
+  else if(brk&&v0>0.05)a-=brakeAid()*brk*Math.min(1,v0/4)*muAvg;   // stronger brakes: extra bite on top of the tyres
   if(gas===0&&!brk)a-=ENGBRK*Math.min(1,v0/10);                    // light engine braking when you lift
   st.v=Math.max(0,v0+a*dt);
   const v=st.v;
