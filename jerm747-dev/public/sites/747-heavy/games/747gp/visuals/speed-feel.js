@@ -21,7 +21,7 @@
   const LEVELS = {
     off:  { streaks: 0,   count: 0,  blur: 0,   fov: 0 },
     low:  { streaks: .055, count: 12, blur: .6, fov: 3 },
-    high: { streaks: .10, count: 22, blur: 1.4, fov: 6 }
+    high: { streaks: .16, count: 30, blur: 1.4, fov: 6 }   // 2026-12-17: streaks .10 x22 -> .16 x30, they were too faint to notice
   };
   const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function readLevel() {
@@ -31,7 +31,7 @@
   const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
   function create(T, scene, opts = {}) {
-    const N = 22;
+    const N = 30;
     let level = readLevel();
     let k = 0;
     const lo = opts.from ?? .48, hi = opts.to ?? .96;   // speed fraction where the effects start / reach full

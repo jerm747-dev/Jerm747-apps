@@ -257,7 +257,7 @@
 <link rel="stylesheet" href="visuals/look.css?v=20261215">
 <script src="visuals/look.js?v=20261215"></script>
 <script src="visuals/render.js?v=3"></script>
-<script src="visuals/speed-feel.js?v=20261216"></script>
+<script src="visuals/speed-feel.js?v=20261217"></script>
 <script src="visuals/sky.js?v=20261216b"></script>
 <script src="visuals/surface.js?v=20261215"></script>
 <script src="physics/chassis.js?v=20261215"></script>
@@ -543,11 +543,11 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
       <button class="tog" id="fans"></button>
       <button class="tog" id="shadeGP"></button>
       <button class="tog" id="mirrorGP"></button>
+      <button class="tog" id="sfxBtn">SPEED FX: HIGH</button>
     </div>
     <div class="msec"><h4>DEV</h4>
       <button class="tog" id="rendBtn">RENDERER: …</button>
       <button class="tog" id="mdlBtn">CARS: 3D MODELS</button>
-      <button class="tog" id="sfxBtn">SPEED FX: HIGH</button>
       <button class="tog" id="glassBtn">CLASSIC PANELS: SOLID</button>
       <button class="tog" id="startBtn">RACE START: ROLLING START</button>
     </div>
@@ -921,6 +921,16 @@ view.appendChild(renderer.domElement);
 const scene=new THREE.Scene();
 // sense of speed (visuals/speed-feel.js, shared with the proving straight): wind streaks, edge blur, a few degrees of FOV
 const SFX=window.GPSpeedFeel?GPSpeedFeel.create(THREE,scene,{streaks:!THREE.WebGPURenderer}):null;
+// The effects build toward the top speed this car can really reach here (its class, drive mode, the track's air and
+// engine factors, dirt), not the class ceiling VMAX, so a kart, a truck or an F1 car each gets the full effect near its own top.
+let fxTopKey='',fxTop=1;
+function speedFxTop(){
+  const dirt=TRK.surface==='dirt',vLim=GTOP[GTOP.length-1],key=[VMAX,ACC,DRAG,TPHYS.power,TPHYS.drag,dirt,vLim].join('|');
+  if(key===fxTopKey)return fxTop;
+  let lo=0,hi=VMAX;   // same flat-road push curve and drag as step() / rlProfile(): find where they cancel
+  for(let i=0;i<40;i++){const v=(lo+hi)/2,a=ACC*TPHYS.power*Math.min(1,1.4*(1-Math.pow(v/VMAX,1.7)))*(dirt?DIRT_DRIVE:1)-DRAG*TPHYS.drag*v*v-(dirt?DIRT_ROLL*v:0);if(a>0)lo=v;else hi=v;}
+  fxTopKey=key;fxTop=Math.max(1,Math.min(lo,vLim));return fxTop;
+}
 const SKY=0x9cc3e6;
 scene.background=new THREE.Color(SKY);
 scene.fog=new THREE.Fog(SKY,500,2600);
@@ -2667,7 +2677,7 @@ function updateCamera(dt){
   const spdF=Math.min(1,Math.abs(st.vF)/VMAX);
   camera.fov=c.fov+spdF*12+(SFX?SFX.fov(camIdx===3):0);camera.updateProjectionMatrix();
   camera.lookAt(camLook);
-  if(SFX){SFX.update(dt,spdF,{paused,speed:Math.abs(st.vF)});SFX.apply(camera);}
+  if(SFX){SFX.update(dt,Math.abs(st.vF)/speedFxTop(),{paused,speed:Math.abs(st.vF)});SFX.apply(camera);}
 }
 
 // ================= RACE START: standing / rolling / grid flyover =================
