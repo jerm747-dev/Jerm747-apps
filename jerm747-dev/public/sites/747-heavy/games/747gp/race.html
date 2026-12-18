@@ -379,6 +379,40 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 @media (orientation:portrait){#results{background:linear-gradient(0deg,#07080af7 0%,#07080aee 62%,#07080a99 82%,transparent)}#results .rwrap{margin:0 auto;justify-content:flex-end}}
 @media (max-height:720px){#results .rwrap{gap:6px}.rHead big{font-size:56px}.rTable{max-height:24vh}.rRow{padding:3px 8px}#shareNote{display:none}.rKick{font-size:10px}.rRide{font-size:12px}.rBtns .gp-button{min-height:34px}}
 @media (max-height:520px){.rHead big{font-size:40px}.rTable{max-height:20vh;gap:2px}.rRow{padding:2px 8px}.rStat{padding:3px 8px}.rStat b{font-size:14px}.rLaps span{padding:2px 6px;font-size:11px}#results .rwrap{width:min(600px,60vw)}}
+
+/* Keep the action plates in view. Only the standings need to scroll. */
+#results .rwrap{position:relative;box-sizing:border-box;height:100%;justify-content:safe center}
+.rwrap>*{flex:none}
+.rwrap .rTable{flex:0 1 auto;min-height:28px}
+.rTable:empty{display:none}
+.rRank:empty{display:none}
+@media (max-height:760px){
+ #results .rwrap{gap:5px;padding-block:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-bottom))}
+ .rBtns{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ .rBtns .gp-button{grid-column:span 3;min-height:36px}
+ .rBtns #rRide2,.rBtns #rSetup,.rBtns #rMain{grid-column:span 2}
+ .rBtns .gp-caption{font-size:clamp(10px,5.6cqw,20px)}
+ .rBtns .gp-caption small{font-size:clamp(9px,3.6cqw,13px)}
+ .rBtns #rPodium{height:48px;aspect-ratio:auto}
+ .rHead big{font-size:44px}
+ .rStat{padding:4px 8px}
+}
+@media (orientation:landscape) and (max-height:520px){
+ #results{background:linear-gradient(90deg,#07080af5,#07080aa0)}
+ #results .rwrap{width:91%;padding-right:34%;gap:4px}
+ #results .rBtns{position:absolute;right:0;width:34%;display:flex;flex-direction:column;gap:4px;top:50%;transform:translateY(-50%);margin:0}
+ #results .rBtns .gp-button{height:clamp(36px,12vh,48px);aspect-ratio:auto}
+ .rHead span{font-size:15px}
+ .rKick{letter-spacing:.13em}
+ .rLaps{flex-wrap:nowrap;overflow:auto}
+ .rLaps span{white-space:nowrap}
+}
+#nextGrid{position:fixed;inset:auto 0 8vh;margin:auto;width:min(88vw,460px);padding:18px;border:0;color:white;background:#090c12e6;text-align:center;font:700 13px Arial,sans-serif;border-radius:12px}
+#nextGrid::backdrop{background:linear-gradient(transparent 40%,#05070bb0)}
+#nextGrid small{color:#ffcf6e;letter-spacing:.24em}
+#nextGrid h2{font:italic 900 clamp(21px,4vw,32px)/1.1 Arial,sans-serif;text-transform:uppercase;margin:6px 0}
+#nextGrid button{max-width:300px;margin:14px auto 0}
+body.grid-wait #rsui{visibility:hidden}
 </style>
 <link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
 <link rel="stylesheet" href="ui/one-hand.css">
@@ -470,6 +504,12 @@ body.finished .panel,body.finished #strip,body.finished #mini,body.finished .top
 <g id="mWheelG"><path d="M-48 6 L-14 6 L-8 18 L8 18 L14 6 L48 6" fill="none" stroke="#f2f4f7" stroke-width="8" stroke-linejoin="round"/><path d="M0 18 L0 48" stroke="#f2f4f7" stroke-width="8"/><circle r="11" fill="#1a1c20" stroke="#f2f4f7" stroke-width="3"/><rect x="-4" y="-60" width="8" height="15" rx="2" fill="#ff9f1c"/></g>
 <rect x="-1.5" y="-60" width="3" height="10" fill="#39e75f"/></svg><small id="mWheelHint">CLICK THE TRACK TO GRAB THE MOUSE · ESC = LET GO + PAUSE</small></div>
 <div id="mCentre"></div>
+<dialog id="nextGrid" aria-labelledby="gridTrack">
+  <small>747 GP · NEXT RACE</small>
+  <h2 id="gridTrack"></h2>
+  <div id="gridInfo"></div>
+  <button type="button" class="gp-button gp-custom is-focused" id="gridStart"><span class="gp-marks"></span><span class="gp-caption">Start race</span></button>
+</dialog>
 <div id="results" role="dialog" aria-labelledby="rBig"><div class="rwrap">
   <div class="rKick"><span class="flag"></span><span id="rKick">CHEQUERED FLAG</span></div>
   <div class="rHead"><big id="rBig">P1</big><span id="rOf"></span></div>
@@ -3188,8 +3228,8 @@ function arcadeGoNext(){
   resultsClose();if(paused)setPause(false);
   // keep the address on the new track, so a reload stays on it
   try{const u=new URL(location.href);u.searchParams.set('track',id);window.history.replaceState(window.history.state,'',u);}catch(_){}
-  if(id===TRK.id){startRace(true);return;}
-  showMsg('LOADING',TRACKS[id].name,0);setTimeout(()=>loadTrack(id,true),30);
+  if(id===TRK.id){startRace(true);stageNextRace();return;}
+  showMsg('LOADING',TRACKS[id].name,0);setTimeout(()=>{loadTrack(id,false);stageNextRace();},30);
 }
 function resultsClose(){if(!finished&&!AUTO.on)return;finished=false;AUTO.on=false;document.body.classList.remove('finished');if(resultsNav)resultsNav.active=false;camInit=false;notifyPocketControls();}
 function updShare(){let on=false;try{on=localStorage.getItem('heavy-gp747share')==='1';}catch(_){}$('shareBtn').textContent='SHARE TIMES: '+(on?'ON':'OFF');
@@ -3230,6 +3270,31 @@ function startRace(full){
 }
 function placeGhostsRolling(){for(let k=1;k<GRID_N;k++){const g=ghosts[k-1],row=Math.floor(k/2),lat=(k%2?LANE:-LANE);
   const fi=RSS.fi-(row*ROW_GAP+(k%2?ROW_GAP/2:0))/DS,p=trackFrame(fi,lat);g.position.set(p.x,p.y,p.z);seatCar(g,p);g.userData.fi=fi;g.userData.lat=lat;}}
+
+function stageNextRace(){
+  RSS.waiting=true;
+  RSS.padReleased=false;
+  rsSet('grid-wait',true);
+  $('gridTrack').textContent=rsTrackName();
+  $('gridInfo').textContent=VEH.name+' · '+ARCADE_LAPS+' laps · '+$('rsKind').textContent;
+}
+function releaseGrid(){
+  if(!RSS.waiting||!$('nextGrid').open)return;
+  $('nextGrid').close();
+  RSS.waiting=false;
+  rsSet('grid-wait',false);
+  initAudio();
+}
+$('gridStart').addEventListener('click',releaseGrid);
+$('nextGrid').addEventListener('cancel',e=>e.preventDefault());
+addEventListener('keydown',e=>{
+  if(!RSS.waiting)return;
+  e.stopImmediatePropagation();
+  if(['Enter','NumpadEnter','Space'].includes(e.code)){
+    e.preventDefault();
+    if(!e.repeat)releaseGrid();
+  }
+},true);
 function rsSkip(){if(!RSS.active||RSS.phase!=='intro'||RSS.t<RSS.allowSkipAt)return;RSS.si=RSS.shots.length-1;RSS.st=RSS.shots[RSS.si].duration;}
 addEventListener('keydown',e=>{if(RSS.active&&!['KeyP','Escape','KeyM','KeyF'].includes(e.code))rsSkip();},true);
 addEventListener('pointerdown',e=>{if(RSS.active&&!e.target.closest('#menu,#menuBtn,#pauseBtn,#muteBtn,#fsBtn,#volPop,#pauseOv'))rsSkip();},true);
@@ -3258,6 +3323,10 @@ function rsStep(dt){
       if(startType==='rolling')placeGhostsRolling();else{placeGhosts(RSS.baseFi);rsPlaceCar(slotPose(0,RSS.baseFi),0);}
       ghostAlpha(1);RSS.t=0;RSS.si=0;RSS.st=0;camInit=false;}
     return true;}
+  if(RSS.waiting){
+    if(!$('nextGrid').open)$('nextGrid').showModal();
+    return true;
+  }
   if(RSS.phase!=='race'){const key=(M.model?'m:':'b:')+M.kind+':'+(M.wheeled?1:0);if(key!==ghostKey){setupGhosts();if(startType!=='rolling')placeGhosts(RSS.baseFi);ghostAlpha(1);}}
   RSS.t+=dt;if(RSS.phase==='intro'&&rsPadSkip())rsSkip();
   const rolling=startType==='rolling';
@@ -3290,7 +3359,7 @@ function rsGreen(){rewardRun=GAMEMODE==='arcade'&&window.GPFinish?GPFinish.newRu
 function rsCamera(dt){
   if(!RSS.active&&!(RSS.kick>0))return;
   if(RSS.kick>0){RSS.kick-=dt;const k=Math.sin(Math.max(0,RSS.kick)/0.3*Math.PI);camera.fov+=5*k;camera.updateProjectionMatrix();}
-  if(!RSS.active)return;
+  if(!RSS.active||RSS.waiting)return;
   const chasePos=camera.position.clone(),chaseLook=camLook.clone(),chaseFov=camera.fov;
   const tm=performance.now()/1000,hh=new THREE.Vector3(Math.sin(tm*1.3)*0.03+Math.sin(tm*2.9)*0.015,Math.sin(tm*1.7)*0.025,Math.sin(tm*1.1)*0.03);
   let pos,look,fov;
@@ -3807,7 +3876,7 @@ $('sndBtn').addEventListener('click',()=>setSound(!soundOn));setSound(soundOn,tr
  sl.addEventListener('input',()=>{setVol(sl.value/100);if(!soundOn&&VOL>0)setSound(true);show();});
  pop.addEventListener('pointerdown',e=>{e.stopPropagation();show();});}
 let pauseT=0;
-function setPause(on){const now=performance.now();if(on!==paused&&now-pauseT<350)return;pauseT=now;paused=on;if(on){oneWheel.release();rumble.stop();};document.body.classList.toggle('paused',on);$('pauseOv').hidden=!on||finished;notifyPocketControls();
+function setPause(on){if(on&&RSS.waiting)return;const now=performance.now();if(on!==paused&&now-pauseT<350)return;pauseT=now;paused=on;if(on){oneWheel.release();rumble.stop();};document.body.classList.toggle('paused',on);$('pauseOv').hidden=!on||finished;notifyPocketControls();
   if(on&&typeof syncKeysCard==='function')syncKeysCard();
   if(typeof pauseNav!=='undefined')pauseNav.active=on&&!finished;
   for(const k of ['kL','kR','kU','kD'])input[k]=false;
@@ -3969,6 +4038,13 @@ function brakeTrigger(x){x=Math.max(0,Math.min(1,x));if(x<=0.25)return 0.8*x;con
 function pollPad(dt){
   const pads=navigator.getGamepads?navigator.getGamepads():[];let g=null;for(const p of pads)if(p&&p.connected){g=p;break;}
   if(!g){input.padGas=input.padBrake=0;input.pEB=false;input.padActive=false;padLook=false;return;}
+  if(RSS.waiting){
+    const held=g.buttons[GPPad.menu?.().ok??0]?.pressed||g.buttons[9]?.pressed;
+    padPrev=g.buttons.map(b=>b.pressed);
+    if(!held)RSS.padReleased=true;
+    else if(RSS.padReleased)releaseGrid();
+    return;
+  }
   if(ctlOpen){padPrev=g.buttons.map(b=>b.pressed);input.padGas=input.padBrake=0;input.padActive=false;return;}
   Object.assign(PAD_BIND,GPPadBinds.load());   // picks up remaps made on the Controls screen
   const dz=v=>Math.abs(v)<PAD_DZ?0:Math.sign(v)*(Math.abs(v)-PAD_DZ)/(1-PAD_DZ);
@@ -4238,6 +4314,7 @@ resultsNav=GPUI.menu(()=>[...document.querySelectorAll('#results .rBtns .gp-butt
 resultsNav.active=false;
 // ================= LOOP =================
 startRace(true);
+if(GAMEMODE==='arcade'&&new URLSearchParams(location.search).get('stage')==='grid')stageNextRace();
 loadVeg().then(ok=>{if(ok){roadTexCache[RW]=null;buildTrackMeshes();}if(!running&&!RSS.active)startRace(false);});
 // debug/test hook (harmless)
 window.__gp={finish:()=>finishRace(),AI,RL,RLV,st,CHS,input,pocketDrive,step:dt=>step(dt),green:()=>{RSS.loading=false;rsGreen();RSS.active=false;},get T(){return T;},get S(){return S;},get DS(){return DS;},get results(){return lastResult;},set noWalls(v){NOWALL=v;},get veg(){return VEG.ready;},get vegCount(){let n=0;trackGroup.children.forEach(c=>{if(c.isInstancedMesh!==undefined&&c.count)n+=0;});return trackGroup.children.length;},get M(){return M;},get st(){return st;},input,get T(){return T;},get S(){return S;},get lap(){return lap;},get best(){return best;},get RW(){return RW;},loadTrack,setClass};

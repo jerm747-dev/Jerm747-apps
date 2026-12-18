@@ -177,10 +177,10 @@ const camera=new THREE.PerspectiveCamera(34,1,0.1,100);
 
 /* infinity cove: floor sweeping up into a back wall */
 (function(){
- const pts=[],R=6,W=34;
- for(let z=16;z>=-1;z-=1)pts.push([0,z]);
- for(let i=1;i<=24;i++){const t=i/24*Math.PI/2;pts.push([R-R*Math.cos(t),-1-R*Math.sin(t)])}
- for(let y=R+1;y<=32;y+=2)pts.push([y,-1-R]);
+ const pts=[],R=3,W=34,bend=-4; // clear the 3.42 m rim and halo, retain wall at z=-7;
+ for(let z=16;z>=bend;z-=1)pts.push([0,z]);
+ for(let i=1;i<=24;i++){const t=i/24*Math.PI/2;pts.push([R-R*Math.cos(t),bend-R*Math.sin(t)])}
+ for(let y=R+1;y<=32;y+=2)pts.push([y,bend-R]);
  const pos=[],uv=[],idx=[];
  pts.forEach((p,k)=>{pos.push(-W,p[0],p[1],W,p[0],p[1]);uv.push(0,k/pts.length,1,k/pts.length)});
  for(let k=0;k<pts.length-1;k++){const a=2*k,b=a+1,c=a+2,d=a+3;idx.push(a,b,c,b,d,c)}
