@@ -88,6 +88,7 @@
     if(path==='race.html'){
       url.searchParams.set('car',row.vehicle);
       url.searchParams.set('track',track);
+      if(track!==currentTrack)url.searchParams.set('stage','grid');
       url.searchParams.set('opp',GPLaunch.opp);
     }
     location.assign(url.href);

@@ -107,7 +107,7 @@
       });
       mesh.geometry.computeBoundingBox();
     }
-    ground(pilot,'y',1.87);
+    ground(pilot,'y',1.68);
     pilot.rotation.y=.13;
     const extent=bounds.getSize(new T.Vector3());
     const center=bounds.getCenter(new T.Vector3());
@@ -133,7 +133,7 @@
       if(isBike) car.position.set(worldW*.135,.015,-.75);
       else car.position.set(worldW*.01-center.x*scale,.015,-.12-bounds.max.z*scale);
       pilot.position.set(-worldW*.205,0,.32);
-      shoeShadow.position.copy(pilot.position);shoeShadow.position.y=.003;shoeShadow.scale.set(.91,.73,1);
+      shoeShadow.position.copy(pilot.position);shoeShadow.position.y=.003;shoeShadow.scale.set(.82,.66,1);
       carShadow.position.set(car.position.x+center.x*scale,.006,car.position.z+center.z*scale);
       carShadow.scale.set(extent.x*scale,extent.z*scale,1);
       renderer.setSize(w,h,false);renderer.render(scene,camera);
