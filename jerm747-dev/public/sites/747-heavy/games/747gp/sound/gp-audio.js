@@ -20,7 +20,7 @@
 //   audio.setLowEnd('tight' | 'full' | 'deep');  // bus EQ under every engine (default full)
 //   GPAudio.create({ ctx }) reuses a context you already unlocked from a tap.
 // ------------------------------------------------------------------
-import { buildPreset, engineFor } from './engine-presets.js';
+import { buildPreset, engineFor } from './engine-presets.js?v=20261218';
 import { renderUISound, UI_SOUND_NAMES } from './ui-sounds.js';
 import { SoundGearbox } from './gearbox.js';
 
@@ -28,7 +28,7 @@ export class GPAudio {
   static async create({ ctx, workletUrl, volume = 0.9, engineVolume = 0.8, uiVolume = 0.7, stage, lowEnd } = {}) {
     const Ctx = window.AudioContext || window.webkitAudioContext;
     ctx = ctx || new Ctx({ latencyHint: 'interactive' });
-    const url = workletUrl || new URL('./engine-worklet.js', import.meta.url);
+    const url = workletUrl || new URL('./engine-worklet.js?v=20261218', import.meta.url);
     if (!globalThis.GPSpatial) await import(new URL('./spatial.js', import.meta.url).href);
     await ctx.audioWorklet.addModule(url);
     const a = new GPAudio(ctx, { stage, lowEnd });

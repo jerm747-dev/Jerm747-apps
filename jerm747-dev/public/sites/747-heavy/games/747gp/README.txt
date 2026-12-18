@@ -109,6 +109,21 @@ Files
   veg/ tex/ scene/  trackside art
   hazards/       contact physics, hazard sounds, full-field results
 
+1.3.34 (handling, pedal cluster, Talon engine)
+  Brakes: a full pedal now bites ~1.5x harder (1.85x, was 1.22x), close to the e-brake, and comes on in
+  ~0.3 s (was 0.5 s). The e-brake is unchanged.
+  Steering: +30 deg of low-speed lock (about 61 deg, was 31.5), full lock reaches 1.5x the grip limit
+  (was 1.35x), 24% more cornering grip for you (was 12%; rivals unchanged), and braking into a turn cuts
+  the nose in harder. The touch steering circle is ~10% bigger for finer control.
+  Touch pedals: brake and gas sit 2px apart, with an E-BRAKE bar across the top of both (reach it at speed)
+  and another across the bottom. REV is a small pad low on the brake's outer side. Gas, brake, both e-brake
+  bars and REV are one slide zone: one thumb glides between them; the other thumb steers. Placed layouts
+  keep the bars and REV following the pedals (shown as guides in the Controls editor).
+  Midnight Talon (F1) engine: an LFA-style V10. Revs to 7,600 (was 18,500), so the note sits about 1.3
+  octaves lower, with rounder pulses, a darker muffler, less rasp, hiss and whine, and a sung tone layer.
+  Rival engines: faint until they're within ~40 m, full only when they're right beside you (~9 m).
+  Fix: the race could stop at "The race didn't start" (the grid-start code ran before $ was defined).
+
 1.3.25
   Queen City Motor Speedway: feathered rubber on the racing asphalt and a concrete inner apron
   with sealed joints. The outer runoff retains its asphalt surface.

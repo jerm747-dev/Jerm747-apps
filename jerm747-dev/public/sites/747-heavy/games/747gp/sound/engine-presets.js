@@ -106,14 +106,18 @@ export const PRESETS = {
     lope: 0.65, lopeFade: 2600, jitterDeg: 14, cylVar: 0.12, body: 0.9, bodyHz: 75,
     intake: 0.06, whine: { ratio: 9.5, amt: 0.05, load: 0.8 }, pops: 0.18, rpmLag: 0.055, sub: 0.38,
   },
+  // 2026-12-18 Midnight Talon revamp: Lexus LFA-style V10. The old 18,500 rpm short-stroke note
+  // (≈1.5 kHz at the top) was whiny on phone speakers. Now it revs to 7,600 (≈630 Hz, about 1.3 octaves
+  // lower), with longer, rounder pulses, a darker muffler, less rasp / hiss / whine and a sung tone layer.
   f1_v10: {
-    name: 'F1 · Short-stroke V10', layout: 'v10', seed: 1,
-    idle: 4200, redline: 18500,
-    pulseDeg: 110, shapeK: 3.2, undershoot: 0.3,
-    lpBase: 900, lpPerK: 260, lpLoad: 3000, q: 1.2,
-    pipeMs: [0.9, 1.0], pipeFb: 0.28, drive: 1.7,
-    lope: 0, cylVar: 0.03, body: 0.15, bodyHz: 160,
-    intake: 0.18, whine: { ratio: 4.25, amt: 0.03, load: 0.5 }, pops: 0.12, rpmLag: 0.02, sub: 0.06,
+    name: 'F1 · Talon V10 (LFA-style)', layout: 'v10', seed: 1,
+    idle: 1500, redline: 7600,
+    pulseDeg: 175, shapeK: 2.4, undershoot: 0.22,
+    lpBase: 380, lpPerK: 150, lpLoad: 1100, q: 1.7,
+    pipeMs: [2.3, 2.45], pipeFb: 0.42, drive: 1.15,
+    lope: 0, cylVar: 0.025, body: 0.32, bodyHz: 105,
+    intake: 0.05, whine: { ratio: 4.25, amt: 0.006, load: 0.5 }, pops: 0.05, rpmLag: 0.035, sub: 0.24,
+    tone: { amt: 0.2, h: [1, 0.42, 0.16, 0.06], top: 2200 },
   },
 
   // Motorcycles — twins, perking up with class
@@ -175,7 +179,7 @@ PRESETS.truck1800_v10 = asTruck(PRESETS.car1800_v10, 'Truck 1800 · V10', 1804);
 
 // Loudness trims (from tools/render-previews.mjs calibration)
 export const GAIN = {
-  car100_i4: 1.29, car600_v6: 0.75, car1200_v8: 0.92, car1800_v10: 0.98, sleeper1800_v8: 0.85, f1_v10: 0.99,
+  car100_i4: 1.29, car600_v6: 0.75, car1200_v8: 0.92, car1800_v10: 0.98, sleeper1800_v8: 0.85, f1_v10: 0.91,
   moto100_twin: 1.02, moto600_twin: 1.13, moto1200_twin: 1.16, moto1800_twin: 1.29,
   truck100_i4: 1.41, truck600_v6: 0.77, truck1200_v8: 0.92, truck1800_v10: 1.01,
 };

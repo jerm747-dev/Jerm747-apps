@@ -10,7 +10,7 @@
 <script src="ui/screen-turn.js?v=20261217"></script>
 <script src="intro/session.js?v=20261217"></script>
 <script src="ui/pad-binds.js?v=1"></script>
-<script src="ui/gp-ui.js?v=1128"></script>
+<script src="ui/gp-ui.js?v=20261218"></script>
 <style>
 @font-face{font-family:Barlow;src:url(intro/Barlow-SemiBold.woff) format('woff');font-weight:600;font-display:swap}
 @font-face{font-family:BarlowCondensed;src:url(intro/BarlowCondensed-Bold.woff) format('woff');font-weight:700;font-display:swap}
@@ -191,7 +191,7 @@ h1{font:700 clamp(48px,9vw,92px)/.92 BarlowCondensed,'Arial Narrow',sans-serif;t
 #ctl .gp-button,.foot .gp-button{aspect-ratio:auto;height:clamp(38px,5vh,48px)}
 .foot .in{max-width:320px}
 </style>
-<script src="ui/touch-layout.js?v=3"></script>
+<script src="ui/touch-layout.js?v=4"></script>
 </head>
 <body>
 <div class="scenery" aria-hidden="true"><picture><source media="(orientation:portrait)" srcset="intro/corner-portrait.webp"><img src="intro/corner.webp" alt=""></picture></div>
@@ -408,6 +408,12 @@ function renderLayout(box,o,interactive){
     tw.innerHTML=`<div class="tc${shape}${id==='steer'&&S.touch.steering!=='slide'?' stick':''}">${LABEL[id]}${interactive&&(id==='gas'||id==='brake')?'<span class="pct"></span>':''}</div>`+(interactive?'<div class="rh" title="Rotate"></div>':'');
     box.appendChild(tw);
   });
+  // 2026-12-18: the E-BRAKE bars and REV follow the pedals, so they show as guides (not draggable)
+  for(const [id,txt] of [['ebtop','E-BRAKE'],['ebrake','E-BRAKE'],['rev','R']]){
+    const p=pos(id),w=p.w*sc,h=p.h*sc,tw=document.createElement('div');
+    tw.className='tw ghost';Object.assign(tw.style,{left:p.x+'%',top:p.y+'%',width:w+'px',height:h+'px',pointerEvents:'none',opacity:.7});
+    tw.innerHTML='<div class="tc" style="font-size:'+Math.max(7,Math.min(11,h*.34))+'px">'+txt+'</div>';box.appendChild(tw);
+  }
 }
 function renderTouch(){
   const m=$('#mini');m.className='mini '+S.touch.orientation;const art=$('.scenery img');m.style.backgroundImage='linear-gradient(#0a0c0e99,#0a0c0e99),url("'+(art.currentSrc||art.src)+'")';

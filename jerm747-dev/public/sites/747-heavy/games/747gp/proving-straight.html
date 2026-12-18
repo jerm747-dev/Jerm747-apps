@@ -1356,7 +1356,7 @@ function audioInit(){
   try{
     const ctx=new C({latencyHint:'interactive'});AU.ctx=ctx;
     const nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),dd=nb.getChannelData(0);for(let i=0;i<dd.length;i++)dd[i]=Math.random()*2-1;AU.nb=nb;
-    import('./sound/gp-audio.js?v=2').then(m=>m.GPAudio.create({ctx,volume:0.9,engineVolume:0.85,uiVolume:0.55,stage:SET.stage,lowEnd:SET.bass})).then(a=>{
+    import('./sound/gp-audio.js?v=20261218').then(m=>m.GPAudio.create({ctx,volume:0.9,engineVolume:0.85,uiVolume:0.55,stage:SET.stage,lowEnd:SET.bass})).then(a=>{
       AU.kit=a;AU.stage=a.stage;AU.eng=a.engine('car1200_v8',undefined,MODEL_E_SOUND).start();worldSounds(a.fxBus);
     }).catch(e=>{console.warn('747GP sound kit unavailable, basic engine',e);basicEngine(ctx);});
   }catch(e){console.warn('audio',e);}

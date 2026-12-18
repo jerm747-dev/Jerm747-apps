@@ -105,6 +105,8 @@ class EngineCore {
     this.whPh = 0;
     // sub layer
     this.subEnv = 0; this.subW1 = 0; this.subW2 = 0;
+    // tone layer (p.tone): crank-locked harmonics of the firing note, for a sung, melodic engine (LFA-style V10)
+    this.toneW = new Float32Array(8); this.toneEnv = 0;
     // DC blockers L/R
     this.dcxL = 0; this.dcyL = 0; this.dcxR = 0; this.dcyR = 0;
     // limiter chop
@@ -255,6 +257,20 @@ class EngineCore {
         outL += sv; outR += sv;
       }
 
+      // tone: the firing note and its harmonics as pure sines, riding the pulse envelope and throttle.
+      // p.tone = { amt, h: [weights of harmonics 1,2,3…], top: Hz where it fades out }
+      if (p.tone && p.tone.amt > 0) {
+        const T = p.tone, hs = T.h || [1];
+        if ((this.ctrl & 31) === 2) {
+          const f0 = this.rpm / 60 * subO1, top = T.top || 2400;
+          for (let j = 0; j < hs.length && j < 8; j++) { const f = f0 * (j + 1); this.toneW[j] = hs[j] * Math.max(0, Math.min(1, (top - f) / (top * 0.35))) * Math.min(1, f / 60); }
+        }
+        this.toneEnv += (Math.min(1.5, absSum) - this.toneEnv) * 0.004;
+        const ph = this.theta * TAU / 360 * subO1;
+        let tv = 0; for (let j = 0; j < hs.length && j < 8; j++) tv += Math.sin(ph * (j + 1) + j * 0.7) * this.toneW[j];
+        tv *= T.amt * amp * (0.35 + 0.65 * this.toneEnv) * (0.55 + 0.45 * this.thr);
+        outL += tv; outR += tv;
+      }
       // intake / mechanical hiss, gated by the pulses
       this.envAbs += (absSum - this.envAbs) * 0.01;
       if (intake > 0) {

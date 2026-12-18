@@ -129,7 +129,7 @@ window.GPUI = (() => {
   let audioP = null;
   function soundOn() { try { return localStorage.getItem('heavy-gp747sound') === '1'; } catch { return false; } }
   function audio() {
-    if (!audioP) audioP = import(new URL('../sound/gp-audio.js', KIT_BASE).href)
+    if (!audioP) audioP = import(new URL('../sound/gp-audio.js?v=20261218', KIT_BASE).href)
       .then(m => m.GPAudio.create()).then(a => { const u = () => a.unlock(); addEventListener('pointerdown', u); addEventListener('keydown', u); u(); return a; })
       .catch(e => { console.warn('747GP sound kit unavailable', e); return null; });
     return audioP;
