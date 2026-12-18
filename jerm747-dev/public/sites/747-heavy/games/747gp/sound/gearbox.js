@@ -8,7 +8,7 @@
 //   rpm in gear g = redline × speed01 × ratio[g] / ratio[top]
 //   → top gear hits redline at top speed; 1st gear hits it much earlier.
 // ------------------------------------------------------------------
-import { GEARING } from './engine-presets.js';
+import { GEARING } from './engine-presets.js?v=20261218';
 
 export class SoundGearbox {
   constructor(preset, family = 'car') {

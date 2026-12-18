@@ -165,18 +165,19 @@
   .gearRow button{width:calc(var(--G)*.62);height:calc(var(--G)*.42);border-radius:10px;border:1px solid #000;background:linear-gradient(#2a2d33,#15171b);color:#f2f4f7;font:900 calc(var(--G)*.26) 'Orbitron',sans-serif;touch-action:none}
   .gearRow button:active{background:#ff9f1c;color:#111}
   .gearRow b{font:900 calc(var(--G)*.3) 'Orbitron',sans-serif;color:#ff9f1c;min-width:1.2em;text-align:center}
-  .pedalRow{display:flex;gap:3px;align-items:flex-end;justify-content:center}
+  .pedalRow{display:flex;gap:6px;align-items:flex-end;justify-content:center}
+  /* 2026-12-18 pedal cluster: E-BRAKE bars over and under brake + gas (2px apart), REV low on the brake's outer side */
+  .pedalStack{display:flex;flex-direction:column;gap:4px;align-items:center}
+  .pedalPair{display:flex;gap:2px;align-items:flex-end;justify-content:center}
   /* e-brake: hold to slam the brakes (no pedal ramp, rears lock) */
   /* 2026-12-17: the e-brake is a slim lever left of the brake (slide brake -> e-brake), REV (hold) sits on top of it */
-  .ebCol{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;align-self:stretch}
-  #ebBtn,#revBtn{width:calc(var(--G)*.55);height:calc(var(--G)*.9);padding:0;border-radius:calc(var(--G)*.12);border:1px solid #000;touch-action:none;
+  .ebBar,#revBtn{width:calc(var(--G)*.55);height:calc(var(--G)*.9);padding:0;border-radius:calc(var(--G)*.12);border:1px solid #000;touch-action:none;
     background:linear-gradient(#4a1712,#2a0b08);color:#ffd9d4;font:900 calc(var(--G)*.13) 'Orbitron',sans-serif;letter-spacing:.14em;box-shadow:inset 0 1px 0 #ff8a7a40,0 0 0 1px #e0362c66}
-  #ebBtn span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+  .ebBar span{display:inline-block;white-space:nowrap;pointer-events:none}
   #revBtn{height:calc(var(--G)*.5);background:linear-gradient(#2a2d33,#15171b);color:#f2f4f7;font-size:calc(var(--G)*.2);box-shadow:inset 0 1px 0 #ffffff20}
-  #ebBtn.on{background:linear-gradient(#ff6a55,#d8271a);color:#fff;box-shadow:0 0 16px rgba(224,54,44,.9),0 0 0 1px #fff}
+  .ebBar.on{background:linear-gradient(#ff6a55,#d8271a);color:#fff;box-shadow:0 0 16px rgba(224,54,44,.9),0 0 0 1px #fff}
   #revBtn.on{background:#ffc16a;color:#111}
-  body.pstack .pedalRow{flex-direction:column-reverse;align-items:center;gap:3px}
-  body.pstack:not(.gp-placed) .ebCol{flex-direction:row;order:-1}
+  body.pstack .pedalPair{flex-direction:column-reverse;align-items:center;gap:2px}
   body.pstack #gas{width:calc(var(--G)*1.95);height:calc(var(--G)*.82)}
   body.pstack #brake{width:calc(var(--G)*1.95);height:calc(var(--G)*.62);border-radius:18px 18px 12px 12px}
   #meters{display:flex;flex-direction:column;gap:5px}
@@ -277,7 +278,7 @@
 <script src="hazards/contact.js?v=20261215"></script>
 <script src="hazards/feedback.js?v=20261215"></script>
 <script src="hazards/classification.js?v=20261215"></script>
-<script src="ui/gp-ui.js?v=20261215"></script>
+<script src="ui/gp-ui.js?v=20261218"></script>
 <script src="ui/keys-card.js?v=20261216"></script>
 <script src="ui/screen-turn.js?v=20261217"></script>
 <style>
@@ -336,8 +337,8 @@ body.gp-placed #btnPanel>#meters,body.gp-placed #btnPanel>.label{display:none!im
 body.gp-placed .pedalRow{position:static!important;display:block!important}
 body.gp-placed #gas,body.gp-placed #brake{pointer-events:auto!important;margin:0!important}
 body.gp-placed #btnPanel .gearRow{pointer-events:auto}
-body.gp-placed :is(#ebBtn,#revBtn){pointer-events:auto}
-body.gp-placed .ebCol{display:block}
+body.gp-placed :is(.ebBar,#revBtn){pointer-events:auto}
+body.gp-placed :is(.pedalStack,.pedalPair){display:block}
 #ctlCam{position:fixed;z-index:6;border-radius:50%;font:700 11px 'Barlow Condensed',Arial,sans-serif;letter-spacing:.14em}
 #ctlCam[hidden],body.no-touch #ctlCam,body.paused #ctlCam,body.finished #ctlCam{display:none!important}
 #joyPanel,#btnPanel,#ctlCam{opacity:var(--ctl-op,1)}
@@ -416,12 +417,12 @@ body.grid-wait #rsui{visibility:hidden}
 </style>
 <link rel="stylesheet" href="ui/pro-touch.css?v=20261215">
 <link rel="stylesheet" href="ui/one-hand.css">
-<link rel="stylesheet" href="ui/race-cockpit.css?v=7">
+<link rel="stylesheet" href="ui/race-cockpit.css?v=8">
 <link rel="stylesheet" href="ui/input-dials.css?v=1">
 <script src="ui/input-dials.js?v=2"></script>
 <script src="ui/drive-ui.js?v=2"></script>
 <script src="ui/one-hand.js?v=2"></script>
-<script src="ui/touch-layout.js?v=3"></script>
+<script src="ui/touch-layout.js?v=4"></script>
 </head>
 <body>
 <div id="gpLoad" class="gp-loader on"></div>
@@ -562,7 +563,7 @@ body.grid-wait #rsui{visibility:hidden}
 </div>
 <div id="trackList" class="carbon"></div>
 <div id="menu" class="carbon">
-  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.33</small></div><button id="menuX" aria-label="Close">✕</button></div>
+  <div class="mhead"><div class="mtitle">747 GP <small id="buildTag" style="font-size:9px;letter-spacing:1px;color:#8b929c;margin-left:6px">v1.3.34</small></div><button id="menuX" aria-label="Close">✕</button></div>
   <div class="ctlrow">
     <div class="ctlgrp">
       <div class="ctlpair">
@@ -655,18 +656,25 @@ body.grid-wait #rsui{visibility:hidden}
   </div>
   <div class="gearRow"><button id="gDn" aria-label="Shift down">–</button><b id="gNow">1</b><button id="gUp" aria-label="Shift up">+</button></div>
   <div class="pedalRow">
-    <div class="ebCol"><button id="revBtn" aria-label="Reverse (hold)">R</button><button id="ebBtn" aria-label="E-brake"><span>E-BRAKE</span></button></div>
-    <button class="pbtn" id="brake">BRAKE</button>
-    <button class="pbtn" id="gas">GAS</button>
+    <button id="revBtn" aria-label="Reverse (hold)">R</button>
+    <div class="pedalStack">
+      <button class="ebBar" id="ebTop" aria-label="E-brake"><span>E-BRAKE</span></button>
+      <div class="pedalPair">
+        <button class="pbtn" id="brake">BRAKE</button>
+        <button class="pbtn" id="gas">GAS</button>
+      </div>
+      <button class="ebBar" id="ebBtn" aria-label="E-brake"><span>E-BRAKE</span></button>
+    </div>
   </div>
   <div class="label">DRIVE CONTROL</div>
 </div>
 
 <div hidden id="qcPit" style="position:fixed;top:16%;left:50%;transform:translateX(-50%);background:#101824ed;color:#ffcd48;border-bottom:2px solid;padding:6px 12px;font:bold 12px sans-serif;pointer-events:none;z-index:4">PIT LIMIT · 45 MPH</div>
-<script>window.GP_VERSION="1.3.33";window.GP_BUILD=33;console.log("747 GP v"+GP_VERSION);
+<script>window.GP_VERSION="1.3.34";window.GP_BUILD=34;console.log("747 GP v"+GP_VERSION);
 window.GP_BASIC=GPDriveUI.basicGraphics();
 window.__startGame=async (RENDER_MODE)=>{
 'use strict';
+const $=id=>document.getElementById(id);
 if(!window.THREE){document.getElementById('err').style.display='flex';return;}
 
 // ================= LAYOUT =================
@@ -2503,7 +2511,9 @@ function chassisFor(){
   CHS.ch=GPChassis.create(def,GPChassis.PRESETS[CHS.tune]);CHS.key=key;CHS.real=def.realTop||80;return CHS.ch;}
 const SURF=GPChassis.SURFACES;
 const LOW_TORQUE=0.3;     // 2026-12-17: extra pull off the line and out of slow corners, see step()
-const STEER_GRIP=1.12;   // 2026-12-17: player's cornering grip, all cars (more turn from the same stick). Not in the RL plan, so the AI's corner speeds don't rise with it.
+const STEER_GRIP=1.24;   // 2026-12-18: player's cornering grip, all cars (was 1.12, 1.0 before 12-17). Not in the RL plan, so the AI's corner speeds don't rise with it.
+const PEDAL_BRAKE=1.85;  // 2026-12-18: full brake pedal ≈1.5x stronger (was 1.22), close to the e-brake's bite (Forza 200%-style)
+const LOCK_MAX=1.07;     // 2026-12-18: low-speed wheel lock ≈61° (was 0.55 rad ≈31.5°): +30° to pull a car back from the edge
 
 function step(dt){
   const oldX=st.x, oldZ=st.z;
@@ -2524,7 +2534,7 @@ function step(dt){
   // pedals ease toward their targets so sliding gas→brake feels progressive. 1.3.24: the brake fades in
   // over ~0.5 s (was 0.25 s), so a button / key / Pocket B press squeezes the brake on instead of stamping it.
   {const ease=(cur,tgt,up)=>cur+Math.max(-6*dt,Math.min((up||3.2)*dt,tgt-cur));
-   input.gasS=ease(input.gasS,Math.max(pocketDrive.gas,input.gas,input.padGas,input.kU||input.mU?1:0));input.brakeS=ease(input.brakeS,Math.max(pocketDrive.brake,input.brake,input.padBrake,input.kD||input.mD||input.tRev?1:0),2.0);}
+   input.gasS=ease(input.gasS,Math.max(pocketDrive.gas,input.gas,input.padGas,input.kU||input.mU?1:0));input.brakeS=ease(input.brakeS,Math.max(pocketDrive.brake,input.brake,input.padBrake,input.kD||input.mD||input.tRev?1:0),3.2);}   // 2026-12-18: brake on in ~0.3 s (was 0.5 s)
   const ebrake=!!(input.kE||input.tEB||input.pEB||pocketDrive.eb);if(ebrake){input.brakeS=1;input.gasS=0;}   // e-brake: full clamp at once, no pedal ramp
   // 2026-12-17 who may back the car up once it's stopped: the touch REV button, and the keyboard / controller / Pocket
   // brake as before. The e-brake and the touch brake pedal only stop the car (and hold it), so there's a way to just stop.
@@ -2594,7 +2604,7 @@ function step(dt){
     // 1.3.25 even pedal: brake force follows the pedal in a straight line (was soft-then-grabby, with full
     // pedal at 1.4x). Full pedal is now 1.1x, so the car no longer stops way short of the corner.
     // Chassis: the tyres decide how much of it reaches the road (brakeShare); the e-brake skips the pedal ramp.
-    const bite=1.22*(ebrake?1.1:brkA);                                      // 2026-12-15: full pedal 1.22x (was 1.1x)
+    const bite=ebrake?1.22*1.1:PEDAL_BRAKE*brkA;                             // 2026-12-18: full pedal 1.85x (was 1.22x); e-brake unchanged
     if(vF>1.5){vF-=PBRAKE*bite*(dirt?DIRT_BRAKE:1)*brakeGain*dt;st.braking=true;if(vF<0)vF=0;}
     else if(!gas&&mayReverse)vF=Math.max(vF-8*dt,-9);
     else if(!gas)vF=Math.sign(vF)*Math.max(0,Math.abs(vF)-(ebrake?20:12)*dt);   // stop and hold (also stops a car rolling backwards)
@@ -2618,13 +2628,14 @@ function step(dt){
   const latBase=dirt?DIRT_GRIP+DIRT_DOWNFORCE*v*TPHYS.down:30+0.2*v*TPHYS.down;
   // 2026-12-17 more turn for every car: the tyres' share of the limit is 12% higher (STEER_GRIP). The banking term is
   // left alone, so the pull toward the outside on banked turns is still there.
-  const latMax=(latBase*latShare*STEER_GRIP+12*Math.tan(loc.bank))*(1+0.16*dig+0.24*trail);   // m/s²; banking helps you round the turn; latShare = what the tyres have now
+  const latMax=(latBase*latShare*STEER_GRIP+12*Math.tan(loc.bank))*(1+0.22*dig+0.38*trail);   // 2026-12-18: dig 0.16→0.22, brake turn-in 0.24→0.38   // m/s²; banking helps you round the turn; latShare = what the tyres have now
   // At high speed the old lock asked for 10-40x more turn than the tyres could give, so the
   // first few % of stick used up all the grip and the rest did nothing. Now full lock is scaled
   // to ~1.25x the grip limit: the whole stick/tilt range stays useful, with a bit left for slides.
   // 2026-12-17: full lock reaches ~1.35x the grip limit (was 1.2x), and low-speed lock is a touch deeper
-  const gripAngle=Math.atan(1.35*(1+0.3*dig+0.25*trail)*Math.max(latMax,10)*WB/Math.max(v*v,1));
-  const maxAngle=Math.min(0.55*(1-0.55*Math.min(1,v/(320*SF))),Math.max(0.012,gripAngle));
+  // 2026-12-18: full lock reaches ~1.5x the grip limit (was 1.35x) and the low-speed lock is +30° (LOCK_MAX)
+  const gripAngle=Math.atan(1.5*(1+0.4*dig+0.4*trail)*Math.max(latMax,10)*WB/Math.max(v*v,1));
+  const maxAngle=Math.min(LOCK_MAX*(1-0.55*Math.min(1,v/(320*SF))),Math.max(0.012,gripAngle));
   const angle=st.steer*maxAngle;
   const yawReq=-vF*Math.tan(angle)/WB;
   const yawCap=latMax/Math.max(v,1);
@@ -3409,6 +3420,8 @@ function initAudio(){
 // and a voice nobody needs for a few seconds is shut down. Rivals sit under your engine in the mix (RIV_LEVEL).
 const RIV_VOICES=(()=>{try{return matchMedia('(pointer:coarse)').matches?3:4;}catch(_){return 3;}})();
 const RIV_CULL=110,RIV_LEVEL=0.6,RIV_FADE=0.18,RIV_IDLE_KILL=6;
+// 2026-12-18: rivals stay quiet until they're really close: a faint ~8% beyond RIV_FAR, rising to full by RIV_NEAR
+const RIV_NEAR=9,RIV_FAR=40,RIV_HUSH=0.08;
 const RV={voices:[],t:0};
 // engine bay along the car: trucks front, karts / bikes under the rider, everything else mid / rear
 function engineBay(kind,type){return type==='truck'?0.32:type==='bike'||kind==='kart'?-0.05:-0.22;}
@@ -3454,7 +3467,8 @@ function rivalAudio(dt){
     if(v.fade>0)continue;   // on its way out
     // soft edge at the cull radius so a rival never pops in or out
     const d=Math.hypot(g.position.x-cx,g.position.z-cz),edge=Math.max(0,Math.min(1,(RIV_CULL-d)/(RIV_CULL*0.3)));
-    const lvl=Math.round(RIV_LEVEL*edge*edge*(3-2*edge)*50)/50;
+    const nr=Math.max(0,Math.min(1,(RIV_FAR-d)/(RIV_FAR-RIV_NEAR))),prox=RIV_HUSH+(1-RIV_HUSH)*nr*nr*(3-2*nr);
+    const lvl=Math.round(RIV_LEVEL*prox*edge*edge*(3-2*edge)*50)/50;
     if(lvl!==v.lvl){v.lvl=lvl;v.eng.setLevel(lvl);}
   }
   // shut down voices nobody has needed for a while (they cost CPU even when silent)
@@ -3480,7 +3494,7 @@ function updateAudio(rpm,gas){
 }
 
 // ================= HUD / MINIMAP =================
-const $=id=>document.getElementById(id);
+// $ is defined at the top of __startGame (2026-12-18: the grid-start code used it before this line)
 const fmt=GPLapClock.format;
 function gearInfo(v){if(st.vF<-0.3)return['R',0.3];const rpm=Math.max(0.1,Math.min(1,v/GTOP[st.gear-1]));if(GEARBOX!=='manual'&&v<0.5&&!(input.gasS>0.01||input.gas||input.kU))return['N',0.1];return[String(st.gear),rpm];}   // manual always shows the real gear (there is no neutral)
 const mini=$('mini'),mctx=mini.getContext('2d');
@@ -3607,13 +3621,16 @@ function samplePedal(x,y){
   const pr=pedalPanel.getBoundingClientRect(),bl=pedalPanel.clientLeft,bt=pedalPanel.clientTop;
   const rect=el=>{let x=el.offsetLeft,yy=el.offsetTop,p=el.offsetParent;while(p&&p!==pedalPanel){x+=p.offsetLeft;yy+=p.offsetTop;p=p.offsetParent;}
     const left=pr.left+bl+x,top=pr.top+bt+yy;return {left,top,right:left+el.offsetWidth,bottom:top+el.offsetHeight,height:el.offsetHeight};};
-  const g=rect(pedals.gas),b=rect(pedals.brake),e=rect($('ebBtn'));
-  if(x>=e.left-3&&x<=e.right+3&&y>=e.top&&y<=e.bottom)return {g:0,b:0,eb:true};
+  const g=rect(pedals.gas),b=rect(pedals.brake);
+  // 2026-12-18 one slide zone: e-brake bars, REV, brake and gas all answer to a thumb sliding over them
+  for(const id of EB_IDS){const e=rect($(id));if(x>=e.left-3&&x<=e.right+3&&y>=e.top-2&&y<=e.bottom+2)return {g:0,b:0,eb:true};}
+  {const r=rect(revBtn);if(x>=r.left-4&&x<=r.right+3&&y>=r.top-3&&y<=r.bottom+3)return {g:0,b:0,rev:true};}
   if(!document.body.classList.contains('pstack')){
-    const gas=y>=g.top&&y<=g.bottom&&x>=g.left&&x<=g.right;
-    const brake=y>=b.top&&y<=b.bottom&&x>=b.left&&x<=b.right;
-    if(gas)return {g:GPDriveUI.pedal('gas',(g.bottom-y)/g.height),b:0};
-    if(brake)return {g:0,b:GPDriveUI.pedal('brake',(b.bottom-y)/b.height)};
+    const gas=y>=g.top-2&&y<=g.bottom+2&&x>=g.left-1&&x<=g.right+1;
+    const brake=y>=b.top-2&&y<=b.bottom+2&&x>=b.left-1&&x<=b.right+1;
+    const lv=(r)=>Math.min(1,Math.max(0,(r.bottom-y)/r.height));
+    if(gas)return {g:GPDriveUI.pedal('gas',lv(g)),b:0};
+    if(brake)return {g:0,b:GPDriveUI.pedal('brake',lv(b))};
     return null;
   }
   if(document.body.classList.contains('pstack')){
@@ -3627,14 +3644,17 @@ function samplePedal(x,y){
   }
   return null;
 }
-const ebBtn=$('ebBtn');
+const EB_IDS=['ebTop','ebBtn'],ebBars=EB_IDS.map(id=>$(id)),revBtn=$('revBtn');
 function applyPedals(){
-  let g=0,b=0,eb=false;for(const v of ptrs.values()){if(!v)continue;g=Math.max(g,v.g);b=Math.max(b,v.b);eb=eb||!!v.eb;}
+  let g=0,b=0,eb=false,rev=false;for(const v of ptrs.values()){if(!v)continue;g=Math.max(g,v.g);b=Math.max(b,v.b);eb=eb||!!v.eb;rev=rev||!!v.rev;}
+  // REV (hold to back up; moving forward it brakes first) is part of the slide zone too
+  if(rev&&!input.tRev){initAudio();try{rumble.enabled&&navigator.vibrate&&navigator.vibrate(30);}catch(_){}}
+  input.tRev=rev;revBtn.classList.toggle('on',rev);
   input.gas=g;input.brake=b;   // targets; the applied amounts ease toward these in step()
   input.pBrk=b>0;              // the touch brake pedal stops the car but never backs it up (REV does that)
   // e-brake lever (2026-12-17): part of the pedal touch zone, so a thumb can slide brake -> e-brake and back
   if(eb&&!input.tEB){initAudio();try{rumble.enabled&&navigator.vibrate&&navigator.vibrate(30);}catch(_){}}
-  input.tEB=eb;ebBtn.classList.toggle('on',eb);
+  input.tEB=eb;for(const el of ebBars)el.classList.toggle('on',eb);
 }
 let proTouch = false;
 function renderPedal(k,a){
@@ -3659,11 +3679,7 @@ pedalPanel.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;p
 const pedalUp=e=>{if(ptrs.delete(e.pointerId))applyPedals();};
 pedalPanel.addEventListener('pointerup',pedalUp);pedalPanel.addEventListener('pointercancel',pedalUp);pedalPanel.addEventListener('lostpointercapture',pedalUp);
 pedalPanel.addEventListener('contextmenu',e=>e.preventDefault());
-{ // REV: hold to back up (its own pointers, so the pedals ignore it). Moving forward it brakes first.
-  const eb=$('revBtn'),ids=new Set(),sync=()=>{input.tRev=ids.size>0;eb.classList.toggle('on',input.tRev);};
-  eb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ids.add(e.pointerId);try{eb.setPointerCapture(e.pointerId);}catch(_){}sync();initAudio();try{rumble.enabled&&navigator.vibrate&&navigator.vibrate(30);}catch(_){}});
-  for(const ev of ['pointerup','pointercancel','lostpointercapture'])eb.addEventListener(ev,e=>{e.stopPropagation();ids.delete(e.pointerId);sync();});
-}
+// REV now lives in the pedal slide zone (applyPedals), 2026-12-18
 const BASEKEYS={ArrowLeft:'kL',KeyA:'kL',ArrowRight:'kR',KeyD:'kR',ArrowUp:'kU',KeyW:'kU',ArrowDown:'kD',KeyS:'kD',Space:'kD'};let keymap=Object.assign({},BASEKEYS);
 addEventListener('keydown',e=>{if(finished&&(e.code==='KeyP'||e.code==='Escape'))return;if(e.code==='Escape'&&menu.classList.contains('open')){menu.classList.remove('open');menuPaused=false;e.preventDefault();return;}if(e.code==='KeyP'||e.code==='Escape'){if(!e.repeat)setPause(!paused);e.preventDefault();return;}if(e.code==='KeyM'&&!e.repeat){setSound(!soundOn);return;}if(paused)return;if(GEARBOX==='manual'&&!e.repeat&&(e.code==='KeyE'||e.code==='PageUp')){input.shiftUp=true;e.preventDefault();return;}
   if(GEARBOX==='manual'&&!e.repeat&&(e.code==='KeyQ'||e.code==='PageDown')){input.shiftDown=true;e.preventDefault();return;}
@@ -4091,7 +4107,7 @@ function ctlPlace(){
   const placed=!document.body.classList.contains('one-hand')&&!!(L&&Object.keys(L).some(k=>L[k]&&L[k].x!=null))&&CTL.scheme==='touch';
   document.body.classList.toggle('gp-placed',placed);
   const jp=$('joyPanel');
-  for(const el of [jp,pedals.gas,pedals.brake,$('ebBtn'),$('revBtn'),$('btnPanel').querySelector('.gearRow')])if(el)el.removeAttribute('style');
+  for(const el of [jp,pedals.gas,pedals.brake,$('ebTop'),$('ebBtn'),$('revBtn'),$('btnPanel').querySelector('.gearRow')])if(el)el.removeAttribute('style');
   if(camPad)camPad.hidden=true;
   const W=innerWidth,H=innerHeight,{sizes:sz,pos}=gpTouchLayout(W,H,t);
   jp.style.setProperty('--J',sz.steer[0]+'px');
@@ -4099,13 +4115,15 @@ function ctlPlace(){
     pedals[k].style.width=sz[k][0]+'px';
     pedals[k].style.height=sz[k][1]+'px';
   }
-  for(const [id,k] of [['ebBtn','ebrake'],['revBtn','rev']]){$(id).style.width=sz[k][0]+'px';$(id).style.height=sz[k][1]+'px';}
+  for(const [id,k] of [['ebTop','ebtop'],['ebBtn','ebrake'],['revBtn','rev']]){$(id).style.width=sz[k][0]+'px';$(id).style.height=sz[k][1]+'px';}
+  // REV sits level with the bottom of the brake, not the e-brake bar under it
+  $('revBtn').style.marginBottom=(sz.ebrake[1]+4)+'px';
   // Keep the pause target clear even at larger touch sizes on narrow phones.
   if(!placed){
     const nearCenter=W/2-40;
     if(sz.steer[0]>nearCenter)jp.style.bottom='calc(52px + env(safe-area-inset-bottom))';
     const panel=$('btnPanel');
-    panel.style.bottom=(t?.pedals==='stack'?sz.gas[0]:2*sz.gas[0]+6)+sz.ebrake[0]+6>nearCenter?
+    panel.style.bottom=sz.ebrake[0]+sz.rev[0]+8>nearCenter?
       'calc(52px + env(safe-area-inset-bottom))':'';
     return;
   }
@@ -4117,7 +4135,8 @@ function ctlPlace(){
   if(t.steering!=='tilt')put(jp,pos('steer'),...sz.steer);
   put(pedals.gas,pos('gas'),sz.gas[0],sz.gas[1]);put(pedals.brake,pos('brake'),sz.brake[0],sz.brake[1]);
   // 2026-12-17: the e-brake is a slim lever beside the brake (away from the gas) with REV on top of it
-  put($('ebBtn'),pos('ebrake'),...sz.ebrake);put($('revBtn'),pos('rev'),...sz.rev);
+  // 2026-12-18: E-BRAKE bars over and under the pedals, REV low on the brake's outer side
+  for(const [id,k] of [['ebTop','ebtop'],['ebBtn','ebrake'],['revBtn','rev']]){const q=pos(k);put($(id),q,q.w,q.h);}
   // manual shifting: the -/+ row floats just above the pedals, clear of the toolbar
   const gr=$('btnPanel').querySelector('.gearRow'),g=pos('gas'),b=pos('brake');
   const top=p=>{
@@ -4134,14 +4153,15 @@ function ctlPlace(){
   const tools=toolsRect;
   // Old layouts often saved CAM directly under the menu.
   if(cam.x*W/100+sz.cam[0]/2>tools.left && cam.y*H/100-sz.cam[1]/2<tools.bottom+110)return;
-  {const e=pos('ebrake');if(Math.abs(cam.x-e.x)*W/100<(sz.ebrake[0]+sz.cam[0])/2 && Math.abs(cam.y-e.y)*H/100<(sz.ebrake[1]+sz.cam[1])/2)return;}
+  for(const k of ['ebtop','ebrake','rev']){const e=pos(k);if(Math.abs(cam.x-e.x)*W/100<(e.w+sz.cam[0])/2 && Math.abs(cam.y-e.y)*H/100<(e.h+sz.cam[1])/2)return;}
   if(!camPad){camPad=document.createElement('button');camPad.id='ctlCam';camPad.className='pbtn';camPad.textContent='CAM';camPad.setAttribute('aria-label','Camera');
     camPad.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();cycleCam();});document.body.appendChild(camPad);}
   camPad.hidden=false;put(camPad,cam,sz.cam[0],sz.cam[1]);
 }
 // pressure along a placed pedal's own axis (top = full), so it still reads right when the pedal is turned
 function placedSample(x,y){
-  {const e=$('ebBtn'),dx=x-(+e.dataset.cx),dy=y-(+e.dataset.cy);if(Math.abs(dx)<=e.offsetWidth/2+3&&Math.abs(dy)<=e.offsetHeight/2)return {g:0,b:0,eb:true};}
+  for(const id of EB_IDS){const e=$(id),dx=x-(+e.dataset.cx),dy=y-(+e.dataset.cy);if(Math.abs(dx)<=e.offsetWidth/2+3&&Math.abs(dy)<=e.offsetHeight/2+2)return {g:0,b:0,eb:true};}
+  {const dx=x-(+revBtn.dataset.cx),dy=y-(+revBtn.dataset.cy);if(Math.abs(dx)<=revBtn.offsetWidth/2+4&&Math.abs(dy)<=revBtn.offsetHeight/2+3)return {g:0,b:0,rev:true};}
   for(const k of ['gas','brake']){const el=pedals[k],w=el.offsetWidth,h=el.offsetHeight,r=(+el.dataset.r||0)*Math.PI/180,dx=x-(+el.dataset.cx),dy=y-(+el.dataset.cy);
     const lx=dx*Math.cos(r)+dy*Math.sin(r),ly=-dx*Math.sin(r)+dy*Math.cos(r);
     if(Math.abs(lx)<=w/2+4&&Math.abs(ly)<=h/2+3){const lv=Math.ceil((0.25+0.75*Math.min(1,Math.max(0,0.5-ly/h)))*10-1e-6)/10;return k==='gas'?{g:lv,b:0}:{g:0,b:lv};}}
