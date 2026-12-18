@@ -4198,7 +4198,37 @@ ctlApply();
 const wallet=GPUI.gpChip({where:'race'});wallet.el.classList.add('at-race');
 $('shareBtn').addEventListener('click',()=>{let on=false;try{on=localStorage.getItem('heavy-gp747share')==='1';localStorage.setItem('heavy-gp747share',on?'0':'1');}catch(_){}updShare();});
 $('tabOrder').addEventListener('click',()=>setTab('order'));$('tabBoard').addEventListener('click',()=>setTab('board'));
-$('rPodium').addEventListener('click',()=>{if(RES.podium)location.assign(RES.podium);});
+// One empty start-straight shot on demand. Keep image bytes out of the
+// reward ledger and URL, and restore the race for back navigation.
+function captureCourse(){
+  const hidden=[M.car,ghostGroup,brakeGlow,RLV.group].filter(Boolean);
+  const visible=hidden.map(o=>o.visible),target=renderer.getRenderTarget();
+  try{
+    const view=camera.clone(),f=trackFrame(0,-RW*.25);
+    view.position.set(f.x-f.fx*22,f.y+5,f.z-f.fz*22);
+    view.lookAt(f.x+f.fx*18,f.y+.8,f.z+f.fz*18);
+    view.aspect=3;view.fov=32;view.updateProjectionMatrix();
+    hidden.forEach(o=>o.visible=false);
+    renderer.setRenderTarget(null);
+    renderer.render(scene,view);
+    const shot=document.createElement('canvas');
+    shot.width=1080;shot.height=360;
+    shot.getContext('2d').drawImage(renderer.domElement,0,0,1080,360);
+    sessionStorage.setItem('heavy-gp747.podium',JSON.stringify({id:rewardRun.id,image:shot.toDataURL('image/jpeg',.86)}));
+  }finally{
+    hidden.forEach((o,i)=>o.visible=visible[i]);
+    renderer.setRenderTarget(target);
+  }
+}
+$('rPodium').addEventListener('click',()=>{
+  if(!RES.podium)return;
+  const url=new URL(RES.podium);
+  url.searchParams.set('track',TRK.id);
+  url.searchParams.set('next',RES.next);
+  url.searchParams.set('opp',GRID_N-1);
+  try{captureCourse();}catch(err){console.warn('Course photo unavailable',err);}
+  location.assign(url.href);
+});
 $('rNext').addEventListener('click',()=>{if(GAMEMODE==='arcade')arcadeGoNext();else location.assign(GPLaunch.link('tracks.html',{track:RES.next}));});
 $('rAgain').addEventListener('click',()=>{resultsClose();if(paused)setPause(false);startRace(true);});
 $('rRide2').addEventListener('click',()=>location.assign(GPLaunch.link('showroom.html')));

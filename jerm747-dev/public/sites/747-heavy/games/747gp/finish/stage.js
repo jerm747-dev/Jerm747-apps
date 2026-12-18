@@ -85,16 +85,15 @@
     const [pilot,{car,bounds}]=await Promise.all([model(window.GPFinishDriver),getCar()]);
     delete window.GPFinishDriver;
     // Tint the existing orange suit trim, not the black fabric, visor or logos.
-    const accents={kart:0xff4541,gt:0xff483e,hyper:0xff4f3a,f1:0xf64638,ss55:0x6095ff,brb:0x4088ff,pto:0x398eff,vipgt:0x3597ff};
-    if(accents[vehicle]){
-      const tint=new T.Color(accents[vehicle]).convertSRGBToLinear();
+    if(window.GPFinishAccent){
+      const tint=new T.Color(window.GPFinishAccent).convertSRGBToLinear();
       tint.multiplyScalar(1/Math.max(tint.r,tint.g,tint.b));
       pilot.material.onBeforeCompile=sh=>{
         sh.uniforms.suitTrim={value:tint};
         sh.fragmentShader='uniform vec3 suitTrim;\n'+sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
           vec3 p=diffuseColor.rgb;
-          float trim=smoothstep(.04,.16,p.r-p.g)*smoothstep(.01,.065,p.g-p.b);
-          diffuseColor.rgb=mix(p,vec3(p.b)+suitTrim*(p.r-p.b),trim);
+          float trim=smoothstep(.008,.06,p.r-p.g)*smoothstep(.012,.08,p.r-p.b);
+          diffuseColor.rgb=mix(p,vec3(p.b*.55)+suitTrim*(p.r-p.b*.55),trim);
         `);
       };
       pilot.material.customProgramCacheKey=()=> 'gp-podium-suit-trim';

@@ -11,6 +11,19 @@
   result ||= {row:{id:'preview',gp:375,cr:37,laps:3,bonus:true,elapsed:194.82,fastest:62.48,vehicle:'f1',circuit:'Coatl Canyon Raceway',transmission:'automatic'},balance:{cr:187,gp:1875},saved:false};
   const {row}=result;
   window.GPFinishVehicle = row.vehicle;
+  // Factory stripe colours on the podium models, including the flat stand-ins.
+  const blue=['ss55','brb','pto','vipgt'].includes(row.vehicle);
+  const orange=['ptar','iou','wipsm','ooo'].includes(row.vehicle);
+  window.GPFinishAccent=blue?0x1262ff:orange?0xff720c:0xff1426;
+  document.querySelector('.pilot').style.setProperty('--trim',blue?'205deg':orange?'0deg':'-23deg');
+  try{
+    const photo=JSON.parse(sessionStorage.getItem('heavy-gp747.podium'));
+    if(!preview && photo?.id===row.id && photo.image.startsWith('data:image/jpeg;base64,')){
+      const art=document.querySelector('.screen-art');
+      art.onload=()=>{art.hidden=false;};
+      art.src=photo.image;
+    }
+  }catch{}
   document.querySelector('.stage').dataset.body = ['ptar','iou','wipsm','ooo'].includes(row.vehicle) ? 'bike' : 'car';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function clock(seconds) {
@@ -66,9 +79,17 @@
     clearTimeout(pending);pending=setTimeout(()=>{updateTotal();write(2,result.balance.cr);},3700);
   }});
   const repo=row.variant==='repo';
-  function navigate(path){
+  const nextTrack=new URLSearchParams(location.search).get('next');
+  const currentTrack=row.group?.split('|')[0]||GPLaunch.track;
+  $('nextRace').hidden=preview||!nextTrack||nextTrack===currentTrack||!/^[a-z0-9_-]{1,32}$/.test(nextTrack);
+  $('nextRace').onclick=()=>navigate('race.html',nextTrack);
+  function navigate(path,track=currentTrack){
     const url=new URL(path,location.href);url.searchParams.set('mode','arcade');url.searchParams.set('transmission',row.transmission==='manual'?'manual':'automatic');
-    if(path==='race.html')url.searchParams.set('car',row.vehicle);
+    if(path==='race.html'){
+      url.searchParams.set('car',row.vehicle);
+      url.searchParams.set('track',track);
+      url.searchParams.set('opp',GPLaunch.opp);
+    }
     location.assign(url.href);
   }
   if(preview) $('again').textContent='Replay tally';
